@@ -8,7 +8,7 @@ const EXPECTED_AUDIO = [
   'hum', 'whine', 'regen', 'tire', 'wind', 'brake', 'drift',
   'engage', 'disengage', 'pickup', 'dropoff', 'glass', 'crash', 'knock',
   'thumpHeavy', 'thumpLight', 'passSports', 'passSuv', 'passVan',
-  'cruise', 'pursuit', 'downpour', 'drizzle', 'thunder', 'rumble', 'lounge',
+  'cruise', 'pursuit', 'downpour', 'drizzle', 'thunder', 'rumble', 'lounge', 'sirenWail', 'sirenYelp',
 ];
 
 test('shared gameplay audio maps to real Cybercab audio files', () => {
