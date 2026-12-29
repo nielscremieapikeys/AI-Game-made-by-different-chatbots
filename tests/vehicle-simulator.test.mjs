@@ -9,7 +9,7 @@ import {
   createVehicleMotionProfile,
   getVehicleDefinition,
   stepVehicle,
-} from '../dist/index.js';
+} from '../build/index.js';
 
 const playerInput = (overrides = {}) => ({
   throttle: 0,

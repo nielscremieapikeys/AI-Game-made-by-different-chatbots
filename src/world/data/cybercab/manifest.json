@@ -1,1 +1,53 @@
-{"sourceArchive":"archive/Cybercab-Robotaxi-v0.54.0-production.zip","sourceBundle":"assets/index-ZQQV1x2t.js","extractionMethod":"TypeScript compiler AST; static literals only; bundle is never executed","coordinateMetadata":{"sourceWorld":"right-handed; units metres; +X right, +Y up, +Z forward (source declaration)","conversion":"No coordinate conversion is applied by this extractor. Consumers must use an explicit tested transform."},"datasets":[{"variable":"Vm","file":"main-road-layout.json","description":"Main road centerline, lane and marking layout.","recordsOrKeys":11,"sourceLine":4380},{"variable":"eb","file":"robotaxi-stops.json","description":"Robotaxi route/stop waypoint records.","recordsOrKeys":10,"sourceLine":4380},{"variable":"rb","file":"expansion-sockets.json","description":"World expansion socket definitions.","recordsOrKeys":5,"sourceLine":4380},{"variable":"ib","file":"expansion-connectors.json","description":"World expansion connector definitions.","recordsOrKeys":5,"sourceLine":4380},{"variable":"sb","file":"traffic-rule.json","description":"Source traffic-rule/handedness token.","recordsOrKeys":1,"sourceLine":4380},{"variable":"ab","file":"expansion-traffic-light-poles.json","description":"Additional traffic signal pole placements.","recordsOrKeys":4,"sourceLine":4380}]}
+{
+  "sourceArchive": "archive/Cybercab-Robotaxi-v0.54.0-production.zip",
+  "sourceBundle": "assets/index-ZQQV1x2t.js",
+  "extractionMethod": "TypeScript compiler AST; static literals only; bundle is never executed",
+  "coordinateMetadata": {
+    "sourceWorld": "right-handed; units metres; +X right, +Y up, +Z forward (source declaration)",
+    "conversion": "No coordinate conversion is applied by this extractor. Consumers must use an explicit tested transform."
+  },
+  "datasets": [
+    {
+      "variable": "Vm",
+      "file": "main-road-layout.json",
+      "description": "Main road centerline, lane and marking layout.",
+      "recordsOrKeys": 11,
+      "sourceLine": 4380
+    },
+    {
+      "variable": "eb",
+      "file": "robotaxi-stops.json",
+      "description": "Robotaxi route/stop waypoint records.",
+      "recordsOrKeys": 10,
+      "sourceLine": 4380
+    },
+    {
+      "variable": "rb",
+      "file": "expansion-sockets.json",
+      "description": "World expansion socket definitions.",
+      "recordsOrKeys": 5,
+      "sourceLine": 4380
+    },
+    {
+      "variable": "ib",
+      "file": "expansion-connectors.json",
+      "description": "World expansion connector definitions.",
+      "recordsOrKeys": 5,
+      "sourceLine": 4380
+    },
+    {
+      "variable": "sb",
+      "file": "traffic-rule.json",
+      "description": "Source traffic-rule/handedness token.",
+      "recordsOrKeys": 1,
+      "sourceLine": 4380
+    },
+    {
+      "variable": "ab",
+      "file": "expansion-traffic-light-poles.json",
+      "description": "Additional traffic signal pole placements.",
+      "recordsOrKeys": 4,
+      "sourceLine": 4380
+    }
+  ]
+}

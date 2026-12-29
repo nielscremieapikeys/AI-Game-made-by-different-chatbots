@@ -1,0 +1,62 @@
+// Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+export var UPGRADE_PARTS = [
+  { id: `wheels.five`, slot: `wheels`, name: `Five-spoke alloy`, price: 0 },
+  { id: `wheels.multi`, slot: `wheels`, name: `Multi-spoke black`, price: 1800 },
+  { id: `wheels.bronze`, slot: `wheels`, name: `Bronze rally`, price: 2200 },
+  { id: `wheels.classic`, slot: `wheels`, name: `Chrome dish`, price: 1500 },
+  { id: `tyres.street`, slot: `tyres`, name: `Street tyres`, price: 0, note: `Balanced` },
+  { id: `tyres.sport`, slot: `tyres`, name: `Sport tyres`, price: 2400, note: `More grip on asphalt, poor on sand` },
+  { id: `tyres.offroad`, slot: `tyres`, name: `All-terrain tyres`, price: 1900, note: `Holds on sand and grass` },
+  { id: `spoiler.none`, slot: `spoiler`, name: `No spoiler`, price: 0 },
+  { id: `spoiler.lip`, slot: `spoiler`, name: `Lip spoiler`, price: 700, note: `Slight rear grip at speed` },
+  { id: `spoiler.wing`, slot: `spoiler`, name: `GT wing`, price: 2600, note: `Rear grip at speed, more drag` },
+  { id: `kit.stock`, slot: `kit`, name: `Factory body`, price: 0 },
+  { id: `kit.sport`, slot: `kit`, name: `Sport kit`, price: 3800, note: `Splitter, side skirts, diffuser` },
+  { id: `tint.clear`, slot: `tint`, name: `Clear glass`, price: 0 },
+  { id: `tint.smoke`, slot: `tint`, name: `Smoke tint`, price: 300 },
+  { id: `tint.dark`, slot: `tint`, name: `Dark tint`, price: 450 },
+  { id: `lights.halogen`, slot: `lights`, name: `Warm halogen`, price: 0 },
+  { id: `lights.xenon`, slot: `lights`, name: `White xenon`, price: 600 },
+  { id: `lights.ice`, slot: `lights`, name: `Ice blue`, price: 900 },
+  { id: `interior.black`, slot: `interior`, name: `Black cloth`, price: 0 },
+  { id: `interior.tan`, slot: `interior`, name: `Tan leather`, price: 1400 },
+  { id: `interior.red`, slot: `interior`, name: `Red leather`, price: 1400 },
+  { id: `engine.0`, slot: `engine`, name: `Stock engine`, price: 0 },
+  { id: `engine.1`, slot: `engine`, name: `Stage 1 tune`, price: 3500, note: `+12% torque` },
+  { id: `engine.2`, slot: `engine`, name: `Stage 2 intake and exhaust`, price: 7500, note: `+24% torque` },
+  { id: `engine.3`, slot: `engine`, name: `Stage 3 turbo`, price: 14e3, note: `+40% torque` },
+  { id: `brakes.stock`, slot: `brakes`, name: `Stock brakes`, price: 0 },
+  { id: `brakes.sport`, slot: `brakes`, name: `Big brake kit`, price: 3200, note: `+30% braking force` },
+  { id: `suspension.stock`, slot: `suspension`, name: `Stock suspension`, price: 0 },
+  { id: `suspension.sport`, slot: `suspension`, name: `Sport coilovers`, price: 2900, note: `Lower and stiffer` },
+];
+export var T5 = [
+  `#b3121d`,
+  `#f2a900`,
+  `#16434a`,
+  `#2f6fd0`,
+  `#4a5a3c`,
+  `#d9d9d2`,
+  `#0d0e10`,
+  `#f4f4f2`,
+  `#6b2a86`,
+  `#e4571b`,
+  `#0f6b4a`,
+  `#8b9096`,
+];
+export var E5 = [`gloss`, `metallic`, `matte`, `pearl`];
+export var e7 = {
+  wheels: `wheels.five`,
+  tyres: `tyres.street`,
+  spoiler: `spoiler.none`,
+  kit: `kit.stock`,
+  tint: `tint.clear`,
+  lights: `lights.halogen`,
+  interior: `interior.black`,
+  engine: `engine.0`,
+  brakes: `brakes.stock`,
+  suspension: `suspension.stock`,
+};
+export function t7(e) {
+  return UPGRADE_PARTS.find((t) => t.id === e);
+}

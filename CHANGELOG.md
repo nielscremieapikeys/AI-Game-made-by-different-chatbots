@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.0] - 2026-12-29
+
+### Added
+- **First playable build.** The full Bayside game recovered from its production bundle into ~50 ES modules (`src/game/`), using npm `three` and Rapier, with Vite.
+- Bayside textures, audio and model pack extracted to `public/assets/bayside/`.
+- Headless browser smoke test (`tools/smoke.cjs`, `tools/smoke-play.cjs`).
+
+### Fixed
+- Regenerated `src/world/data/cybercab/*.json` with the existing extractor; `main-road-layout.json` on main was invalid JSON (one test failed).
+
+### Changed
+- `tsc` now writes to `build/` (Vite owns `dist/`).
+
 ## [0.0.4] - 2026-12-29
 
 ### Added

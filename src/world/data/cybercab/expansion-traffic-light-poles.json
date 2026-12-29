@@ -1,1 +1,62 @@
-[{"id":"od_tl_south_n","intersectionId":"exp_side_south","approach":"N","position":{"x":-4.6,"y":0.15,"z":-133.5},"baseElevationY":0.15,"surfaceType":"sidewalk","poleHeightMeters":3.8,"mountHeightMeters":3.2,"headingRad":0},{"id":"od_tl_south_s","intersectionId":"exp_side_south","approach":"S","position":{"x":4.6,"y":0.15,"z":-116.5},"baseElevationY":0.15,"surfaceType":"sidewalk","poleHeightMeters":3.8,"mountHeightMeters":3.2,"headingRad":3.14159},{"id":"od_tl_north_n","intersectionId":"exp_side_north","approach":"N","position":{"x":-4.6,"y":0.15,"z":141.5},"baseElevationY":0.15,"surfaceType":"sidewalk","poleHeightMeters":3.8,"mountHeightMeters":3.2,"headingRad":0},{"id":"od_tl_north_s","intersectionId":"exp_side_north","approach":"S","position":{"x":4.6,"y":0.15,"z":158.5},"baseElevationY":0.15,"surfaceType":"sidewalk","poleHeightMeters":3.8,"mountHeightMeters":3.2,"headingRad":3.14159}]
+[
+  {
+    "id": "od_tl_south_n",
+    "intersectionId": "exp_side_south",
+    "approach": "N",
+    "position": {
+      "x": -4.6,
+      "y": 0.15,
+      "z": -133.5
+    },
+    "baseElevationY": 0.15,
+    "surfaceType": "sidewalk",
+    "poleHeightMeters": 3.8,
+    "mountHeightMeters": 3.2,
+    "headingRad": 0
+  },
+  {
+    "id": "od_tl_south_s",
+    "intersectionId": "exp_side_south",
+    "approach": "S",
+    "position": {
+      "x": 4.6,
+      "y": 0.15,
+      "z": -116.5
+    },
+    "baseElevationY": 0.15,
+    "surfaceType": "sidewalk",
+    "poleHeightMeters": 3.8,
+    "mountHeightMeters": 3.2,
+    "headingRad": 3.14159
+  },
+  {
+    "id": "od_tl_north_n",
+    "intersectionId": "exp_side_north",
+    "approach": "N",
+    "position": {
+      "x": -4.6,
+      "y": 0.15,
+      "z": 141.5
+    },
+    "baseElevationY": 0.15,
+    "surfaceType": "sidewalk",
+    "poleHeightMeters": 3.8,
+    "mountHeightMeters": 3.2,
+    "headingRad": 0
+  },
+  {
+    "id": "od_tl_north_s",
+    "intersectionId": "exp_side_north",
+    "approach": "S",
+    "position": {
+      "x": 4.6,
+      "y": 0.15,
+      "z": 158.5
+    },
+    "baseElevationY": 0.15,
+    "surfaceType": "sidewalk",
+    "poleHeightMeters": 3.8,
+    "mountHeightMeters": 3.2,
+    "headingRad": 3.14159
+  }
+]

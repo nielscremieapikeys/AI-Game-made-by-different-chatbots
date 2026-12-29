@@ -57,3 +57,10 @@ Source coordinate conventions differ. The earlier project scaffold uses Y-up and
 - Shared contracts define cross-system communication where required.
 
 A system may expose interfaces to other systems, but two systems should not independently own the same authoritative state.
+
+## DEC-008 - The recovered Bayside runtime is the base of the unified game
+
+**Date:** 2026-12-29
+**Status:** Implemented
+
+Bayside is by far the most complete playable source and its bundle keeps property/method names, so it could be converted back into modules (only 63 library symbols to map). Cybercab features are ported into this runtime instead of rebuilding everything from a blockout. World convention stays three.js Y-up, metres. Recovered code stays JavaScript; new, clean systems may be TypeScript.

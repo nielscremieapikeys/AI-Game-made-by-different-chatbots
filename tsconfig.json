@@ -11,7 +11,7 @@
     "declaration": true,
     "sourceMap": true,
     "rootDir": "src",
-    "outDir": "dist"
+    "outDir": "build"
   },
   "include": ["src/**/*.ts"],
   "exclude": ["dist", "node_modules"]

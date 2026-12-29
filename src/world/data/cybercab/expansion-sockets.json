@@ -1,1 +1,67 @@
-[{"id":"exp_side_south","name":"Zijstraat zuid (westwaarts)","position":{"x":-14.5,"y":0,"z":-125},"headingRad":-1.5708,"kind":"side_street","plannedConnection":"Zijstraat naar Collins Avenue (west)","carriagewayWidth":7},{"id":"exp_side_north","name":"Zijstraat noord (westwaarts)","position":{"x":-14.5,"y":0,"z":150},"headingRad":-1.5708,"kind":"side_street","plannedConnection":"Zijstraat naar Collins Avenue (west)","carriagewayWidth":7},{"id":"exp_collins","name":"Collins Avenue-corridor","position":{"x":-125.492,"y":0,"z":0},"headingRad":0,"kind":"avenue","plannedConnection":"Collins Avenue parallel aan Ocean Drive","carriagewayWidth":14},{"id":"exp_causeway_north","name":"Causeway noord","position":{"x":-32.744,"y":0,"z":523.944},"headingRad":0,"kind":"causeway","plannedConnection":"Brug noordwaarts naar volgende eiland / haven","carriagewayWidth":12},{"id":"exp_downtown_south","name":"Downtown Vice (zuid)","position":{"x":-32.748,"y":0,"z":-523.944},"headingRad":3.14159,"kind":"district","plannedConnection":"Zuidwaarts naar Downtown Vice","carriagewayWidth":14}]
+[
+  {
+    "id": "exp_side_south",
+    "name": "Zijstraat zuid (westwaarts)",
+    "position": {
+      "x": -14.5,
+      "y": 0,
+      "z": -125
+    },
+    "headingRad": -1.5708,
+    "kind": "side_street",
+    "plannedConnection": "Zijstraat naar Collins Avenue (west)",
+    "carriagewayWidth": 7
+  },
+  {
+    "id": "exp_side_north",
+    "name": "Zijstraat noord (westwaarts)",
+    "position": {
+      "x": -14.5,
+      "y": 0,
+      "z": 150
+    },
+    "headingRad": -1.5708,
+    "kind": "side_street",
+    "plannedConnection": "Zijstraat naar Collins Avenue (west)",
+    "carriagewayWidth": 7
+  },
+  {
+    "id": "exp_collins",
+    "name": "Collins Avenue-corridor",
+    "position": {
+      "x": -125.492,
+      "y": 0,
+      "z": 0
+    },
+    "headingRad": 0,
+    "kind": "avenue",
+    "plannedConnection": "Collins Avenue parallel aan Ocean Drive",
+    "carriagewayWidth": 14
+  },
+  {
+    "id": "exp_causeway_north",
+    "name": "Causeway noord",
+    "position": {
+      "x": -32.744,
+      "y": 0,
+      "z": 523.944
+    },
+    "headingRad": 0,
+    "kind": "causeway",
+    "plannedConnection": "Brug noordwaarts naar volgende eiland / haven",
+    "carriagewayWidth": 12
+  },
+  {
+    "id": "exp_downtown_south",
+    "name": "Downtown Vice (zuid)",
+    "position": {
+      "x": -32.748,
+      "y": 0,
+      "z": -523.944
+    },
+    "headingRad": 3.14159,
+    "kind": "district",
+    "plannedConnection": "Zuidwaarts naar Downtown Vice",
+    "carriagewayWidth": 14
+  }
+]

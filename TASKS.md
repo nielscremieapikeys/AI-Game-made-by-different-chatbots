@@ -9,16 +9,18 @@ Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE.
 | UNI-003 | High | DONE | Create initial shared vehicle contracts and fixed-step motion foundation. | Strict TypeScript check and 10 vehicle tests pass. |
 | UNI-004 | Critical | DONE | Parse the six remaining Cybercab world JavaScript-literal schema values. | Static AST extractor writes road layout, Robotaxi waypoints, expansion sockets/connectors, traffic-rule token and supplemental signal poles; 6 tests pass. |
 | UNI-005 | Critical | IN PROGRESS | Define canonical world axes and implement/test source-to-world/model transforms. | Tests for Cybercab world data, GLB local axes and project world basis. |
-| UNI-006 | Critical | TODO | Extend vehicle motion into four-wheel suspension and nonlinear tyre-force simulation. | Port chassis, load transfer, suspension, tyre curves, steering, braking and surface response. |
-| UNI-007 | High | TODO | Integrate collision, damage and breakable world props. | Separate vehicle damage ownership from world prop state; add regression tests. |
-| UNI-008 | High | TODO | Implement garage catalogue, ownership, dealership, customisation and repair. | Preserve Bayside slots/finishes/upgrades; route transactions through one wallet service. |
+| UNI-006 | Critical | REVIEW | Extend vehicle motion into four-wheel suspension and nonlinear tyre-force simulation. | Port chassis, load transfer, suspension, tyre curves, steering, braking and surface response. |
+| UNI-007 | High | REVIEW | Integrate collision, damage and breakable world props. | Separate vehicle damage ownership from world prop state; add regression tests. |
+| UNI-008 | High | REVIEW | Implement garage catalogue, ownership, dealership, customisation and repair. | Preserve Bayside slots/finishes/upgrades; route transactions through one wallet service. |
 | UNI-009 | Critical | TODO | Build a joined world dataset and road/lane/intersection graph. | Roads, districts, buildings, sidewalks, crosswalks, signals, curb stops and coast connect coherently. |
-| UNI-010 | High | TODO | Implement traffic vehicles and vehicle AI controls. | NPC vehicles use shared simulation; obey lanes, signals, crosswalks and road rules. |
-| UNI-011 | High | TODO | Implement pedestrian and on-foot systems. | Avatar, walkable sidewalks/interiors, obstacle avoidance and interaction points. |
-| UNI-012 | High | TODO | Integrate Robotaxi/FSD summon, routing, stops, pickup/drop-off and Taxi Mode. | One Robotaxi state machine uses shared navigation and vehicle controls. |
-| UNI-013 | High | TODO | Merge the phone, HUD, minimap, Reality View, live activity and in-car screen. | One state-driven UI preserves all unique actions/widgets. |
-| UNI-014 | High | TODO | Integrate economy, missions, audio, weather and day/night. | One wallet; event-driven audio; environment state shared with renderer/handling. |
-| UNI-015 | Critical | TODO | Build the 3D browser application and asset pipeline. | Clean checkout installs, builds, runs and loads world/vehicle assets. |
+| UNI-010 | High | REVIEW | Implement traffic vehicles and vehicle AI controls. | NPC vehicles use shared simulation; obey lanes, signals, crosswalks and road rules. |
+| UNI-011 | High | REVIEW | Implement pedestrian and on-foot systems. | Avatar, walkable sidewalks/interiors, obstacle avoidance and interaction points. |
+| UNI-012 | High | REVIEW | Integrate Robotaxi/FSD summon, routing, stops, pickup/drop-off and Taxi Mode. | One Robotaxi state machine uses shared navigation and vehicle controls. |
+| UNI-013 | High | REVIEW | Merge the phone, HUD, minimap, Reality View, live activity and in-car screen. | One state-driven UI preserves all unique actions/widgets. |
+| UNI-014 | High | REVIEW | Integrate economy, missions, audio, weather and day/night. | One wallet; event-driven audio; environment state shared with renderer/handling. |
+| UNI-015 | Critical | DONE | Build the 3D browser application and asset pipeline. | Clean checkout installs, builds, runs and loads world/vehicle assets. |
 | UNI-016 | Critical | TODO | Complete browser integration, performance and regression testing. | Playable end-to-end game; measured frame time/memory; source features traced to matrix. |
 
 Do not mark an item DONE based only on documentation or a planned implementation. Update acceptance evidence when changing status.
+
+**Revision 0.1.0 note:** UNI-006..008 and UNI-010..015 now exist in the running game through the recovered Bayside runtime (`src/game/`). REVIEW means the Bayside side is present but not individually re-tested, and Cybercab-specific capabilities are still to be merged.

@@ -1,0 +1,138 @@
+// Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import {
+  Color,
+  DirectionalLight,
+  FogExp2,
+  HemisphereLight,
+  Mesh,
+  PMREMGenerator,
+  Scene,
+  ShaderMaterial,
+  SphereGeometry,
+  Vector3,
+} from 'three';
+import { Ex, Tx, wx } from '../audio/audioEngine.js';
+import { fO, pO } from './postprocessing.js';
+export var DayNightSky = class {
+  scene;
+  time = 16.4;
+  dayMinutes = 24;
+  night = 0;
+  overcast = 0;
+  flash = 0;
+  envOvercast = 0;
+  sunDir = new Vector3(0, 1, 0);
+  uniforms = {
+    uSunDir: { value: new Vector3(0, 1, 0) },
+    uZenith: { value: new Color() },
+    uHorizon: { value: new Color() },
+    uSunColor: { value: new Color() },
+    uTime: { value: 0 },
+    uNight: { value: 0 },
+    uCloud: { value: 0.5 },
+    uDisc: { value: 1 },
+  };
+  sun = new DirectionalLight(0xffffff, 3);
+  hemi = new HemisphereLight(0xbfd8ff, 7036748, 1);
+  dome;
+  envScene = new Scene();
+  pmrem;
+  envTarget = null;
+  envTime = -99;
+  shadowExtent = 70;
+  constructor(e, t) {
+    this.scene = e;
+    let n = new ShaderMaterial({
+      uniforms: this.uniforms,
+      vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
+      fragmentShader: fO,
+      side: 1,
+      depthWrite: !1,
+    });
+    ((this.dome = new Mesh(new SphereGeometry(1e3, 32, 16), n)),
+      (this.dome.frustumCulled = !1),
+      (this.dome.renderOrder = -10),
+      e.add(this.dome),
+      this.envScene.add(new Mesh(this.dome.geometry, n)),
+      (this.pmrem = new PMREMGenerator(t)),
+      (this.sun.castShadow = !0),
+      (this.sun.shadow.bias = -4e-4),
+      (this.sun.shadow.normalBias = 0.05),
+      this.setShadowQuality(2048),
+      e.add(this.sun, this.sun.target, this.hemi),
+      (e.fog = new FogExp2(0xbfd8ee, 3e-4)));
+  }
+  setShadowQuality(e) {
+    if (((this.sun.castShadow = e > 0), e <= 0)) return;
+    (this.sun.shadow.mapSize.set(e, e), this.sun.shadow.map?.dispose(), (this.sun.shadow.map = null));
+    let t = this.sun.shadow.camera;
+    ((t.left = t.bottom = -this.shadowExtent),
+      (t.right = t.top = this.shadowExtent),
+      (t.near = 1),
+      (t.far = 500),
+      t.updateProjectionMatrix());
+  }
+  update(e, t, n) {
+    this.dayMinutes > 0 && (this.time = (this.time + (e * 24) / (this.dayMinutes * 60)) % 24);
+    let r = ((this.time - 6) / 12) * Math.PI,
+      i = Math.sin(r) * 1.05;
+    this.sunDir
+      .set(Math.cos(r) * Math.cos(i), Math.sin(i), Math.max(0, Math.sin(r)) * Math.cos(i) * 0.85 + 0.12)
+      .normalize();
+    let a = Math.sin(i),
+      o = 0;
+    for (; o < pO.length - 2 && a > pO[o + 1].e;) o++;
+    let s = pO[o],
+      c = pO[o + 1],
+      l = wx((a - s.e) / (c.e - s.e), 0, 1),
+      u = (e, t, n) => n.set(e).lerp(new Color(t), l),
+      d = this.uniforms;
+    (u(s.zenith, c.zenith, d.uZenith.value),
+      u(s.horizon, c.horizon, d.uHorizon.value),
+      u(s.sun, c.sun, d.uSunColor.value),
+      (this.night = 1 - Ex(-0.08, 0.14, a)));
+    let f = this.overcast;
+    for (let e of [d.uZenith.value, d.uHorizon.value, d.uSunColor.value]) {
+      let t = e.r * 0.3 + e.g * 0.5 + e.b * 0.2;
+      e.lerp(new Color(t * 0.72, t * 0.76, t * 0.83), f * 0.85);
+    }
+    ((d.uCloud.value = Tx(0.5, 0.06, f)),
+      (d.uNight.value = this.night),
+      (d.uTime.value += e),
+      d.uSunDir.value.copy(this.sunDir));
+    let p = a < -0.02,
+      m = p ? new Vector3(-0.35, 0.8, 0.45).normalize() : this.sunDir;
+    (this.sun.color.copy(p ? new Color(`#7d93c9`) : d.uSunColor.value),
+      (this.sun.intensity = (p ? 0.7 * Ex(-0.02, -0.14, a) : Tx(s.light, c.light, l)) * (1 - 0.72 * f)));
+    let h = (this.shadowExtent * 2) / this.sun.shadow.mapSize.x,
+      g = Math.round(n.x / h) * h,
+      _ = Math.round(n.z / h) * h;
+    (this.sun.target.position.set(g, n.y, _),
+      this.sun.position.set(g, n.y, _).addScaledVector(m, 200),
+      (this.hemi.intensity = Tx(s.hemi, c.hemi, l) * (1 + 0.2 * f) + this.flash * 2.6),
+      this.hemi.color.copy(d.uZenith.value).lerp(new Color(`#ffffff`), 0.55));
+    let v = this.scene.fog;
+    if (
+      (v.color.copy(d.uHorizon.value).lerp(d.uZenith.value, 0.18),
+      (v.density = Tx(3e-4, 0.0026, f)),
+      this.dome.position.copy(t.position),
+      Math.abs(this.time - this.envTime) > 0.25 || Math.abs(f - this.envOvercast) > 0.2)
+    ) {
+      ((this.envOvercast = f), (this.envTime = this.time));
+      let e = this.envTarget;
+      ((d.uDisc.value = 0),
+        (this.envTarget = this.pmrem.fromScene(this.envScene, 0, 0.1, 2e3)),
+        (d.uDisc.value = 1),
+        (this.scene.environment = this.envTarget.texture),
+        e?.dispose());
+    }
+    this.scene.environmentIntensity = Tx(0.75, 0.45, this.night);
+  }
+};
+export var hO = `bayside-island-garage`;
+export var gO = `save`;
+export function _O(e) {
+  return new Promise((t, n) => {
+    ((e.onsuccess = () => t(e.result)), (e.onerror = () => n(e.error)));
+  });
+}
