@@ -48,6 +48,13 @@
       "description": "Additional traffic signal pole placements.",
       "recordsOrKeys": 4,
       "sourceLine": 4380
+    },
+    {
+      "variable": "ob",
+      "file": "curb-pickup-zones.json",
+      "description": "Source curb pickup/drop-off zones with curb and sidewalk polylines.",
+      "recordsOrKeys": 12,
+      "sourceLine": 4380
     }
   ]
 }

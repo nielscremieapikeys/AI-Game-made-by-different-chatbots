@@ -26,6 +26,7 @@ const wanted = new Map([
  ['ib', { file:'expansion-connectors.json', description:'World expansion connector definitions.' }],
  ['sb', { file:'traffic-rule.json', description:'Source traffic-rule/handedness token.' }],
  ['ab', { file:'expansion-traffic-light-poles.json', description:'Additional traffic signal pole placements.' }],
+ ['ob', { file:'curb-pickup-zones.json', description:'Source curb pickup/drop-off zones with curb and sidewalk polylines.' }],
 ]);
 const declarations = new Map([...wanted.keys()].map(k => [k, []]));
 function visit(node) {
