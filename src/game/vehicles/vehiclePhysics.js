@@ -47,8 +47,12 @@ export var VehiclePhysics = class {
         return {
           torque: e.torque * n * (0.55 + 0.45 * t.condition),
           brakeForce: e.brakeForce * (t.parts.brakes === `brakes.sport` ? 1.3 : 1),
-          stiffness: e.stiffness * (r ? 1.25 : 1),
-          restLength: e.travel + 0.12 - (r ? 0.035 : 0),
+          // Rapier multiplies wheel spring/damper coefficients by chassis mass.
+          // Convert the source SI rates here so the resulting forces remain in N.
+          stiffness: e.sourceSuspension
+            ? ((e.sourceSuspension.front.springRateNpm + e.sourceSuspension.rear.springRateNpm) / 2) / e.mass
+            : e.stiffness * (r ? 1.25 : 1),
+          restLength: e.sourceSuspension?.restLengthM ?? (e.travel + 0.12 - (r ? 0.035 : 0)),
           grip: a,
           rearDownforce: o === `spoiler.wing` ? 1.1 : o === `spoiler.lip` ? 0.4 : 0,
           drag: e.drag * (o === `spoiler.wing` ? 1.08 : 1),
@@ -105,11 +109,23 @@ export var VehiclePhysics = class {
         [-b, -x],
       ];
     (S.forEach(([e, n], r) => {
+      const axleTune = t.sourceSuspension ? (r < 2 ? t.sourceSuspension.front : t.sourceSuspension.rear) : null;
+      const springStiffness = axleTune ? axleTune.springRateNpm / d : this.tuned.stiffness;
+      const compressionDamping = axleTune
+        ? axleTune.bumpDampingNspm / d
+        : 0.64 * Math.sqrt(this.tuned.stiffness);
+      const reboundDamping = axleTune
+        ? axleTune.reboundDampingNspm / d
+        : Math.sqrt(this.tuned.stiffness);
+      const maxTravel = t.sourceSuspension
+        ? t.sourceSuspension.maxCompressionM + t.sourceSuspension.maxDroopM
+        : t.travel;
       (this.vc.addWheel({ x: e, y, z: n }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, _, t.wheelRadius),
-        this.vc.setWheelSuspensionStiffness(r, this.tuned.stiffness),
-        this.vc.setWheelSuspensionCompression(r, 0.64 * Math.sqrt(this.tuned.stiffness)),
-        this.vc.setWheelSuspensionRelaxation(r, +Math.sqrt(this.tuned.stiffness)),
-        this.vc.setWheelMaxSuspensionTravel(r, t.travel),
+        this.vc.setWheelSuspensionRestLength(r, _),
+        this.vc.setWheelSuspensionStiffness(r, springStiffness),
+        this.vc.setWheelSuspensionCompression(r, compressionDamping),
+        this.vc.setWheelSuspensionRelaxation(r, reboundDamping),
+        this.vc.setWheelMaxSuspensionTravel(r, maxTravel),
         this.vc.setWheelMaxSuspensionForce(r, d * 25),
         this.vc.setWheelSideFrictionStiffness(r, 1));
     }),
