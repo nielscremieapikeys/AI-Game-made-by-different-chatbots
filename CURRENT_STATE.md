@@ -1,17 +1,17 @@
 # Current project state
 
-**Project revision:** 0.6.4
+**Project revision:** 0.6.5
 **Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles, animated entry/exit and first-person cockpit; Robotaxi and Taxi Mode; police response; full clear-source Vice Coast palms/lamps; calibrated per-axle Cybercab spring/damper adapter; ten source Robotaxi stops and ten beacon-coloured pickup totems; all twelve source curb pickup/drop-off zones; and a connected Hotel Return Street. Robotaxi Summon/order and Taxi Mode use the nearest valid source curb; the route graph contains 145 Vice Coast road and sidewalk segments. The static AST extractor also handles JSON.parse string datasets without executing the source bundle. GitHub Actions on `integration/cybercab-player-vehicles` passes 65 tests, the production build and full Chromium smoke. Hardware visual review, full Cybercab tyre/powertrain fidelity, remaining district/building/venue parity and real-GPU profiling remain open.
+**Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles, animated entry/exit and first-person cockpit; Robotaxi and Taxi Mode; police response; full clear-source Vice Coast palms/lamps; calibrated per-axle Cybercab spring/damper adapter; ten source Robotaxi stops and ten beacon-coloured pickup totems; all twelve source curb pickup/drop-off zones; connected Hotel Return Street; and the first VIS-001 lighting pass (rounded clouds, softer atmospheric lighting/shadows and night-adaptive Vice Coast GLB lamp emissives). The route graph contains 145 Vice Coast road and sidewalk segments. The static AST extractor handles JSON.parse datasets without executing source bundles. GitHub Actions on `integration/cybercab-player-vehicles` passes 71 tests, the production build and full Chromium smoke including a runtime day/sunset/night lamp-emissive check. Real-GPU visual review, before/after screenshots, frame-time profiling, full Cybercab tyre/powertrain fidelity and remaining district/building/venue parity remain open.
 
-**Visual target:** the owner's reference images and a baseline of the current graphics are in [docs/visual-target](docs/visual-target/README.md) (target only, not implemented).
+**Visual target:** the owner's reference images and five baseline screenshots are in [docs/visual-target](docs/visual-target/README.md). The first lighting/cloud pass is implemented; the overall target remains in progress pending material/water/model/effects work and real-GPU visual review.
 
 ## Run it
 ```
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (65)
+npm test               # TypeScript core + data and Cybercab tests (71)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 
@@ -99,6 +99,19 @@ Verified by GitHub Actions on 2026-12-29: 43/43 automated tests pass; Vite produ
 - Preview commit: `e172780daad9056a2191ea4dcb7d4298b2f50666`, branch `integration/cybercab-player-vehicles`.
 - The HTML page, JavaScript entry and stylesheet each returned HTTP 200.
 - `main` and the existing production alias remain unchanged.
+
+## VIS-001 first lighting pass (0.6.5)
+
+The first graphics pass moves the scene towards the owner's reference direction without replacing the existing Three.js/Rapier game:
+
+- The visible sky uses warped, rounded multi-scale cumulus masses, darker undersides and a soft fade near the horizon and zenith.
+- Environment-map reflections use a cheaper cloud path so reflective surfaces do not repeat the full visible-camera noise cost. The night-star mask uses the same calculated cloud coverage.
+- Vice Coast's Art Deco streetlamp GLB contains the source material `M_Lamp_Glow` with emissive strength 14. Runtime instances clone that material, turn its emissive intensity off at midday and scale it with the shared night level. The cached source GLB material is not mutated.
+- Shadow filtering is softened, sky fill and environment light are slightly increased, and output saturation receives a restrained 1.035 multiplier.
+
+**Verification on commit `fcf24d7b18c719f88f24a77a1374993145e9e7d5`:** GitHub Actions run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52617550312 passed 71/71 automated tests, the Vite production build (69 modules), and the full Playwright Chromium smoke with `ready: true` and `errors: []`. The browser smoke now also checks that the Vice Coast lamp glow is zero at midday and increases at sunset/night.
+
+**Still open:** no before/after screenshot artifact was produced in that CI run because screenshot readback remains disabled for the SwiftShader runner. Review on a real GPU, visual comparison to the owner's references, measured frame time, and further materials/water/models/effects work are still required. VIS-001 must remain IN PROGRESS.
 
 ## Remaining work
 Manual hardware-accelerated review of GLB orientation/materials, wheel alignment, cockpit proportions, water/material appearance, pickup totem scale/grounding, physical bay markings and shelter/awning art; source-faithful four-wheel tyre forces, load transfer, anti-roll bars, bump stops and powertrain/steering integration; full street/district/building/venue parity; and measured real-GPU frame time/draw calls/memory. CI uses software WebGL and cannot certify real-GPU performance.

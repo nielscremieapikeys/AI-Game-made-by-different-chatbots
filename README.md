@@ -8,8 +8,8 @@ Integrate the useful functionality of the Bayside Island Garage Edition and the 
 
 ## Current revision
 
-**Project revision:** 0.6.4  
-**Status:** Playable Bayside/Vice Coast game with Cybercab vehicles, animated player entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering, a calibrated per-axle suspension adapter, ten Robotaxi stops and ten beacon-coloured pickup totems, all twelve source curb pickup/drop-off zones, and the connected Hotel Return Street. Full source physics fidelity, remaining city parity, hardware visual review and GPU profiling remain in progress.
+**Project revision:** 0.6.5  
+**Status:** Playable unified Bayside/Vice Coast game with Cybercab vehicles, animated entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering, all twelve source curb pickup/drop-off zones and the connected Hotel Return Street. The first VIS-001 lighting pass adds rounded clouds, softer lighting/shadows and day/night-controlled Vice Coast GLB lamp emissives. Full visual-target work, source-faithful vehicle physics, city parity and real-GPU profiling remain in progress.
 
 ## Run the game
 
@@ -29,7 +29,11 @@ npm test
 npm run build
 ```
 
-The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab.cjs`. The latest verified run passed 65/65 automated tests, the Vite production build (69 modules), and the full Chromium smoke with `ready: true` and no browser errors. Coverage includes player entry/exit/cockpit, Cybercab driving, Robotaxi and Taxi Mode lifecycles, police response, weather/reflections, all 145 Vice Coast roads/sidewalks, 60 signalised crossing approaches, three interiors, ten Robotaxi stop links and totems, twelve source curb zones, four full curb routes, and the static JSON.parse extractor fixture that verifies the bundle is never executed. See `CURRENT_STATE.md` for the exact commit and remaining limitations.
+The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab.cjs`. The latest verified run (commit `fcf24d7`, GitHub Actions run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52617550312) passed 71/71 automated tests, the Vite production build (69 modules), and the full Chromium smoke with `ready: true` and `errors: []`. The smoke also verifies that Vice Coast streetlamp GLB emissives are off at midday and increase through sunset into night. Coverage includes player entry/exit/cockpit, Cybercab driving, Robotaxi and Taxi Mode lifecycles, police response, weather/reflections, all 145 Vice Coast roads/sidewalks, 60 signalised crossing approaches, three interiors, ten Robotaxi stop links and totems, twelve source curb zones, four full curb routes, and the static JSON.parse extractor fixture that verifies the bundle is never executed. See `CURRENT_STATE.md` for the exact commit and remaining limitations.
+
+## Graphics update (0.6.5)
+
+The first graphics pass is implemented in the existing renderer: rounded domain-warped cumulus clouds with softened horizon fade, a lower-cost reflection cloud path, shared cloud coverage for night-star visibility, softer PCF shadows, slightly stronger sky/environment fill, restrained colour saturation and day/night-controlled emissive bulbs in the Vice Coast Art Deco streetlamp GLB. This is not the end of VIS-001: real-GPU screenshots, frame-time measurements and further material, water, model and effects work remain open.
 
 ## Current implementation
 

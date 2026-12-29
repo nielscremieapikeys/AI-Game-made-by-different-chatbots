@@ -2,7 +2,7 @@
 
 Added 2026-12-29 at the project owner's request: **"this is the level of graphics I want."**
 
-Status: **target only. Nothing described here is implemented.** Do not start visual implementation from this document until the owner asks for it.
+Status: **target captured; first lighting/cloud pass implemented; overall visual task IN PROGRESS.** The owner has authorized step-by-step implementation. This document remains the target and comparison checklist, not a claim that the full target has been achieved.
 
 ## Reference images (supplied by the owner)
 
@@ -30,17 +30,29 @@ Captured 2026-12-29 from commit `e172780` in headless Chromium with SwiftShader 
 | ![Marina](current/03-vice-marina-on-foot.jpg) Marina, on foot | ![Sunset](current/04-vice-sunset.jpg) Vice Coast, 19:00 |
 | ![Cockpit](current/05-cockpit.jpg) First-person cockpit | |
 
-Observed while capturing, not yet investigated: a large translucent blue wedge covers the right side of the Bayside Oceanfront view (01); street lamps glow strongly in daylight (02, 05).
+Baseline observations: the translucent blue wedge in the Bayside Oceanfront view (01) was a courier-mission marker, not a rendering defect. The Vice Coast Art Deco streetlamp GLB's strong daytime glow is addressed in the first pass by day/night-controlled cloned emissive material. Other Bayside and street-light cases still need manual review.
 
 ## Gap and realistic ambition
 
 The target images come from a native engine with very large art budgets. This game is Three.js/WebGL in a browser with mostly procedural geometry, so **parity is not a realistic goal**. The aim is to move clearly towards this art direction.
 
-Candidate work, in rough order of visible gain per effort (not planned or started):
+## Implementation progress
 
-1. Lighting and grade: physically based sky with cumulus clouds, image-based ambient light, filmic tone mapping, better shadows, ambient occlusion, fix daytime lamp glow.
-2. Materials: detailed asphalt, sidewalk, sand and wood textures; glossy car paint with environment reflections; wet and dirty variants.
-3. Water: reflections, depth colour, shoreline foam, wakes.
-4. Models: higher-detail cars, a better character with a skeletal rig, facade detail, varied buildings, vegetation. Needs assets with a licence that allows redistribution.
-5. Effects: dust, mud and water spray, distance haze.
-6. Performance: LOD, instancing and streaming so the above stays playable; measure on real hardware.
+### First pass: sky, lighting and colour (0.6.5)
+
+Implemented on the integration branch and browser-tested:
+
+- Rounded, warped multi-scale cumulus forms with darker undersides and soft horizon/zenith fade.
+- Cheaper environment-reflection cloud coverage and shared cloud masking for night stars.
+- Day/night emissive control for the Vice Coast Art Deco streetlamp GLB's `M_Lamp_Glow` material.
+- Softer PCF shadows, slightly increased sky/environment fill and a restrained saturation lift.
+
+Verification: 71/71 tests, Vite production build (69 modules), and full Chromium gameplay smoke passed on commit `fcf24d7b18c719f88f24a77a1374993145e9e7d5` (Actions run [52617550312](https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52617550312)). No screenshot artifact was captured in this run; visual comparison and performance measurement on a real GPU remain open.
+
+### Remaining graphics work, in order
+
+1. Materials: detailed asphalt, sidewalk, sand and wood textures; glossy car paint with environment reflections; wet and dirty variants.
+2. Water: reflections, depth colour, shoreline foam, wakes.
+3. Models: higher-detail cars, a better character with a skeletal rig, facade detail, varied buildings, vegetation. Use assets with a licence that allows redistribution.
+4. Effects: dust, mud and water spray, distance haze.
+5. Performance: LOD, instancing and streaming so the above stays playable; measure on real hardware.

@@ -1,3 +1,23 @@
+## [0.6.5] - 2026-12-29
+
+### Changed
+- Replaced the stretched sky cloud field with warped, rounded multi-scale cumulus forms, darker undersides and a soft horizon/zenith fade.
+- Added a lower-cost environment-map cloud branch and reduced sun-ray/haze noise cost; night stars now use the same cloud-coverage mask.
+- Cloned the Vice Coast Art Deco streetlamp GLB's `M_Lamp_Glow` material and made its emissive intensity follow the shared day/night value without modifying the cached GLB.
+- Softened shadow filtering, slightly increased sky/environment fill and applied a restrained 1.035 output saturation lift.
+- Extended the full Chromium smoke to assert that Vice Coast lamp emissives are off at midday and increase at sunset/night.
+
+### Verification
+- GitHub Actions run: https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52617550312
+- Verified commit: `fcf24d7b18c719f88f24a77a1374993145e9e7d5`.
+- `npm test`: 71/71 passed.
+- `npm run build`: passed; Vite transformed 69 modules.
+- Full Playwright Chromium smoke passed with `ready: true` and `errors: []`, including all existing gameplay checks and the new day/sunset/night streetlamp-emissive regression.
+
+### Remaining limitations
+- CI screenshot capture was not enabled, so no before/after screenshot artifact is attached to this release.
+- Real-GPU visual review, frame-time profiling, full material/water/model/effects work and broader VIS-001 acceptance remain open.
+
 ## [0.6.4] - 2026-12-29
 
 ### Added

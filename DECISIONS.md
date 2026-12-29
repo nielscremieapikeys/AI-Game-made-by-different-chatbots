@@ -147,3 +147,14 @@ The first Vice Coast interiors (hotel lobby, nightclub, boutique) are separate r
 - Never evaluate or import the source application bundle. A regression fixture includes an intentional `throw` statement and confirms extraction succeeds without executing the bundle.
 - Record the extracted `ob` dataset in the manifest as `curb-pickup-zones.json` with twelve source records.
 
+## DEC-016 – Keep visible clouds and environment-reflection clouds on separate quality paths
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested
+
+The visible player-camera sky uses warped three-octave cloud fields to produce rounded multi-scale cumulus shapes. Environment-map renders use a cheaper single-noise cloud coverage path; the visible cloud path is reserved for the camera where its detail is directly visible. Sun-ray and haze noise also use the inexpensive noise function. Both paths write a shared `cloudCover` value so night-star visibility remains consistent with the rendered cloud layer.
+
+The Vice Coast Art Deco streetlamp GLB's `M_Lamp_Glow` material is cloned at instancing time. The clone retains its original emissive intensity in `userData`, starts at zero emissive intensity and scales with the day/night level. Do not mutate the cached source GLB material: multiple world instances and model consumers share the cached asset.
+
+The implementation and runtime smoke test are verified at commit `fcf24d7b18c719f88f24a77a1374993145e9e7d5`; GitHub Actions run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52617550312 passed. Real-GPU visual and performance review remain open.
+
