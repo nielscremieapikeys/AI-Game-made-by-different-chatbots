@@ -1,0 +1,90 @@
+const assert = require('node:assert/strict');
+
+module.exports = async (page, out) => {
+  const diagnostics = () => page.evaluate(() => window.bayside.vehicleDiagnostics());
+  const state = () => page.evaluate(() => window.bayside.state());
+
+  await page.evaluate(() => {
+    window.bayside.play();
+    window.bayside.openGarage();
+  });
+  await page.waitForSelector('#garage:not([hidden])');
+  await page.locator('#garage button[data-a="tab"][data-v="dealer"]').click();
+
+  const expected = [
+    ['cybercab-sport', 'aurum_cab', false],
+    ['cybercab-suv', 'traffic_suv_coastal', false],
+    ['cybercab-police', 'traffic_sedan_miami', true],
+  ];
+
+  for (const [id, assetName, police] of expected) {
+    await page.locator(`#garage button[data-a="dealer"][data-v="${id}"]`).click();
+    await page.waitForFunction(
+      ({ id, assetName }) => {
+        const preview = window.bayside.vehicleDiagnostics().preview;
+        return preview?.id === id && preview.assetName === assetName && preview.hasExternalModel;
+      },
+      { id, assetName },
+      { timeout: 15000 },
+    );
+
+    const preview = (await diagnostics()).preview;
+    assert.equal(preview.id, id);
+    assert.equal(preview.assetName, assetName);
+    assert.equal(preview.hasExternalModel, true);
+    assert.equal(preview.policeLightbar, police);
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${out}/${id}-dealer.png` });
+  }
+
+  // Buy the affordable sports preset with the default fresh-save balance.
+  await page.locator('#garage button[data-a="dealer"][data-v="cybercab-sport"]').click();
+  const buy = page.locator('#garage button[data-a="buy"]');
+  await buy.waitFor({ state: 'visible' });
+  assert.equal(await buy.isEnabled(), true, 'Aurum GT should be affordable in a fresh save');
+  await buy.click();
+
+  await page.waitForSelector('#garage button[data-a="drive"]');
+  await page.locator('#garage button[data-a="drive"]').click();
+  await page.waitForFunction(
+    () => {
+      const player = window.bayside.vehicleDiagnostics().player;
+      return player?.id === 'cybercab-sport' && player.assetName === 'aurum_cab' && player.hasExternalModel;
+    },
+    null,
+    { timeout: 15000 },
+  );
+
+  await page.evaluate(() => window.bayside.input({ forward: 1 }));
+  await page.evaluate(() => window.bayside.advance(3));
+  await page.evaluate(() => window.bayside.input(null));
+  const moving = await state();
+  assert.ok(Math.abs(moving.speed) > 3, `Cybercab did not accelerate: ${moving.speed}`);
+  await page.screenshot({ path: `${out}/cybercab-sport-driving.png` });
+
+  // Exercise the same Aurum GLB on the autonomous Robotaxi rendering path.
+  await page.evaluate(() => window.bayside.walk(-40, 1203));
+  await page.evaluate(() => window.bayside.advance(0.5));
+  const ordered = await page.evaluate(() => window.bayside.order(null));
+  assert.equal(ordered, true, 'Robotaxi order should succeed beside the Bayside road network');
+  await page.evaluate(() => window.bayside.advance(4));
+  await page.waitForFunction(
+    () => {
+      const robotaxi = window.bayside.vehicleDiagnostics().robotaxi;
+      return robotaxi.hasExternalModel && robotaxi.assetName === 'aurum_cab' && robotaxi.visible;
+    },
+    null,
+    { timeout: 15000 },
+  );
+  await page.screenshot({ path: `${out}/robotaxi-aurum.png` });
+
+  const finalDiagnostics = await diagnostics();
+  assert.equal(finalDiagnostics.robotaxi.assetName, 'aurum_cab');
+  assert.equal(finalDiagnostics.robotaxiActive, true);
+  console.log('Cybercab browser checks passed', {
+    dealerModels: expected.map(([id]) => id),
+    playerVehicle: finalDiagnostics.player,
+    robotaxi: finalDiagnostics.robotaxi,
+    speed: moving.speed,
+  });
+};
