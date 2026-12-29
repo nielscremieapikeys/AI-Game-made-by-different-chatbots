@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three';
 import { f5, m5 } from '../character/walker.js';
+import { createCybercabModel } from './cybercabModel.js';
 import {
   Ck,
   EO,
@@ -275,6 +276,25 @@ export var RobotaxiModel = class {
       e.traverse((e) => {
         e instanceof Mesh && e.material !== tk && e.material !== nk && ((e.castShadow = !0), (e.receiveShadow = !0));
       }));
+
+    // Keep the legacy taxi rig available for its interaction state, but render
+    // the same source Aurum GLB used by the player vehicle catalogue.
+    const legacy = new Group();
+    for (const child of [...this.root.children]) {
+      if (child !== this.rider) legacy.add(child);
+    }
+    legacy.visible = false;
+    this.root.add(legacy);
+
+    const external = createCybercabModel('aurum_cab', {
+      width: 1.95,
+      height: 1.22,
+      length: 4.5,
+    });
+    if (external) {
+      this.externalModel = external;
+      this.root.add(external);
+    }
   }
   details() {
     let e = this.root;
