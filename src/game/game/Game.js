@@ -1968,7 +1968,7 @@ var gameApp = new (class {
           own: e.own?.kind ?? null,
           taxiOn: e.taxiOn,
           job: e.job
-            ? { phase: e.job.phase, from: e.job.from.id, to: e.job.to.id, person: e.job.person, stars: e.job.stars }
+            ? { phase: e.job.phase, from: e.job.from.id, to: e.job.to.id, person: e.job.person, stars: e.job.stars, fare: e.job.fare, metres: e.job.metres, seconds: e.job.seconds, timer: e.job.timer }
             : null,
           cab: e.cab
             ? {
@@ -2000,6 +2000,27 @@ var gameApp = new (class {
       summon: () => this.robotaxi.summon(),
       park: () => this.robotaxi.park(),
       taxi: (e) => this.robotaxi.setTaxi(e),
+      offerTaxiRide: () => {
+        this.robotaxi.random = () => 0.5;
+        this.robotaxi.setTaxi(true);
+        this.robotaxi.offer();
+        return !!this.robotaxi.job;
+      },
+      setTaxiTestDestination: (id) => {
+        const job = this.robotaxi.job;
+        const destination = PLACES.find((place) => place.id === id);
+        if (!job || !destination) return false;
+        const route = cT(
+          this.net,
+          { x: job.person.x, z: job.person.z, heading: job.person.heading },
+          destination,
+        );
+        if (!route) return false;
+        job.to = destination;
+        job.metres = route.metres;
+        job.fare = Math.round(120 + route.metres * 1.1);
+        return true;
+      },
       traffic: (e) => this.applySettings({ traffic: e }),
       setting: (e) => this.applySettings(e),
       perceive: () => this.perceive(),
