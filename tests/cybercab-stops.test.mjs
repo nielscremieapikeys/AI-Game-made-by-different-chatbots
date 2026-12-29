@@ -5,6 +5,7 @@ import { VICE } from '../src/game/world/viceLayout.js';
 import { PLACES } from '../src/game/robotaxi/autopilot.js';
 import {
   CYBERCAB_ROBOTAXI_STOPS,
+  robotaxiRouteTarget,
   taxiPassengerSpawn,
 } from '../src/game/robotaxi/cybercabStops.js';
 
@@ -75,4 +76,17 @@ test('Taxi Mode uses a source waiting-area centre and keeps a safe fallback for 
 
   const fallback = { x: 1, z: 2, heading: 3 };
   assert.equal(taxiPassengerSpawn(PLACES.find((place) => place.id === 'depot'), fallback), fallback);
+});
+
+test('Robotaxi route endpoints prefer the source-defined bay centre', () => {
+  for (const stop of CYBERCAB_ROBOTAXI_STOPS) {
+    assert.deepEqual(robotaxiRouteTarget(stop), {
+      x: stop.bayCenter.x,
+      z: stop.bayCenter.z,
+    });
+  }
+  assert.deepEqual(robotaxiRouteTarget(PLACES.find((place) => place.id === 'depot')), {
+    x: PLACES.find((place) => place.id === 'depot').x,
+    z: PLACES.find((place) => place.id === 'depot').z,
+  });
 });
