@@ -1,3 +1,23 @@
+## [0.6.3] - 2026-12-29
+
+### Added
+- Rendered the existing Cybercab pickup-totem GLB at each of the ten source Robotaxi passenger waiting areas.
+- Applied each source stop's beacon colour as per-instance tint and preserved the waiting-area rotation.
+- Used a shared InstancedMesh batch for all ten totems.
+- Added a live city diagnostic and Chromium assertion verifying all ten pickup totems are present.
+
+### Verification
+- GitHub Actions: https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52577655692
+- Verified runtime commit: `0978362e6c49145df3f424a895eea417b984f442`.
+- `npm test`: 59/59 passed.
+- `npm run build`: passed; Vite transformed 68 modules.
+- Full Playwright Chromium smoke passed, including the ten source stop lane links, three full Robotaxi routes and an assertion for ten rendered pickup totems, with no browser console/network errors.
+
+### Remaining limitations
+- The separate 12 curb pickup/drop-off zones in the wider source dataset are not yet integrated.
+- Physical bay markings, shelters and manual visual verification of the GLB totem scale/grounding remain open.
+- Full source-faithful Cybercab tyre forces, load transfer, anti-roll bars, bump stops, powertrain/steering and real-GPU profiling remain open.
+
 ## [0.6.2] - 2026-12-29
 
 ### Added

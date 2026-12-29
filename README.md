@@ -8,8 +8,8 @@ Integrate the useful functionality of the Bayside Island Garage Edition and the 
 
 ## Current revision
 
-**Project revision:** 0.6.2  
-**Status:** Playable Bayside/Vice Coast game with Cybercab vehicles, animated player entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering, a calibrated per-axle suspension adapter and all ten source Cybercab Robotaxi destinations. Source stop bays and passenger waiting areas are wired into routing and Taxi Mode. Full source physics fidelity, remaining curb/world parity, hardware visual review and GPU profiling remain in progress.
+**Project revision:** 0.6.3  
+**Status:** Playable Bayside/Vice Coast game with Cybercab vehicles, animated player entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering, a calibrated per-axle suspension adapter, ten official Robotaxi stops and ten beacon-coloured pickup totems. Full source physics fidelity, remaining curb/world parity, hardware visual review and GPU profiling remain in progress.
 
 ## Run the game
 
@@ -29,7 +29,7 @@ npm test
 npm run build
 ```
 
-The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab.cjs`. The latest verified run passed 59/59 automated tests, the Vite production build (68 modules), and the full Chromium smoke with no console/network errors. Coverage includes player entry/exit/cockpit, Cybercab driving, Robotaxi and Taxi Mode lifecycles, police response, weather/reflections, all 142 Vice Coast roads/sidewalks, 60 signalised crossing approaches, three interiors, all ten source Robotaxi stop lane links and three full routes to source bays. See `CURRENT_STATE.md` for the exact commit and remaining limitations.
+The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab.cjs`. The latest verified run passed 59/59 automated tests, the Vite production build (68 modules), and the full Chromium smoke with no console/network errors. Coverage includes player entry/exit/cockpit, Cybercab driving, Robotaxi and Taxi Mode lifecycles, police response, weather/reflections, all 142 Vice Coast roads/sidewalks, 60 signalised crossing approaches, three interiors, all ten source Robotaxi stop lane links three full routes to source bays and ten rendered pickup totems. See `CURRENT_STATE.md` for the exact commit and remaining limitations.
 
 ## Current implementation
 
@@ -55,4 +55,4 @@ The playable runtime currently includes Bayside Island, Vice Coast, driving, gar
 
 ## Remaining work
 
-Remaining work includes the full Cybercab nonlinear tyre/suspension and powertrain model, the separate 12 curb pickup/drop-off zones and remaining road/district/building/venue parity, deeper NPC and pedestrian behaviour checks, hardware-accelerated art review and real-GPU performance profiling. Latest branch preview (READY): https://ai-game-made-by-different-chatbots-inzbln2od.vercel.app. It was built from `integration/cybercab-player-vehicles` at `82e093fee7a2cf9bc975fa62d02f8d677cbc0a77`; the existing production alias was left unchanged. Do not treat source-presence or a successful build as proof that every original feature is complete.
+Remaining work includes the full Cybercab nonlinear tyre/suspension and powertrain model, the separate 12 curb pickup/drop-off zones and remaining road/district/building/venue parity, deeper NPC and pedestrian behaviour checks, hardware-accelerated art review and real-GPU performance profiling. A separate preview for the verified totem version is deployed from `integration/cybercab-player-vehicles`; its READY URL is recorded in the current project state and draft PR. The existing production alias and `main` remain unchanged. Do not treat source-presence or a successful build as proof that every original feature is complete.

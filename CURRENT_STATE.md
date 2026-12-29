@@ -1,8 +1,8 @@
 # Current project state
 
-**Project revision:** 0.6.2
+**Project revision:** 0.6.3
 **Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles, animated entry/exit and first-person cockpit; Robotaxi and Taxi Mode lifecycles; police response; full clear-source Vice Coast palms/lamps; calibrated per-axle Cybercab spring/damper adaptation; and all ten source Cybercab Robotaxi stops. The ten stops are selectable in the phone, use source passenger waiting areas for Taxi Mode, and route to their source bay centres. GitHub Actions on `integration/cybercab-player-vehicles` passes 59 automated tests, the production build and full Chromium smoke. Hardware visual review, full Cybercab tyre/powertrain fidelity, remaining curb-zone/world-data parity and real-GPU profiling remain open.
+**Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles, animated entry/exit and first-person cockpit; Robotaxi and Taxi Mode lifecycles; police response; full clear-source Vice Coast palms/lamps; calibrated per-axle Cybercab spring/damper adaptation; ten source Robotaxi stops, bay-centre routing, passenger waiting areas and ten beacon-coloured pickup totems. GitHub Actions on `integration/cybercab-player-vehicles` passes 59 automated tests, production build and full Chromium smoke. Hardware visual review, full Cybercab tyre/powertrain fidelity, remaining curb-zone/world-data parity and real-GPU profiling remain open.
 
 ## Run it
 ```
@@ -16,7 +16,7 @@ npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # head
 ## What works now
 The complete Bayside Island Garage Edition game runs from editable modules in `src/game/` with npm `three@0.188.0` and Rapier: island world, driving, on foot, garage/collection/customisation/repair, dealership, traffic, pedestrians, signals, Robotaxi/Summon/Taxi Mode, Reality View, smartphone apps, economy/missions, day-night, rain, audio, saves. Controls ZQSD/WASD.
 
-Verified on 2026-12-29 by GitHub Actions run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52575223094, commit `82e093fee7a2cf9bc975fa62d02f8d677cbc0a77`: `npm test` passed 59/59; Vite production build passed (68 modules); the full Playwright Chromium smoke passed with `ready: true` and no console/network errors. Coverage includes player entry/exit and cockpit hands, three dealer GLBs, Cybercab driving, Robotaxi/Taxi Mode journeys, police siren/lightbar, day/sunset/night, weather/reflections, traffic, all 142 Vice Coast road/sidewalk segments, 60 signalised crossing approaches, all three interiors, ten source Robotaxi stops with lane access, and three full source-stop routes. The current vehicle adapter preserves the extracted front/rear suspension records and applies a documented Rapier calibration scale. Real-GPU frame time remains unmeasured.
+Verified on 2026-12-29 by GitHub Actions run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52577655692, commit `0978362e6c49145df3f424a895eea417b984f442`: `npm test` passed 59/59; Vite production build passed (68 modules); the full Playwright Chromium smoke passed with `ready: true` and no console/network errors. Coverage includes player entry/exit and cockpit hands, three dealer GLBs, Cybercab driving, Robotaxi/Taxi Mode journeys, police siren/lightbar, day/sunset/night, weather/reflections, traffic, all 142 Vice Coast road/sidewalk segments, 60 signalised crossing approaches, all three interiors, ten source Robotaxi stop lane links, three full source-stop routes and all ten rendered pickup totems. The current vehicle adapter preserves the extracted front/rear suspension records and applies a documented Rapier calibration scale. Real-GPU frame time remains unmeasured.
 
 ## Source layout
 - `src/main.js` - preloads the model pack, then imports the game.
@@ -42,6 +42,13 @@ Implemented on `integration/cybercab-player-vehicles`:
 - Adds automated tests for axis conversion, model fitting, wheel-mesh isolation, catalogue mappings, 28 audio files, the police lightbar and real Rapier vehicle updates.
 
 Verified by GitHub Actions on 2026-12-29: 43/43 automated tests pass; Vite production build passes (65 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase/driving reaches ~15 m/s on Marine Drive, the Robotaxi renders the shared Aurum GLB with four visible animated wheel assemblies, and the police interceptor can be bought after expanding the garage, driven and toggled with J. The police siren and alternating red/blue lightbar switch off correctly. The same browser run checks day/sunset/night sky profiles, night-adaptive bloom, bounded streetlight pools in both cities, six warm marina practical lights, six moored boats animated against the swell, dense near-field ocean mesh, and entry/exit in all three interiors (hotel lobby, nightclub and boutique); an actual Bayside-to-Vice Coast autopilot route gains progress, stays within the route corridor and cancels cleanly; Robotaxi summons and reaches the curb, boards the on-foot player, routes to Courier Depot, records the fare debit and ride history, and exits back to walking mode; rain activates droplets, wet-road shader uniforms and a real planar reflection pass; the wet surface begins drying after clearing rain; and pedestrian navigation connectivity includes all 60 Vice Coast signalised approaches. No console/network errors were reported. Manual hardware-accelerated visual review of GLB orientation/scale, first-person visibility, Robotaxi door animation and room art direction remains open. Screenshots are optional in CI because SwiftShader readback can stall.
+
+## Cybercab Robotaxi pickup totems (0.6.3)
+
+- Placed the existing `cybercab_pickup_totem.glb` at each of the ten source-authored passenger waiting-area centres.
+- Preserved each source wait-area rotation and beacon colour; the colour is applied per instance.
+- All ten totems render in one InstancedMesh batch, avoiding ten independently managed model trees.
+- The city diagnostics and Chromium smoke assert that the source stop count and rendered totem count are both ten.
 
 ## Source Cybercab Robotaxi stops (0.6.2)
 
@@ -70,11 +77,9 @@ Verified by GitHub Actions on 2026-12-29: 43/43 automated tests pass; Vite produ
 ## Player vehicle entry/exit and first-person cockpit (0.5.9)\n\n- Added a timed, obstacle-aware entry/exit state machine for the player-owned vehicle; F now triggers an animated door transition rather than instantly hiding/showing the avatar.\n- The player walks to the selected door, the panel opens, the avatar moves into the driver seat with a blended alternating gait/seated pose, the panel closes, and the first-person driver hands pivot with the steering wheel. Exit runs the reverse sequence and requires the car to be stopped.\n- Added matching driver/passenger door pivots to the procedural vehicle model and a first-person cockpit view that reveals the dashboard and visible driver arms/hands.\n- Automated coverage includes deterministic transition tests and Chromium assertions for entry, door motion, walk gait, exit, re-entry and first-person cockpit visibility.\n- Verified by CI on commit `2cf8b86c0790763a89969b03494d136accc7ee8d`: 52/52 tests, Vite production build and full Playwright Chromium smoke pass.\n\n## Vercel deployments
 
 - Existing production URL: https://ai-game-made-by-different-chatbots.vercel.app (production alias left unchanged).
-- Latest branch preview: https://ai-game-made-by-different-chatbots-inzbln2od.vercel.app
-- Preview deployment ID: `dpl_35P9fHNnjC6iGQR7vFzv5UYAQ4ET`, state `READY`, target `preview`.
-- Preview source: `integration/cybercab-player-vehicles` at commit `82e093fee7a2cf9bc975fa62d02f8d677cbc0a77`.
-- The HTML page, JavaScript entry and stylesheet each returned HTTP 200.
-- The preview does not replace the existing production alias; `main` remains unchanged.
+- The latest 0.6.3 preview is deployed separately; its current READY URL is recorded in the PR and README after verification.
+- Source code commit: `0978362e6c49145df3f424a895eea417b984f442`, branch `integration/cybercab-player-vehicles`.
+- `main` and the existing production alias remain unchanged.
 
 ## Remaining work
 Manual hardware-accelerated review of GLB orientation/materials, wheel alignment, cockpit proportions, water/material appearance, stop beacons/shelters and interiors; source-faithful four-wheel tyre forces, load transfer, anti-roll bars, bump stops and powertrain/steering integration; the remaining 12 curb pickup/drop-off zones and full road/district/building/venue parity; and measured real-GPU frame time/draw calls/memory. CI uses software WebGL and cannot certify real-GPU performance.

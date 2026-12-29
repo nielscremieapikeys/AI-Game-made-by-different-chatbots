@@ -111,3 +111,15 @@ The first Vice Coast interiors (hotel lobby, nightclub, boutique) are separate r
 - Preserve the source bay dimensions, heading, beacon colour, zone type and served-place metadata for future stop rendering and parking behaviour.
 - The separate 12 curb pickup/drop-off zones in the broader source data are not interchangeable with these ten route stops and remain a separate integration task.
 
+
+## DEC-014 – Render Robotaxi pickup totems as one tinted instance batch
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested for all ten dedicated Robotaxi route stops
+
+- Use the existing `cybercab_pickup_totem.glb` rather than a new placeholder or procedural stand-in.
+- Place each totem at the source-authored passenger waiting-area centre and apply its source waiting-area rotation.
+- Use the source beacon colour as an instance tint.
+- Keep the ten totems in an InstancedMesh batch to avoid ten separately managed model trees.
+- Future shelter/awning meshes and bay-ground markings remain separate work and must not be inferred from the totem mesh alone.
+
