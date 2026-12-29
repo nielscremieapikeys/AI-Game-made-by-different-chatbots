@@ -1,7 +1,7 @@
 // Renders Vice Coast: Art Deco buildings with neon, palms, street lamps, café terraces and sea wall.
 import {
   BoxGeometry, CanvasTexture, Color, CylinderGeometry, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh,
-  MeshStandardMaterial, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3,
+  MeshStandardMaterial, PointLight, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3,
 } from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -183,14 +183,30 @@ export function buildViceCity(scene, physics, ground) {
   palmNames.forEach((name, i) => instanceModel(group, models.get(name), palms[i]));
 
   const lamps = [];
+  const lampPositions = [];
   data.lamps.forEach(([lx, lz, rotationY], i) => {
     const x = lx + VICE.ox;
     const z = lz + VICE.oz;
     if (i % 3 || !clear(x, z, 6.8)) return;
-    lamps.push(matrix(x, ground.heightAt(x, z), z, rotationY));
+    const y = ground.heightAt(x, z);
+    lamps.push(matrix(x, y, z, rotationY));
+    lampPositions.push({ x, y, z });
     collider(x, GROUND + 2.5, z, 0.15, 2.5, 0.15, 0);
   });
   instanceModel(group, models.get('streetlamp_artdeco'), lamps, false);
+
+  // A small pool of warm point lights follows the nearest street lamps.
+  // This avoids hundreds of expensive lights while keeping the street around
+  // the player naturally illuminated at night. These lights never cast shadows.
+  const streetLights = Array.from({ length: 12 }, () => {
+    const light = new PointLight(0xffd3a0, 0, 38, 2);
+    light.position.set(0, -100, 0);
+    group.add(light);
+    return light;
+  });
+  const lightFocus = new Vector3(Infinity, 0, Infinity);
+  let lightRefresh = 0;
+  let activeLampIndices = [];
 
   const wall = [];
   for (let lz = VICE_LAND.z0 + 4; lz < VICE_LAND.z1; lz += 4) {
@@ -229,9 +245,43 @@ export function buildViceCity(scene, physics, ground) {
   scene.add(group);
   return {
     group,
-    setNight(night) {
+    setNight(night, focus = null) {
       walls.emissiveIntensity = night * 0.75;
       neonMaterial.emissiveIntensity = 0.2 + night * 2.4;
+      for (const light of streetLights) light.intensity = night * 18;
+
+      if (!focus || !lampPositions.length) return;
+      const now = performance.now();
+      if (now - lightRefresh < 450 && lightFocus.distanceToSquared(focus) < 144) return;
+
+      lightRefresh = now;
+      lightFocus.copy(focus);
+      const nearest = lampPositions
+        .map((lamp, index) => ({
+          index,
+          distanceSq: (lamp.x - focus.x) ** 2 + (lamp.z - focus.z) ** 2,
+        }))
+        .sort((a, b) => a.distanceSq - b.distanceSq)
+        .slice(0, streetLights.length);
+
+      activeLampIndices = nearest.map(({ index }) => index);
+      streetLights.forEach((light, index) => {
+        const lamp = lampPositions[nearest[index]?.index];
+        if (!lamp) {
+          light.position.set(0, -100, 0);
+          light.intensity = 0;
+          return;
+        }
+        light.position.set(lamp.x, lamp.y + 6.2, lamp.z);
+      });
+    },
+    lightingDiagnostics() {
+      return {
+        availableLampPositions: lampPositions.length,
+        activeLights: activeLampIndices.length,
+        configuredLights: streetLights.length,
+        totalIntensity: streetLights.reduce((sum, light) => sum + light.intensity, 0),
+      };
     },
   };
 }
