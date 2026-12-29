@@ -1,18 +1,33 @@
 # Changelog
 
-All notable repository changes are recorded here. This changelog starts with the initial source-of-truth baseline.
+Notable changes to the shared game project are recorded here.
+
+## [0.0.2] - 2026-12-29
+
+### Changed
+- Superseded the documentation-only 0.0.1 scope with the owner's explicit authorization to build one unified game from all three archived prototypes.
+- Replaced legacy architecture restrictions with broad authority to refactor the repository, redesign architecture, change interfaces, and implement gameplay.
+- Replaced the reference-only archive policy with a source-material policy that permits inspection, extraction, reuse, adaptation, and integration of prototype code and assets.
+- Updated the project specification to require a complete feature inventory and an integration disposition for every relevant feature from every source.
+- Clarified that overlapping systems must preserve the union of useful capabilities rather than dropping functionality simply because it appears more than once.
+- Clarified that the existing folder layout, stack, coordinate convention, names, and contracts are not permanent constraints.
+
+### Current source projects
+- `archive/Bayside Island Garage Edition.html`
+- `archive/Cybercab-Robotaxi-Fase3-Polished-Playable.zip`
+- `archive/Cybercab-Robotaxi-v0.54.0-production.zip`
+
+### Scope
+- Gameplay implementation and full architecture changes are authorized.
+- The objective is one integrated, playable game, not three disconnected prototypes behind one menu.
 
 ## [0.0.1] - 2026-12-29
 
 ### Added
 - Created the initial documentation baseline for a game developed by multiple AI assistants.
-- Added `ARCHITECTURE.md` with the mandatory AI handoff rule, source-of-truth policy, directory responsibilities, dependency boundaries, and collaboration protocol.
-- Added `SPEC.md` with the provisional game description, technology defaults, coordinate conventions, constraints, and open decisions.
+- Added the original architecture, specification, and changelog.
 - Added the initial `src/core/`, `src/world/`, `src/render/`, and `src/contracts/` directory structure.
-- Added `archive/README.md` to define the reference-only policy for legacy prototypes.
-- Added repository guidance in `README.md`.
+- Added the original repository guidance and archive documentation.
 
-### Not included
-- No gameplay code or runtime implementation.
-- No prototype imports, copied prototype implementation, or archive runtime dependencies.
-- No engine packages, build configuration, or test framework.
+### Historical context
+- Version 0.0.1 was a documentation-only baseline. Its restrictions are superseded by version 0.0.2.
