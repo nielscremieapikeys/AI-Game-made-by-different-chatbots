@@ -3,7 +3,11 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { VEHICLES } from '../src/game/vehicles/catalog.js';
-import { VehiclePhysics } from '../src/game/vehicles/vehiclePhysics.js';
+import {
+  CYBERCAB_RAPIER_DAMPING_SCALE,
+  CYBERCAB_RAPIER_SPRING_SCALE,
+  VehiclePhysics,
+} from '../src/game/vehicles/vehiclePhysics.js';
 
 const sourcePresetText = readFileSync(
   new URL('../src/world/cybercab-presets.ts', import.meta.url),
@@ -73,10 +77,10 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
 
       const sourceSuspension = spec.sourceSuspension;
       assert.ok(sourceSuspension, `${id} must carry its source suspension tune`);
-      const frontRate = sourceSuspension.front.springRateNpm / spec.mass;
-      const rearRate = sourceSuspension.rear.springRateNpm / spec.mass;
-      const frontCompression = sourceSuspension.front.bumpDampingNspm / spec.mass;
-      const rearCompression = sourceSuspension.rear.bumpDampingNspm / spec.mass;
+      const frontRate = (sourceSuspension.front.springRateNpm / spec.mass) * CYBERCAB_RAPIER_SPRING_SCALE;
+      const rearRate = (sourceSuspension.rear.springRateNpm / spec.mass) * CYBERCAB_RAPIER_SPRING_SCALE;
+      const frontCompression = (sourceSuspension.front.bumpDampingNspm / spec.mass) * CYBERCAB_RAPIER_DAMPING_SCALE;
+      const rearCompression = (sourceSuspension.rear.bumpDampingNspm / spec.mass) * CYBERCAB_RAPIER_DAMPING_SCALE;
       assert.ok(Math.abs(vehicle.vc.wheelSuspensionStiffness(0) - frontRate) < 1e-4);
       assert.ok(Math.abs(vehicle.vc.wheelSuspensionStiffness(1) - frontRate) < 1e-4);
       assert.ok(Math.abs(vehicle.vc.wheelSuspensionStiffness(2) - rearRate) < 1e-4);
