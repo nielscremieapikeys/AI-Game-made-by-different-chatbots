@@ -59,7 +59,7 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
         spec,
         { ...DEFAULT_SETUP, parts: { ...DEFAULT_SETUP.parts } },
         0,
-        1.15,
+        3.1, // Matches the fresh-save spawn height in src/game/world/layout.js.
         0,
         0,
         () => 'asphalt',
@@ -91,7 +91,9 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
         Math.max(sourceSuspension.maxCompressionM, sourceSuspension.maxDroopM),
       ) < 1e-6);
 
-      for (let frame = 0; frame < 180; frame += 1) {
+      // Allow the vehicle to settle from the same spawn height used by the game,
+      // then verify sustained powered movement rather than a below-ground spawn.
+      for (let frame = 0; frame < 360; frame += 1) {
         vehicle.update(1 / 120, {
           forward: 1,
           back: 0,
