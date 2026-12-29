@@ -3,6 +3,15 @@ const assert = require('node:assert/strict');
 module.exports = async (page, out) => {
   const diagnostics = () => page.evaluate(() => window.bayside.vehicleDiagnostics());
   const state = () => page.evaluate(() => window.bayside.state());
+  const clickDealerRow = async (id) => {
+    const selector = `#garage button[data-a="dealer"][data-v="${id}"]`;
+    const row = page.locator(selector);
+    await row.waitFor({ state: 'attached' });
+    await row.evaluate((element) => {
+      element.scrollIntoView({ block: 'center', inline: 'nearest' });
+      element.click();
+    });
+  };
   const capture = async (name) => {
     if (process.env.CAPTURE_SMOKE_SCREENSHOTS === '1') {
       await page.screenshot({ path: `${out}/${name}.png`, timeout: 90000 });
@@ -23,7 +32,7 @@ module.exports = async (page, out) => {
   ];
 
   for (const [id, assetName, police] of expected) {
-    await page.locator(`#garage button[data-a="dealer"][data-v="${id}"]`).click();
+    await clickDealerRow(id);
     await page.waitForFunction(
       ({ id, assetName }) => {
         const preview = window.bayside.vehicleDiagnostics().preview;
@@ -43,7 +52,7 @@ module.exports = async (page, out) => {
   }
 
   // Buy the affordable sports preset with the default fresh-save balance.
-  await page.locator('#garage button[data-a="dealer"][data-v="cybercab-sport"]').click();
+  await clickDealerRow('cybercab-sport');
   const buy = page.locator('#garage button[data-a="buy"]');
   await buy.waitFor({ state: 'visible' });
   assert.equal(await buy.isEnabled(), true, 'Aurum GT should be affordable in a fresh save');
