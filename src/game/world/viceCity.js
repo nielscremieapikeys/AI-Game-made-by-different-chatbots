@@ -114,6 +114,9 @@ export function buildViceCity(scene, physics, ground) {
   const decoModels = ['artdeco_hotel_colony', 'artdeco_hotel_cavalier', 'artdeco_palms_plaza', 'artdeco_club_vice'];
   const heroPlacements = decoModels.map(() => []);
   let heroCount = 0;
+  let placedBuildingCount = 0;
+  let heroBuildingCount = 0;
+  let blockBuildingCount = 0;
 
   for (const [lx, lz, rotationY, width, depth, height, stucco, trim, neon, archetype] of data.buildings) {
     const x = lx + VICE.ox;
@@ -123,6 +126,7 @@ export function buildViceCity(scene, physics, ground) {
     const halfZ = (turned ? width : depth) / 2;
     // Skip anything that would stand on a street of this layout.
     if (!clear(x, z, Math.min(halfX, halfZ) + 8.5)) continue;
+    placedBuildingCount++;
     collider(x, GROUND + height / 2, z, width / 2, height / 2, depth / 2, rotationY);
 
     // Buildings facing Ocean Drive use the detailed Art Deco models.
@@ -131,6 +135,7 @@ export function buildViceCity(scene, physics, ground) {
       const model = models.get(decoModels[index]);
       const size = (model.userData.size ??= measure(model));
       heroPlacements[index].push(matrix(x, GROUND, z, rotationY, width / size.x, height / size.y, depth / size.z));
+      heroBuildingCount++;
       continue;
     }
     const c = chunk(x, z);
@@ -140,6 +145,7 @@ export function buildViceCity(scene, physics, ground) {
     c.trim.push(block(width * 0.4, 1.4, depth * 0.3, x, GROUND + height + 0.4, z, rotationY, stucco));
     c.neon.push(block(width + 0.8, 0.12, depth + 0.8, x, GROUND + height - 0.5, z, rotationY, neon));
     if (archetype === 'neon_club') c.neon.push(block(width + 0.3, 0.14, depth + 0.3, x, GROUND + 3.9, z, rotationY, neon));
+    blockBuildingCount++;
   }
   decoModels.forEach((name, i) => instanceModel(group, models.get(name), heroPlacements[i]));
 
@@ -172,12 +178,14 @@ export function buildViceCity(scene, physics, ground) {
   const palmNames = ['palm_tall_curved', 'palm_medium_lean', 'palm_cluster'];
   const palmHeights = [10.5, 8, 9.2];
   const palms = palmNames.map(() => []);
+  let placedPalmCount = 0;
   data.palms.forEach(([lx, lz, height, rotationY], i) => {
     const x = lx + VICE.ox;
     const z = lz + VICE.oz;
     if (i % 2 || !clear(x, z, 7.2)) return;
     const kind = i % 7 === 0 ? 2 : (i >> 1) % 2;
     palms[kind].push(matrix(x, ground.heightAt(x, z), z, rotationY, height / palmHeights[kind]));
+    placedPalmCount++;
     collider(x, GROUND + 2, z, 0.25, 2, 0.25, 0);
   });
   palmNames.forEach((name, i) => instanceModel(group, models.get(name), palms[i]));
@@ -231,9 +239,11 @@ export function buildViceCity(scene, physics, ground) {
     bench: new BoxGeometry(1.8, 0.5, 0.6).translate(0, 0.45, 0),
   };
   const furnitureMaterial = new MeshStandardMaterial({ roughness: 0.6 });
+  let placedFurnitureCount = 0;
   for (const [kind, geometry] of Object.entries(shapes)) {
     const items = data.furniture.filter(([k, x, z]) => k === kind && clear(x + VICE.ox, z + VICE.oz, 6.6));
     if (!items.length) continue;
+    placedFurnitureCount += items.length;
     const mesh = new InstancedMesh(geometry, furnitureMaterial, items.length);
     items.forEach(([, x, z, rotationY, color], i) => {
       mesh.setMatrixAt(i, matrix(x + VICE.ox, GROUND, z + VICE.oz, rotationY));
@@ -246,6 +256,22 @@ export function buildViceCity(scene, physics, ground) {
   scene.add(group);
   return {
     group,
+    cityDiagnostics() {
+      return {
+        sourceBuildingCount: data.buildings.length,
+        placedBuildingCount,
+        heroBuildingCount,
+        blockBuildingCount,
+        sourcePalmCount: data.palms.length,
+        placedPalmCount,
+        sourceLampCount: data.lamps.length,
+        placedLampCount: lampPositions.length,
+        sourceFurnitureCount: data.furniture.length,
+        placedFurnitureCount,
+        chunks: chunks.size,
+        configuredStreetLights: streetLights.length,
+      };
+    },
     setNight(night, focus = null) {
       walls.emissiveIntensity = night * 0.75;
       neonMaterial.emissiveIntensity = 0.2 + night * 2.4;
