@@ -59,7 +59,7 @@ module.exports = async (page, out) => {
   await buy.click();
 
   await page.waitForSelector('#garage button[data-a="drive"]');
-  await page.locator('#garage button[data-a="drive"]').click();
+  await page.locator('#garage button[data-a="drive"]').evaluate((element) => element.click());
   await page.waitForFunction(
     () => {
       const player = window.bayside.vehicleDiagnostics().player;
