@@ -15,5 +15,5 @@ test('Vice Coast night lighting uses a bounded non-shadowing light pool', async 
 test('Vice Coast night lighting is updated relative to the active player focus', async () => {
   const source = await readFile(new URL('../src/game/game/Game.js', import.meta.url), 'utf8');
   assert.match(source, /this\.vice\.setNight\(this\.sky\.night, s\)/);
-  assert.match(source, /nightLightingDiagnostics: \(\) => this\.vice\.lightingDiagnostics\(\)/);
+  assert.match(source, /nightLightingDiagnostics: \(\) => \(\{ bayside: this\.world\.lightingDiagnostics\(\), vice: this\.vice\.lightingDiagnostics\(\) \}\)/);
 });
