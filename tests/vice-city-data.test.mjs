@@ -16,7 +16,7 @@ test('source buildings preserve dimensions, colour palette and archetypes', () =
     assert.ok([x, z, rotation, width, depth, height].every(Number.isFinite));
     assert.ok(width > 0 && depth > 0 && height > 0);
     for (const colour of [stucco, trim, neon]) assert.match(colour, /^#[0-9a-f]{6}$/i);
-    assert.ok(['boutique_hotel', 'neon_club', 'parking_garage', 'deco_midrise', 'deco_lowrise', 'supercharger_lounge', 'marina_clubhouse'].includes(archetype));
+    assert.ok(['boutique_hotel', 'neon_club', 'parking_garage', 'deco_midrise', 'deco_lowrise', 'supercharger_lounge', 'marina_clubhouse', 'corner_landmark', 'neon_diner', 'tropical_deco', 'streamline_moderne', 'rooftop_lounge'].includes(archetype));
   }
 });
 
