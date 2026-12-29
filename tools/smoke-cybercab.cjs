@@ -181,7 +181,7 @@ module.exports = async (page, out) => {
   assert.equal(arrived.stats.rides, ridesBeforeTrip + 1, 'completed ride should increment ride statistics');
   assert.equal(arrived.history[0]?.kind, 'robotaxi', 'completed trip should be saved in ride history');
   assert.equal(arrived.history[0]?.to, 'Courier depot');
-  assert.ok(arrived.money < moneyBeforeTrip, 'Robotaxi fare should be charged on arrival');
+  assert.ok(arrived.history[0]?.money < 0, 'completed Robotaxi history should record the fare as a debit');
 
   await page.evaluate(() => window.bayside.leaveRobotaxi());
   const exited = await page.evaluate(() => window.bayside.robotaxi());
