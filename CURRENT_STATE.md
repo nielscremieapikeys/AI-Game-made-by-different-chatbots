@@ -1,6 +1,6 @@
 # Current project state
 
-**Project revision:** 0.5.3
+**Project revision:** 0.5.4
 **Updated:** 2026-12-29 (ChatGPT integration branch)
 **Phase:** Playable Bayside/Vice Coast runtime; Cybercab vehicles, Robotaxi, police siren, night graphics, both-city street lighting, marina practical lighting, gently animated moored boats, denser near-field ocean tessellation and three walkable Vice Coast interiors verified in headless browser on `integration/cybercab-player-vehicles`; public Vercel test site is live; manual visual review and full source-world/performance integration remain open
 
@@ -9,7 +9,7 @@
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (42)
+npm test               # TypeScript core + data and Cybercab tests (43)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 
@@ -41,12 +41,12 @@ Implemented on `integration/cybercab-player-vehicles`:
 - Adds a J-key police siren toggle for the police interceptor; the siren uses the source wail/yelp loops and drives an alternating red/blue roof lightbar.
 - Adds automated tests for axis conversion, model fitting, wheel-mesh isolation, catalogue mappings, 28 audio files, the police lightbar and real Rapier vehicle updates.
 
-Verified by GitHub Actions on 2026-12-29: 42/42 automated tests pass; Vite production build passes (65 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase/driving reaches ~15 m/s on Marine Drive, the Robotaxi renders the shared Aurum GLB with four visible animated wheel assemblies, and the police interceptor can be bought after expanding the garage, driven and toggled with J. The police siren and alternating red/blue lightbar switch off correctly. The same browser run checks day/sunset/night sky profiles, night-adaptive bloom, bounded streetlight pools in both cities, six warm marina practical lights, six moored boats animated against the swell, dense near-field ocean mesh, and entry/exit in all three interiors (hotel lobby, nightclub and boutique). No console/network errors were reported. Manual hardware-accelerated visual review of GLB orientation/scale, first-person visibility, Robotaxi door animation and room art direction remains open. Screenshots are optional in CI because SwiftShader readback can stall.
+Verified by GitHub Actions on 2026-12-29: 43/43 automated tests pass; Vite production build passes (65 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase/driving reaches ~15 m/s on Marine Drive, the Robotaxi renders the shared Aurum GLB with four visible animated wheel assemblies, and the police interceptor can be bought after expanding the garage, driven and toggled with J. The police siren and alternating red/blue lightbar switch off correctly. The same browser run checks day/sunset/night sky profiles, night-adaptive bloom, bounded streetlight pools in both cities, six warm marina practical lights, six moored boats animated against the swell, dense near-field ocean mesh, and entry/exit in all three interiors (hotel lobby, nightclub and boutique); an actual Bayside-to-Vice Coast autopilot route gains progress, stays within the route corridor and cancels cleanly; rain activates droplets, wet-road shader uniforms and a real planar reflection pass; the wet surface begins drying after clearing rain; and pedestrian navigation connectivity includes all 60 Vice Coast signalised approaches. No console/network errors were reported. Manual hardware-accelerated visual review of GLB orientation/scale, first-person visibility, Robotaxi door animation and room art direction remains open. Screenshots are optional in CI because SwiftShader readback can stall.
 
-## Vercel test deployment (0.5.3)
+## Vercel test deployment (0.5.4)
 - Public test site: https://ai-game-made-by-different-chatbots.vercel.app
-- Vercel deployment: `dpl_9DQ8tKGSpoWTW1ZX9Ukvf85cVoWK`, state `READY`.
-- Source: `integration/cybercab-player-vehicles` at commit `49d1ef6a8a40ab0f7f747a4f41d1ccf053ec136c`.
+- Vercel deployment: `dpl_4CqzaAdXGmXYB4uzJ5Z2r9htrqbF`, state `READY`.
+- Source: `integration/cybercab-player-vehicles` at commit `4cbaad9fd2258d7b5541c5b4bf76c929f2370a41`.
 - Dedicated project `ai-game-made-by-different-chatbots`; the previous Bayside Vercel projects and GitHub `main` were not changed. The repository is not connected through Vercel Git integration, so new revisions are deployed manually after CI passes.
 
 ## Not done yet
