@@ -2141,22 +2141,31 @@ var gameApp = new (class {
       },
       drive: (e) => this.robotaxi.driveTo(PLACES.find((t) => t.id === e)),
       cancelAutopilot: () => this.robotaxi.cancel(),
-      cybercabStopDiagnostics: () => {
+      cybercabStopDiagnostics: (routeStopId = null) => {
         const stops = PLACES.filter((place) => place.sourceStopId);
         const origin = PLACES.find((place) => place.id === 'vc_ocean_s');
         const pose = origin ? { x: origin.x, z: origin.z, heading: 0 } : this.robotaxi.ownPose();
+        const laneChecks = stops.map((place) => {
+          const candidates = this.net.places(place.x, place.z, 120);
+          const nearest = candidates[0] ?? null;
+          return {
+            id: place.sourceStopId,
+            name: place.name,
+            laneAccess: !!nearest,
+            laneDistance: nearest?.dist ?? null,
+            laneId: nearest?.lane ?? null,
+          };
+        });
+        const selected = routeStopId
+          ? stops.find((place) => place.sourceStopId === routeStopId)
+          : null;
+        const route = selected ? cT(this.net, pose, selected) : null;
         return {
           count: stops.length,
-          stops: stops.map((place) => {
-            const route = cT(this.net, pose, place);
-            return {
-              id: place.sourceStopId,
-              name: place.name,
-              routeable: !!route,
-              metres: route?.metres ?? null,
-              waitArea: place.passengerWaitArea?.center ?? null,
-            };
-          }),
+          stops: laneChecks,
+          route: selected
+            ? { id: selected.sourceStopId, routeable: !!route, metres: route?.metres ?? null }
+            : null,
         };
       },
       order: (e) => this.robotaxi.order(PLACES.find((t) => t.id === e) ?? null),
