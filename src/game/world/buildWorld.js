@@ -11,6 +11,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  PointLight,
   Quaternion,
   TorusGeometry,
   Vector2,
@@ -675,6 +676,52 @@ export async function buildWorld(e, t, n, r) {
         k.computeBoundingSphere(),
         (k.renderOrder = 1),
         a.add(k));
+
+      // Keep a small number of real, shadowless street lights near the player.
+      // The existing lamp meshes and glow pools remain instanced and unchanged.
+      const dynamicStreetLights = Array.from({ length: 10 }, () => {
+        const light = new PointLight(0xffd5a5, 0, 40, 2);
+        a.add(light);
+        return light;
+      });
+      const lampFocus = new Vector3(Infinity, 0, Infinity);
+      let lampRefresh = 0;
+      let activeLampDistances = [];
+      e.streetLighting = (night, focus) => {
+        for (const light of dynamicStreetLights) light.intensity = night * 16;
+        if (!focus || !s.length) return;
+
+        const now = performance.now();
+        if (now - lampRefresh < 450 && lampFocus.distanceToSquared(focus) < 144) return;
+        lampRefresh = now;
+        lampFocus.copy(focus);
+
+        const nearest = s
+          .map(([x, y, z], index) => ({
+            index,
+            distanceSq: (x - focus.x) ** 2 + (z - focus.z) ** 2,
+          }))
+          .sort((left, right) => left.distanceSq - right.distanceSq)
+          .slice(0, dynamicStreetLights.length);
+
+        activeLampDistances = nearest.map(({ distanceSq }) => Math.sqrt(distanceSq));
+        dynamicStreetLights.forEach((light, index) => {
+          const lamp = s[nearest[index]?.index];
+          if (!lamp) {
+            light.position.set(0, -100, 0);
+            light.intensity = 0;
+            return;
+          }
+          light.position.set(lamp[0], lamp[1] + 5.8, lamp[2]);
+        });
+      };
+      e.streetLightingDiagnostics = () => ({
+        availableLampPositions: s.length,
+        activeLights: activeLampDistances.length,
+        configuredLights: dynamicStreetLights.length,
+        totalIntensity: dynamicStreetLights.reduce((sum, light) => sum + light.intensity, 0),
+        nearestLampDistance: activeLampDistances.length ? Math.min(...activeLampDistances) : null,
+      });
     })(l, a, o),
     s.build(e, o),
     await i(),
