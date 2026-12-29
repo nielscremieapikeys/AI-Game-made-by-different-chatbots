@@ -8,6 +8,13 @@ import { environmentState } from '../traffic/laneNetwork.js';
 import { bT, xT, yT } from '../ui/mapDrawing.js';
 import { mA, pA } from './robotaxiModel.js';
 import { bA } from '../render/water.js';
+
+// The source SI tunes are preserved on each vehicle. Rapier's raycast chassis is
+// a simpler single-body approximation, so its spring rates need a modest adapter
+// scale to keep the current collider envelope supported instead of belly-sliding.
+// Damping scales by sqrt(k) to preserve approximately the same damping ratio.
+export const CYBERCAB_RAPIER_SPRING_SCALE = 1.5;
+export const CYBERCAB_RAPIER_DAMPING_SCALE = Math.sqrt(CYBERCAB_RAPIER_SPRING_SCALE);
 export var VehiclePhysics = class {
   world;
   spec;
@@ -50,7 +57,8 @@ export var VehiclePhysics = class {
           // Rapier multiplies wheel spring/damper coefficients by chassis mass.
           // Convert the source SI rates here so the resulting forces remain in N.
           stiffness: e.sourceSuspension
-            ? ((e.sourceSuspension.front.springRateNpm + e.sourceSuspension.rear.springRateNpm) / 2) / e.mass
+            ? (((e.sourceSuspension.front.springRateNpm + e.sourceSuspension.rear.springRateNpm) / 2) / e.mass) *
+              CYBERCAB_RAPIER_SPRING_SCALE
             : e.stiffness * (r ? 1.25 : 1),
           restLength: e.sourceSuspension?.restLengthM ?? (e.travel + 0.12 - (r ? 0.035 : 0)),
           grip: a,
@@ -110,12 +118,14 @@ export var VehiclePhysics = class {
       ];
     (S.forEach(([e, n], r) => {
       const axleTune = t.sourceSuspension ? (r < 2 ? t.sourceSuspension.front : t.sourceSuspension.rear) : null;
-      const springStiffness = axleTune ? axleTune.springRateNpm / d : this.tuned.stiffness;
+      const springStiffness = axleTune
+        ? (axleTune.springRateNpm / d) * CYBERCAB_RAPIER_SPRING_SCALE
+        : this.tuned.stiffness;
       const compressionDamping = axleTune
-        ? axleTune.bumpDampingNspm / d
+        ? (axleTune.bumpDampingNspm / d) * CYBERCAB_RAPIER_DAMPING_SCALE
         : 0.64 * Math.sqrt(this.tuned.stiffness);
       const reboundDamping = axleTune
-        ? axleTune.reboundDampingNspm / d
+        ? (axleTune.reboundDampingNspm / d) * CYBERCAB_RAPIER_DAMPING_SCALE
         : Math.sqrt(this.tuned.stiffness);
       // Rapier exposes one symmetric travel limit; use the larger source-side
       // excursion rather than summing compression and droop into extra travel.
