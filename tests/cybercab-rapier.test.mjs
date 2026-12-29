@@ -102,7 +102,18 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
       }
 
       assert.ok(Number.isFinite(vehicle.speed), `${id} produced a non-finite speed`);
-      assert.ok(vehicle.speed > 1, `${id} did not accelerate under throttle (speed=${vehicle.speed})`);
+      const wheelDiagnostics = vehicle.wheels.map((wheel, index) => ({
+        index,
+        contact: vehicle.vc.wheelIsInContact(index),
+        suspensionLength: vehicle.vc.wheelSuspensionLength(index),
+        stiffness: vehicle.vc.wheelSuspensionStiffness(index),
+        compression: vehicle.vc.wheelSuspensionCompression(index),
+        positionY: wheel.y,
+      }));
+      assert.ok(
+        vehicle.speed > 1,
+        `${id} did not accelerate under throttle (speed=${vehicle.speed}, chassisY=${vehicle.position.y}, wheels=${JSON.stringify(wheelDiagnostics)})`,
+      );
     } finally {
       vehicle?.dispose();
       world.free();
