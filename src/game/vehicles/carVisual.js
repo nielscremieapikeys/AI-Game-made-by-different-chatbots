@@ -704,7 +704,7 @@ export var CarVisual = class {
     e.forEach((e, t) => {
         let n = this.wheelPivots[t];
         ((n.position.y = e.y), (n.rotation.y = e.steer), (this.spinners[t].rotation.x = e.spin));
-      }));
+      });
   }
   setLights(e, t, n, r) {
     ((this.head.emissiveIntensity = r ? 0.6 + e * 3 : 0.25),
