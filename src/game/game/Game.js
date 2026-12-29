@@ -1916,6 +1916,14 @@ var gameApp = new (class {
         inside: this.interiorId,
         returnPose: this.interiorReturnPose ? { ...this.interiorReturnPose } : null,
       }),
+      trafficInfrastructureDiagnostics: () => this.furniture.diagnostics(),
+      roadInfrastructureDiagnostics: () => {
+        const roads = this.world.ground.roads.filter((road) => road.def.id.startsWith(`vc_`));
+        return {
+          viceRoads: roads.length,
+          sidewalkRoads: roads.filter((road) => road.def.sidewalk).length,
+        };
+      },
       robotaxi: () => {
         let e = this.robotaxi,
           t = e.autopilot;
