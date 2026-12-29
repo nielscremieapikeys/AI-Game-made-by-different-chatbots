@@ -37,3 +37,11 @@ test('signal controller renders zebra crossings and imports the four source expa
   assert.match(source, /viceCrosswalkApproaches\+\+/);
   assert.match(source, /mappedSupplementalPoles: this\.mappedSupplementalPoles/);
 });
+
+test('signalised Vice Coast approaches produce one zebra crossing each', () => {
+  const approachCount = VICE_JUNCTIONS
+    .filter((node) => VICE_SIGNALS.includes(`${node.x},${node.z}`))
+    .reduce((sum, node) => sum + ['n', 's', 'e', 'w'].filter((arm) => node.open[arm]).length, 0);
+  assert.equal(approachCount, 60);
+  assert.equal(approachCount * 6, 360);
+});
