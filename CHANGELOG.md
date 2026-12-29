@@ -12,6 +12,7 @@
 - `npm test`: 59/59 passed.
 - `npm run build`: passed; Vite transformed 68 modules.
 - Full Playwright Chromium smoke passed, including the ten source stop lane links, three full Robotaxi routes and an assertion for ten rendered pickup totems, with no browser console/network errors.
+- Dedicated Vercel preview is READY at https://ai-game-made-by-different-chatbots-jlzvknf17.vercel.app (deployment `dpl_AwDCd6LUdVgyPemdmLavMDmSSL5T`, preview commit `aa70569ecc5d92dfa6356ba3e2ca493349f81dd2`); HTML, JavaScript and CSS each returned HTTP 200. Production alias was not changed.
 
 ### Remaining limitations
 - The separate 12 curb pickup/drop-off zones in the wider source dataset are not yet integrated.

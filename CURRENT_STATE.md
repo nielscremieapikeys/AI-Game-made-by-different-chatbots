@@ -77,8 +77,10 @@ Verified by GitHub Actions on 2026-12-29: 43/43 automated tests pass; Vite produ
 ## Player vehicle entry/exit and first-person cockpit (0.5.9)\n\n- Added a timed, obstacle-aware entry/exit state machine for the player-owned vehicle; F now triggers an animated door transition rather than instantly hiding/showing the avatar.\n- The player walks to the selected door, the panel opens, the avatar moves into the driver seat with a blended alternating gait/seated pose, the panel closes, and the first-person driver hands pivot with the steering wheel. Exit runs the reverse sequence and requires the car to be stopped.\n- Added matching driver/passenger door pivots to the procedural vehicle model and a first-person cockpit view that reveals the dashboard and visible driver arms/hands.\n- Automated coverage includes deterministic transition tests and Chromium assertions for entry, door motion, walk gait, exit, re-entry and first-person cockpit visibility.\n- Verified by CI on commit `2cf8b86c0790763a89969b03494d136accc7ee8d`: 52/52 tests, Vite production build and full Playwright Chromium smoke pass.\n\n## Vercel deployments
 
 - Existing production URL: https://ai-game-made-by-different-chatbots.vercel.app (production alias left unchanged).
-- The latest 0.6.3 preview is deployed separately; its current READY URL is recorded in the PR and README after verification.
-- Source code commit: `0978362e6c49145df3f424a895eea417b984f442`, branch `integration/cybercab-player-vehicles`.
+- Latest verified 0.6.3 branch preview: https://ai-game-made-by-different-chatbots-jlzvknf17.vercel.app
+- Preview deployment ID: `dpl_AwDCd6LUdVgyPemdmLavMDmSSL5T`, state `READY`, target `preview`.
+- Preview commit: `aa70569ecc5d92dfa6356ba3e2ca493349f81dd2` (documentation-only commit after the verified runtime commit `0978362e6c49145df3f424a895eea417b984f442`).
+- The HTML page, JavaScript entry and stylesheet each returned HTTP 200.
 - `main` and the existing production alias remain unchanged.
 
 ## Remaining work
