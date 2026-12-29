@@ -33,14 +33,25 @@ module.exports = async (page, out) => {
 
   for (const [id, assetName, police] of expected) {
     await clickDealerRow(id);
-    await page.waitForFunction(
-      ({ id, assetName }) => {
-        const preview = window.bayside.vehicleDiagnostics().preview;
-        return preview?.id === id && preview.assetName === assetName && preview.hasExternalModel;
-      },
-      { id, assetName },
-      { timeout: 15000 },
-    );
+    try {
+      await page.waitForFunction(
+        ({ id, assetName }) => {
+          const preview = window.bayside.vehicleDiagnostics().preview;
+          return preview?.id === id && preview.assetName === assetName && preview.hasExternalModel;
+        },
+        { id, assetName },
+        { timeout: 15000 },
+      );
+    } catch (error) {
+      const observed = await page.evaluate(() => ({
+        assets: window.bayside.assetDiagnostics(),
+        garage: window.bayside.garageDiagnostics(),
+        vehicles: window.bayside.vehicleDiagnostics(),
+      }));
+      throw new Error(
+        `Cybercab dealer preview failed for ${id} (${assetName}). Observed: ${JSON.stringify(observed)}. Cause: ${error.message}`,
+      );
+    }
 
     const preview = (await diagnostics()).preview;
     assert.equal(preview.id, id);
