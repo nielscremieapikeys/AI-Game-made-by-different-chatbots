@@ -5,6 +5,7 @@ import { SS } from '../world/garageBuilding.js';
 import { _w, vw, yw } from '../traffic/driverModel.js';
 import { Sw } from '../traffic/trafficSim.js';
 import { Autopilot, MISSIONS, PLACES, cT, fT, lT, uT } from './autopilot.js';
+import { taxiPassengerSpawn } from './cybercabStops.js';
 export var pT = (e) => Math.round(25 + e * 0.2);
 export var RobotaxiService = class {
   net;
@@ -221,8 +222,14 @@ export var RobotaxiService = class {
         break;
       }
     }
-    let s = this.net.places(i.x, i.z, 16)[0],
-      c = { x: s.x - s.tz * 4.4, z: s.z + s.tx * 4.4, heading: Math.atan2(s.tz, -s.tx) };
+    let s = this.net.places(i.x, i.z, 16)[0] ?? this.net.places(i.x, i.z, 120)[0];
+    if (!s) return;
+    const laneSidePose = {
+      x: s.x - s.tz * 4.4,
+      z: s.z + s.tx * 4.4,
+      heading: Math.atan2(s.tz, -s.tx),
+    };
+    const c = taxiPassengerSpawn(i, laneSidePose);
     ((this.job = {
       from: i,
       to: a,
