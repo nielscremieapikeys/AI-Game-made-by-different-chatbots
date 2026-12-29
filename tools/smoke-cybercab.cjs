@@ -122,6 +122,12 @@ module.exports = async (page, out) => {
   assert.ok(skyReadings[0].night < 0.05, 'midday should use the day sky profile');
   assert.ok(skyReadings[1].night > 0.1 && skyReadings[1].night < 0.95, 'sunset should blend day and night');
   assert.ok(skyReadings[2].night > 0.95, 'late night should use the night sky profile');
+  for (const reading of skyReadings) {
+    assert.equal(reading.bloom.enabled, true, 'high-quality renderer should enable bloom');
+    assert.ok(reading.bloom.threshold >= 2.3 && reading.bloom.threshold <= 4.5);
+  }
+  assert.ok(skyReadings[0].bloom.threshold > skyReadings[2].bloom.threshold);
+  assert.ok(skyReadings[0].bloom.strength < skyReadings[2].bloom.strength);
 
   // Check real street-light influence in both cities using their existing lamp data.
   await page.evaluate(() => window.bayside.walk(40, 1200));
