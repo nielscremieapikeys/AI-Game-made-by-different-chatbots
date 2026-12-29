@@ -7,7 +7,7 @@
 - Added deterministic transition unit tests and Chromium gameplay smoke checks for repeated enter/exit and cockpit visibility.
 
 ### Verification
-- GitHub Actions on commit 17c31f2: typecheck, unit tests, Vite production build and the complete Chromium smoke test all passed. Entry/exit doors, repeated enter/exit, first-person cockpit, Robotaxi and Taxi Mode lifecycles, traffic, weather, lighting and interiors passed. A follow-up walk-gait refinement is in progress.
+- GitHub Actions on commit `2cf8b86c0790763a89969b03494d136accc7ee8d`: typecheck passed; 52/52 automated tests passed; Vite production build passed; full Chromium gameplay smoke passed, including walk-gait alternation, animated door entry/exit, repeated re-entry and first-person cockpit checks. Existing Robotaxi/Taxi Mode lifecycle, traffic, weather, lighting and interior regressions also passed. Vercel production target is READY at the public test URL from the same commit.
 
 # Changelog
 

@@ -1,22 +1,22 @@
 # Current project state
 
-**Project revision:** 0.5.8
+**Project revision:** 0.5.9
 **Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside/Vice Coast runtime; Cybercab vehicles, full Robotaxi and Taxi Mode passenger lifecycles, police siren, night graphics, both-city street lighting, marina practical lighting, gently animated moored boats, denser near-field ocean tessellation and three walkable Vice Coast interiors verified in headless browser on `integration/cybercab-player-vehicles`; public Vercel test site is live; manual visual review and full source-world/performance integration remain open
+**Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles; animated player-car door entry/exit, walk gait blended into a seated pose, first-person cockpit and driver hands; full Robotaxi and Taxi Mode passenger lifecycles, police siren, night graphics, both-city street lighting, marina practical lighting, animated moored boats, dense near-field ocean tessellation and three walkable Vice Coast interiors verified by GitHub Actions Chromium on `integration/cybercab-player-vehicles`; public Vercel test site is live; manual hardware-visual review and full source-world/performance integration remain open
 
 ## Run it
 ```
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (47)
+npm test               # TypeScript core + data and Cybercab tests (52)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 
 ## What works now
 The complete Bayside Island Garage Edition game runs from editable modules in `src/game/` with npm `three@0.188.0` and Rapier: island world, driving, on foot, garage/collection/customisation/repair, dealership, traffic, pedestrians, signals, Robotaxi/Summon/Taxi Mode, Reality View, smartphone apps, economy/missions, day-night, rain, audio, saves. Controls ZQSD/WASD.
 
-Verified 2026-12-29 (headless Chromium, software WebGL): boots without console errors; car accelerates to 111 km/h in gear 3; phone opens; on-foot mode works. Other listed features come from the source game and have **not** each been re-tested yet. Frame rate not measured (no GPU).
+Verified 2026-12-29 (GitHub Actions, headless Chromium/software WebGL): 52/52 Node tests pass; Vite production build passes; browser smoke passes with no reported console/network errors. The run exercises player-car door entry/exit, walk gait and seated pose, first-person dashboard/cockpit hands, repeated enter/exit, Cybercab driving, Robotaxi and Taxi Mode, police siren, rain/reflections, day/night, traffic, lighting and all three available interior routes. Real-GPU frame time remains unmeasured.
 
 ## Source layout
 - `src/main.js` - preloads the model pack, then imports the game.
@@ -43,10 +43,10 @@ Implemented on `integration/cybercab-player-vehicles`:
 
 Verified by GitHub Actions on 2026-12-29: 43/43 automated tests pass; Vite production build passes (65 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase/driving reaches ~15 m/s on Marine Drive, the Robotaxi renders the shared Aurum GLB with four visible animated wheel assemblies, and the police interceptor can be bought after expanding the garage, driven and toggled with J. The police siren and alternating red/blue lightbar switch off correctly. The same browser run checks day/sunset/night sky profiles, night-adaptive bloom, bounded streetlight pools in both cities, six warm marina practical lights, six moored boats animated against the swell, dense near-field ocean mesh, and entry/exit in all three interiors (hotel lobby, nightclub and boutique); an actual Bayside-to-Vice Coast autopilot route gains progress, stays within the route corridor and cancels cleanly; Robotaxi summons and reaches the curb, boards the on-foot player, routes to Courier Depot, records the fare debit and ride history, and exits back to walking mode; rain activates droplets, wet-road shader uniforms and a real planar reflection pass; the wet surface begins drying after clearing rain; and pedestrian navigation connectivity includes all 60 Vice Coast signalised approaches. No console/network errors were reported. Manual hardware-accelerated visual review of GLB orientation/scale, first-person visibility, Robotaxi door animation and room art direction remains open. Screenshots are optional in CI because SwiftShader readback can stall.
 
-## Vercel test deployment (0.5.8)
+## Player vehicle entry/exit and first-person cockpit (0.5.9)\n\n- Added a timed, obstacle-aware entry/exit state machine for the player-owned vehicle; F now triggers an animated door transition rather than instantly hiding/showing the avatar.\n- The player walks to the selected door, the panel opens, the avatar moves into the driver seat with a blended alternating gait/seated pose, and the panel closes. Exit runs the reverse sequence and requires the car to be stopped.\n- Added matching driver/passenger door pivots to the procedural vehicle model and a first-person cockpit view that reveals the dashboard and visible driver arms/hands.\n- Automated coverage includes deterministic transition tests and Chromium assertions for entry, door motion, walk gait, exit, re-entry and first-person cockpit visibility.\n- Verified by CI on commit `2cf8b86c0790763a89969b03494d136accc7ee8d`: 52/52 tests, Vite production build and full Playwright Chromium smoke pass.\n\n## Vercel test deployment (0.5.9)
 - Public test site: https://ai-game-made-by-different-chatbots.vercel.app
-- Vercel deployment: `dpl_HxXmrT7PiQ1rk2Y4M8fUHRbUYax7`, state `READY`.
-- Source: `integration/cybercab-player-vehicles` at commit `a9c0b8827fe7ffd1cdcb4af302d1ad878cc1d88e`.
+- Vercel deployment: `dpl_Gg3L1wqVKNHm7B2wtkp8xXuBaS7e`, state `READY`.
+- Source: `integration/cybercab-player-vehicles` at commit `2cf8b86c0790763a89969b03494d136accc7ee8d`.
 - Dedicated project `ai-game-made-by-different-chatbots`; the previous Bayside Vercel projects and GitHub `main` were not changed. The repository is not connected through Vercel Git integration, so new revisions are deployed manually after CI passes.
 
 ## Remaining work
