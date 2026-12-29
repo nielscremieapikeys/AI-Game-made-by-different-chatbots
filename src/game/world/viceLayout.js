@@ -44,15 +44,33 @@ const roads = [];
 const road = (id, name, a, b, extra = {}) =>
   roads.push({ id, name, points: [a, b], sidewalk: true, startHeight: 3, endHeight: 3, ...extra });
 
+const RETURN_STREET_X = -65.492;
 ROWS.forEach((z, row) => {
-  for (let i = 0; i < COLUMNS.length - 1; i++)
-    road(`vc_h${row}_${i}`, `Vice ${row + 1}${['st', 'nd', 'rd'][row] ?? 'th'} Street`,
-      [wx(COLUMNS[i]) + 9, wz(z)], [wx(COLUMNS[i + 1]) - 9, wz(z)]);
+  for (let i = 0; i < COLUMNS.length - 1; i++) {
+    const name = `Vice ${row + 1}${['st', 'nd', 'rd'][row] ?? 'th'} Street`;
+    if ((row === 0 || row === ROWS.length - 1) && i === 6) {
+      // Split the north/south cross streets so the source return street joins
+      // the road graph at both ends instead of touching the middle of a lane.
+      road(`vc_h${row}_${i}_west`, name,
+        [wx(COLUMNS[i]) + 9, wz(z)], [wx(RETURN_STREET_X) - 9, wz(z)]);
+      road(`vc_h${row}_${i}_east`, name,
+        [wx(RETURN_STREET_X) + 9, wz(z)], [wx(COLUMNS[i + 1]) - 9, wz(z)]);
+    } else {
+      road(`vc_h${row}_${i}`, name,
+        [wx(COLUMNS[i]) + 9, wz(z)], [wx(COLUMNS[i + 1]) - 9, wz(z)]);
+    }
+  }
 });
 COLUMNS.forEach((x, col) => {
   for (let i = 0; i < ROWS.length - 1; i++)
     road(`vc_v${col}_${i}`, AVENUES[col], [wx(x), wz(ROWS[i]) + 9], [wx(x), wz(ROWS[i + 1]) - 9]);
 });
+// The recovered Cybercab source has a second carriageway behind the hotels.
+// This is the centreline shared by the two long return-street curb zones.
+road('vc_return_street', 'Hotel Return Street',
+  [wx(RETURN_STREET_X), wz(-431)], [wx(RETURN_STREET_X), wz(431)], {
+    speedLimit: 30,
+  });
 road('causeway', 'Vice Causeway', [ISLAND_JUNCTION.x + 9, ISLAND_JUNCTION.z], [wx(COLUMNS[0]) - 9, ISLAND_JUNCTION.z], {
   sidewalk: false,
 });
@@ -72,6 +90,10 @@ COLUMNS.forEach((x, col) =>
   ),
 );
 junctions.push({ x: ISLAND_JUNCTION.x, z: ISLAND_JUNCTION.z, open: { n: true, s: true, e: true, w: false } });
+junctions.push(
+  { x: wx(RETURN_STREET_X), z: wz(440), open: { n: true, s: false, e: true, w: true } },
+  { x: wx(RETURN_STREET_X), z: wz(-440), open: { n: false, s: true, e: true, w: true } },
+);
 
 export const VICE_ROADS = roads;
 export const VICE_JUNCTIONS = junctions;
