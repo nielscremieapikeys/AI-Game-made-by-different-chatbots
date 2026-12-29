@@ -69,8 +69,17 @@ module.exports = async (page, out) => {
     { timeout: 15000 },
   );
 
-  await page.evaluate(() => window.bayside.input({ forward: 1 }));
-  await page.evaluate(() => window.bayside.advance(3));
+  // Start the dynamic vehicle on a clear, straight section of Marine Drive.
+  // This separates the player-car physics from garage door/wall colliders.
+  await page.evaluate(() => window.bayside.teleport(40, 1200, Math.PI / 2));
+  for (let segment = 0; segment < 6; segment += 1) {
+    await page.evaluate(() => window.bayside.input({ forward: 1 }));
+    await page.evaluate(() => window.bayside.advance(0.5));
+    const progress = await state();
+    console.log('Cybercab road segment', segment + 1, {
+      x: progress.x, z: progress.z, speed: progress.speed,
+    });
+  }
   await page.evaluate(() => window.bayside.input(null));
   const moving = await state();
   assert.ok(Math.abs(moving.speed) > 3, `Cybercab did not accelerate: ${moving.speed}`);
