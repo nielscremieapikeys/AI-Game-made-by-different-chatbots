@@ -161,6 +161,10 @@ module.exports = async (page, out) => {
   assert.equal(pickupState.cab?.phase, 'waiting',
     `Robotaxi should reach the passenger pickup: ${JSON.stringify(pickupState.cab)}`);
 
+  await page.evaluate(() => {
+    const cab = window.bayside.robotaxi().cab;
+    window.bayside.walk(cab.x, cab.z);
+  });
   await page.evaluate(() => window.bayside.key('KeyF'));
   const boarded = await page.evaluate(() => window.bayside.robotaxi());
   assert.equal(boarded.mode, 'ride', 'F should board the waiting Robotaxi');
