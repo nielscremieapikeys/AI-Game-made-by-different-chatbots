@@ -45,4 +45,4 @@ jobs:
         with:
           name: cybercab-browser-smoke
           path: smoke-output/
-          if-no-files-found: warn
+          if-no-files-found: ignore
