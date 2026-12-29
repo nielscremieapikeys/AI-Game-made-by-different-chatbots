@@ -2141,6 +2141,24 @@ var gameApp = new (class {
       },
       drive: (e) => this.robotaxi.driveTo(PLACES.find((t) => t.id === e)),
       cancelAutopilot: () => this.robotaxi.cancel(),
+      cybercabStopDiagnostics: () => {
+        const stops = PLACES.filter((place) => place.sourceStopId);
+        const origin = PLACES.find((place) => place.id === 'vc_ocean_s');
+        const pose = origin ? { x: origin.x, z: origin.z, heading: 0 } : this.robotaxi.ownPose();
+        return {
+          count: stops.length,
+          stops: stops.map((place) => {
+            const route = cT(this.net, pose, place);
+            return {
+              id: place.sourceStopId,
+              name: place.name,
+              routeable: !!route,
+              metres: route?.metres ?? null,
+              waitArea: place.passengerWaitArea?.center ?? null,
+            };
+          }),
+        };
+      },
       order: (e) => this.robotaxi.order(PLACES.find((t) => t.id === e) ?? null),
       boardRobotaxi: () => this.boardCab(),
       setRobotaxiDestination: (id) => this.robotaxi.cabDestination(PLACES.find((place) => place.id === id)),
