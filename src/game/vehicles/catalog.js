@@ -51,6 +51,7 @@ const cybercabVehicle = (config) => ({
   defaultPaint: config.paint,
   assetModel: config.assetModel,
   sourcePresetId: config.sourcePresetId,
+  sourceSuspension: config.sourceSuspension,
   electric: true,
   ...(config.police ? { police: true } : {}),
 });
@@ -64,6 +65,12 @@ const CYBERCAB_VEHICLES = [
     wheelRadius: 0.34, wheelbase: 2.5, track: 1.64, comHeight: 0.36,
     stiffness: 34, travel: 0.26, length: 4.5, width: 1.95, height: 1.22,
     style: 'sport', soundTone: 2.2, paint: '#c7d4df', assetModel: 'aurum_cab', sourcePresetId: 'sportsCar',
+    sourceSuspension: {
+      restLengthM: 0.26, maxCompressionM: 0.09, maxDroopM: 0.07,
+      front: { springRateNpm: 62000, bumpDampingNspm: 4600, reboundDampingNspm: 6600, antiRollBarNpm: 22000 },
+      rear: { springRateNpm: 68000, bumpDampingNspm: 4800, reboundDampingNspm: 7000, antiRollBarNpm: 18000 },
+      bumpStopStartRatio: 0.8, bumpStopRateNpm: 320000,
+    },
   }),
   cybercabVehicle({
     id: 'cybercab-suv', name: 'Coastal Cyber SUV', category: 'SUV', price: 112000,
@@ -73,6 +80,12 @@ const CYBERCAB_VEHICLES = [
     wheelRadius: 0.39, wheelbase: 2.95, track: 1.7, comHeight: 0.68,
     stiffness: 28, travel: 0.38, length: 4.95, width: 2, height: 1.75,
     style: 'suv', soundTone: 1.9, paint: '#65736a', assetModel: 'traffic_suv_coastal', sourcePresetId: 'suv',
+    sourceSuspension: {
+      restLengthM: 0.38, maxCompressionM: 0.16, maxDroopM: 0.13,
+      front: { springRateNpm: 42000, bumpDampingNspm: 3800, reboundDampingNspm: 5600, antiRollBarNpm: 9000 },
+      rear: { springRateNpm: 40000, bumpDampingNspm: 3600, reboundDampingNspm: 5400, antiRollBarNpm: 7000 },
+      bumpStopStartRatio: 0.8, bumpStopRateNpm: 320000,
+    },
   }),
   cybercabVehicle({
     id: 'cybercab-police', name: 'Miami Police Interceptor', category: 'Police', price: 128000,
@@ -82,6 +95,12 @@ const CYBERCAB_VEHICLES = [
     wheelRadius: 0.36, wheelbase: 2.9, track: 1.66, comHeight: 0.46,
     stiffness: 34, travel: 0.3, length: 5, width: 1.98, height: 1.5,
     style: 'police', soundTone: 2.1, paint: '#f0f2f4', assetModel: 'traffic_sedan_miami', sourcePresetId: 'policeInterceptor', police: true,
+    sourceSuspension: {
+      restLengthM: 0.3, maxCompressionM: 0.11, maxDroopM: 0.09,
+      front: { springRateNpm: 64000, bumpDampingNspm: 5200, reboundDampingNspm: 7600, antiRollBarNpm: 24000 },
+      rear: { springRateNpm: 60000, bumpDampingNspm: 5000, reboundDampingNspm: 7400, antiRollBarNpm: 20000 },
+      bumpStopStartRatio: 0.8, bumpStopRateNpm: 320000,
+    },
   }),
 ];
 
