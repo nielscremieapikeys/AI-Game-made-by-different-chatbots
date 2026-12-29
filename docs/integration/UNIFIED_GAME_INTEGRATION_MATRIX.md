@@ -1,6 +1,6 @@
 # Unified-game integration matrix
 
-**Revision:** 0.5.0  
+**Revision:** 0.6.0  
 **Audit basis:** static source audit dated 2026-12-29  
 **Goal:** one integrated game containing the useful capabilities from Bayside and the single shared Cybercab runtime payload.
 
@@ -56,6 +56,7 @@
 | INT-039 | Save / persistence | Save/load references in source | No complete save contract verified in current static audit | Same | Future src/gameplay/persistence/ | Inspect actual source behaviours and implement one unified save schema. | Needs deeper source/runtime verification |
 | INT-040 | World coordinate systems | Earlier project scaffold proposed Y-up / forward -Z; source-specific behaviour needs testing | World dataset +Z forward; GLB model metadata +X forward, +Y up, +Z right; UE export axes differ | Same | Future src/contracts/coordinates.ts or engine adapter | Establish one canonical world basis and explicit transforms for each source/world/model/export convention. | Conflict identified; conversion tests pending |
 | INT-041 | Emergency response | Police/vehicle lighting references | Two police siren loops and police interceptor vehicle setup | Same | `src/game/vehicles/cybercabModel.js`, `src/game/game/Game.js`, `src/game/audio/` | Police-only J toggle; alternate red/blue roof lightbar and wail/yelp loops share one active state. | Implemented and browser-tested; real-world audio mix/visual review pending |
+| INT-042 | Building interiors / venues | Building entry and interior interaction references | Hotel, club and retail building archetypes plus interior audio/lighting assets; no complete packaged interior meshes verified | Same | `src/game/world/viceInteriors.js`, `src/game/game/Game.js` | Provide walkable, collision-constrained interiors with entry/exit prompts, environment audio and exterior save restoration; expand room variants/source fidelity as assets permit. | Three procedural Vice Coast interiors implemented and Playwright entry/exit tested; additional venue types and manual art review pending |
 
 ## Static JS-literal source data now preserved
 
