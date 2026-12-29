@@ -31,6 +31,7 @@ Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE.
 | UNI-025 | High | DONE | Render beacon-coloured Cybercab Robotaxi pickup totems at all source stop waiting areas. | The existing pickup-totem GLB is placed at all ten source waiting-area centres, tinted by source beacon colour, instanced together and browser-verified. |
 | UNI-026 | High | DONE | Integrate all twelve source Cybercab curb pickup/drop-off zones and connect the Hotel Return Street. | All source curb/sidewalk polylines are transformed into Vice Coast; Summon, Robotaxi booking and Taxi Mode use nearby legal source curbs; the return street connects at both ends; all twelve lane links and four full curb routes pass Chromium regression. |
 | UNI-027 | High | DONE | Make the Cybercab static AST extractor regenerate JSON.parse source datasets safely. | Source variable `ob` is extracted to `curb-pickup-zones.json`; a fixture test verifies literal JSON.parse data is parsed while an intentional throw in the bundle is never executed. |
+| VIS-001 | High | TODO | Move the graphics towards the owner's [visual target](docs/visual-target/README.md). Do not start until the owner asks. | Before/after screenshots against the target; frame time measured on real hardware. |
 
 Do not mark an item DONE based only on documentation or a planned implementation. Update acceptance evidence when changing status.
 

@@ -4,6 +4,8 @@
 **Updated:** 2026-12-29 (ChatGPT integration branch)
 **Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles, animated entry/exit and first-person cockpit; Robotaxi and Taxi Mode; police response; full clear-source Vice Coast palms/lamps; calibrated per-axle Cybercab spring/damper adapter; ten source Robotaxi stops and ten beacon-coloured pickup totems; all twelve source curb pickup/drop-off zones; and a connected Hotel Return Street. Robotaxi Summon/order and Taxi Mode use the nearest valid source curb; the route graph contains 145 Vice Coast road and sidewalk segments. The static AST extractor also handles JSON.parse string datasets without executing the source bundle. GitHub Actions on `integration/cybercab-player-vehicles` passes 65 tests, the production build and full Chromium smoke. Hardware visual review, full Cybercab tyre/powertrain fidelity, remaining district/building/venue parity and real-GPU profiling remain open.
 
+**Visual target:** the owner's reference images and a baseline of the current graphics are in [docs/visual-target](docs/visual-target/README.md) (target only, not implemented).
+
 ## Run it
 ```
 npm install
