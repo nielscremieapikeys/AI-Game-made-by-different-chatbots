@@ -1,179 +1,141 @@
 # ARCHITECTURE.md
 
-> **MANDATORY AI HANDOFF RULE:** Every future AI contributor MUST return and apply only the diffs explicitly requested by the human owner. Do not make unrelated edits, broad rewrites, speculative additions, or scope expansions. Do not rename, move, delete, replace, or change any existing file name, folder name, exported symbol, class, function, type, interface, event, schema, or public contract without the human owner's explicit permission for that exact change. When a requested change appears to require such a change, stop and explain the proposed change instead of making it.
+## 1. Current owner authorization
 
-## 1. Purpose
+**Effective 2026-12-29: the project is in full unified-game integration mode.**
 
-This document defines the technical boundaries and collaboration rules for the repository. The repository is the shared source of truth for the human owner and all participating AI assistants.
+The human owner has explicitly superseded the old documentation-only scope and legacy restrictions. The previous mandatory handoff rule and any earlier wording that prevented implementation or structural changes are no longer in force.
 
-The initial baseline is documentation-only. It does not authorize implementation of gameplay systems.
+AI contributors are authorized to:
+- Write gameplay and runtime code.
+- Rebuild or replace the architecture.
+- Add, edit, move, rename, replace, or remove files and directories.
+- Change, merge, or redesign existing names, interfaces, contracts, schemas, and public APIs.
+- Select or change programming languages, engines, build tools, physics systems, and libraries when justified by the unified-game requirements.
+- Inspect, extract, copy, adapt, rewrite, and integrate source code and assets from all three archived prototypes.
+- Replace the current folder layout with a better structure.
 
-## 2. Authority and source of truth
+Do not treat version 0.0.1 documents, provisional defaults, or earlier restricted tasks as a veto on the current owner authorization. The owner has authorized the broad integration objective; contributors do not need separate permission for every implementation or refactoring decision within that objective.
 
-- The committed version on the default branch is the authoritative shared project state.
-- `SPEC.md` defines intended game behaviour, scope, constraints, and product decisions.
-- This document defines technical architecture and dependency boundaries.
-- Approved declarations in `src/contracts/` define shared public interfaces and data contracts.
-- Source code implements the approved specification and contracts; it does not silently redefine them.
-- `CHANGELOG.md` records notable repository changes.
-- `archive/` is reference-only and is never part of the application.
+## 2. Single project objective
 
-When two documents or contracts conflict, do not guess which one wins. Report the conflict and request an owner decision. A newer commit does not, by itself, authorize an AI to change an established public contract.
+Build one coherent, standalone, playable game that combines the relevant functionality of all three original game prototypes.
 
-## 3. Current technical baseline
+This must be one integrated experience with shared world, gameplay, vehicles, systems, presentation, and user experience. It must not be three independent games merely presented through one launcher.
 
-The following values are provisional until explicitly approved by the human owner:
+The unified game should retain the full set of useful capabilities from the source projects. Overlapping systems should be reconciled into a coherent implementation without losing unique behaviours, options, modes, settings, or functionality.
 
-| Concern | Current default |
-|---|---|
-| Game type | 3D open-world driving / city simulation |
-| Language | TypeScript |
-| 3D engine | Three.js |
-| Module style | ES modules |
-| Coordinate system | Right-handed, Y-up |
-| World scale | 1 unit = 1 metre |
-| North direction | World -Z |
-| Vehicle forward | Local -Z |
+## 3. Authoritative project state
 
-Do not add libraries, physics engines, build tools, networking layers, persistence systems, or runtime frameworks without an explicit request or approval.
+- The latest committed state of the GitHub repository is the shared project state.
+- Read the current branch and files before continuing work.
+- Do not rely on private chat history as the only record of a technical decision or implementation status.
+- Keep project documentation, task status, and known issues aligned with the actual code.
+- When a change is committed, report its commit and the files it changed.
+- A claim that something works must be backed by an actual build, run, or test appropriate to the change.
 
-## 4. Directory responsibilities
+## 4. Prototype source material
 
-### `src/contracts/`
+The three original source files are:
 
-Contains approved, implementation-independent public contracts shared between systems and AI contributors. Examples may eventually include entity identifiers, world-space data shapes, events, commands, and service interfaces.
+1. `archive/Bayside Island Garage Edition.html`
+2. `archive/Cybercab-Robotaxi-Fase3-Polished-Playable.zip`
+3. `archive/Cybercab-Robotaxi-v0.54.0-production.zip`
 
-Rules:
-- Keep contracts small, explicit, and stable.
-- Prefer types and interface declarations over runtime implementation.
-- Do not introduce duplicate representations of the same concept.
-- A contract change is a compatibility change and requires explicit owner approval.
-- Do not put Three.js scene objects or renderer-specific types in domain contracts.
+Inspect the HTML source and fully inspect both ZIP archives, including their internal files, projects, scripts, assets, configuration, and documentation.
 
-### `src/core/`
+There is **no blanket ban** on reusing or importing material from `archive/`. Contributors may extract, reuse, port, adapt, directly integrate, or rewrite prototype code and assets according to technical suitability. Choose the most reliable approach for the final architecture.
 
-Reserved for foundational runtime-independent systems, shared utilities, lifecycle orchestration, and common primitives.
+The aim is to create one unified active project. Do not leave essential features available only in an isolated prototype that the final game cannot access.
 
-Rules:
-- Must not depend on rendering implementation.
-- Must not import files from `archive/`.
-- Must not become a dumping ground for game-specific features.
-- Shared public shapes should be declared in `src/contracts/`.
+Keep source attribution and provenance understandable when moving assets or code. Preserve original source archives when practical, but archive preservation must not block required integration work.
 
-### `src/world/`
+## 5. Integration principles
 
-Reserved for the authoritative world and simulation model: world data, spatial organisation, domain entities, and future simulation systems.
+### Feature completeness
 
-Rules:
-- World state is authoritative; rendering is a representation of that state.
-- Must not import from `src/render/`.
-- Must not import files from `archive/`.
-- Must not depend on Three.js scene graph objects as its domain model.
-- Cross-system communication must use approved contracts, commands, or events.
+Create and maintain a source-to-unified-game integration inventory. Every meaningful feature discovered in each prototype must receive an explicit disposition, such as:
+- Integrated as-is.
+- Integrated after adaptation.
+- Combined with another implementation.
+- Reimplemented with equivalent or greater capability.
+- Blocked pending investigation.
 
-### `src/render/`
+Do not silently omit a feature.
 
-Reserved for presentation: Three.js scene setup, cameras, meshes, materials, lighting, post-processing, and visual adapters.
+### Overlapping systems
 
-Rules:
-- Rendering reads world state through approved contracts or adapters.
-- Renderer objects must not become the authoritative game state.
-- Must not import files from `archive/`.
-- Must not silently change simulation behaviour.
+When multiple prototypes implement the same category of system:
+- Compare their actual behaviours and capabilities.
+- Identify unique features, controls, modes, settings, data, and edge cases.
+- Consolidate the system where practical.
+- Preserve the union of useful capabilities in the unified implementation.
+- Avoid retaining redundant internal implementations when one complete system can represent them.
+- Record any unavoidable incompatibility and the chosen resolution.
 
-### `archive/`
+A duplicate label does not prove duplicate functionality. Inspect before deciding.
 
-Contains old prototypes and other reference-only material when the owner adds them.
+### Architecture
 
-Rules:
-- No file in this directory may be imported, required, dynamically loaded, bundled, or used as a runtime dependency.
-- Do not add `archive/` to TypeScript path aliases, build roots, test discovery paths, or runtime asset manifests.
-- Do not copy prototype code into `src/` automatically.
-- A prototype may be inspected for ideas, but any reuse must be rewritten deliberately in the approved architecture and explicitly requested by the owner.
-- Keep an archive entry's origin and purpose documented when known.
+The current `src/core/`, `src/world/`, `src/render/`, and `src/contracts/` layout is only an initial scaffold. Keep, reorganize, replace, or expand it based on the integrated game's needs.
 
-## 5. Dependency direction
+Three.js + TypeScript and the current coordinate convention are candidates, not mandatory decisions. Validate them against the prototypes and the target game. Choose one consistent world-coordinate and unit convention for the final game and document conversions at system boundaries.
 
-The intended dependency direction is:
+### Runtime integration
 
-```text
-             src/contracts
-              ↑    ↑    ↑
-              |    |    |
-           src/core  src/world  src/render
-                         ↑          |
-                         └─ reads through approved contracts/adapters
-```
+Design the final game around shared authoritative state and coordinated systems. The world, simulation, vehicles, NPCs, UI, and rendering should cooperate as parts of one game rather than as unrelated prototype subsystems.
 
-Rules:
-- `src/contracts/` has no runtime dependency on other source modules.
-- `src/core/` may depend on approved contracts.
-- `src/world/` may depend on core and contracts, but never render.
-- `src/render/` may depend on core and contracts. Any access to world data must be through approved contracts or explicit adapters, not private implementation details.
-- Avoid circular dependencies.
-- No production source directory may depend on `archive/`.
+Use explicit contracts where they improve multi-AI collaboration, but evolve those contracts freely when integration requires it.
 
-A future composition/bootstrap layer may connect the systems, but it must be designed and approved before it is introduced.
+## 6. Multi-AI collaboration
 
-## 6. Coordinate and unit conventions
+Any AI assistant may continue development from the repository.
 
-Until changed by the owner, use the conventions in `SPEC.md`:
+At the beginning of a work session:
+1. Read this document and `SPEC.md`.
+2. Inspect the actual current branch, relevant files, and recent commits.
+3. Review current task and project-status documents if present.
+4. Identify what is already implemented before changing it.
 
-- Right-handed world coordinate system.
-- +Y is up.
-- +X is east.
-- -Z is north.
-- One world unit equals one metre.
-- Vehicle-local forward is -Z.
-- Use metres, seconds, and kilograms for physical quantities.
-- Use radians for angles in code and APIs unless a boundary explicitly documents a conversion.
-- Do not mix local-space and world-space values without making the space explicit in names or types.
+While working:
+- Work toward the unified-game objective.
+- Use technical judgment; do not preserve legacy structure merely because it exists.
+- Coordinate overlapping work through commits, branches, or pull requests where useful.
+- Avoid overwriting uncommitted or concurrent work without checking it.
+- Keep changes coherent and testable.
 
-Any change to these conventions is a project-wide compatibility change and requires explicit approval.
+When handing off:
+- Record completed work and exact files changed.
+- Record current in-progress work and the next concrete action.
+- Record build/test commands and their actual results.
+- Record known bugs, incomplete integrations, and unresolved decisions.
+- Push committed work so the next AI can retrieve it.
 
-## 7. Contracts and naming stability
+These are collaboration practices, not a restriction against broad implementation or refactoring.
 
-- Public names are stable once merged to the default branch.
-- Do not create aliases to work around an unapproved rename.
-- Do not change parameter order, optionality, units, coordinate space, event meaning, or serialization shape without approval.
-- Prefer additive, backward-compatible changes when possible, but additive changes still need to be within the requested scope.
-- Document units and coordinate space for every public numeric field where ambiguity is possible.
-- Keep one canonical definition for each shared concept.
+## 7. Quality and verification
 
-## 8. Multi-AI collaboration protocol
+Build and test the game incrementally. Verify important integrations rather than relying on visual inspection or assumptions alone.
 
-Before editing, each AI contributor must:
+Priorities include:
+- One playable, integrated experience.
+- Functional completeness across all three prototypes.
+- Consistent controls, world state, and player experience.
+- Stable runtime and asset loading.
+- Visual quality and performance.
+- Clear, maintainable modules and contracts.
+- Reproducible setup and build instructions.
 
-1. Read this file, `SPEC.md`, `CHANGELOG.md`, and the relevant contracts.
-2. Inspect the current implementation rather than assuming an earlier chat summary is current.
-3. Identify the exact files and symbols in scope.
-4. State assumptions and any conflict with the source of truth.
-5. Produce only the requested diff.
+## 8. Architecture decisions
 
-After editing, each contributor must:
+Document major decisions and their reasoning, especially:
+- Final engine, language, and build system.
+- World-coordinate system and units.
+- Physics and vehicle simulation.
+- World composition and streaming.
+- NPC and traffic architecture.
+- UI and interaction model.
+- Asset pipeline.
+- Save/persistence and networking, if implemented.
 
-1. List the exact files changed.
-2. Explain each requested change briefly.
-3. Report checks actually run and their results; never claim an unrun test passed.
-4. Identify any unresolved risk or decision.
-5. Avoid unrelated formatting or cleanup changes.
-
-The human owner approves scope, architecture decisions, contract changes, and merges. AI-generated suggestions are not approvals.
-
-## 9. Change management
-
-- Use small, focused commits.
-- Keep changes reviewable and isolated by responsibility.
-- Do not overwrite another contributor's work without inspecting the latest branch state.
-- Do not force-push or rewrite shared history unless explicitly instructed.
-- Update `CHANGELOG.md` for meaningful baseline, architecture, contract, or feature changes.
-- Do not mark a feature as implemented until its code and relevant verification exist.
-
-## 10. Initial implementation status
-
-At version 0.0.1:
-- Architecture and collaboration rules are documented.
-- The core, world, render, and contracts directories are reserved.
-- No gameplay implementation exists in this baseline.
-- No archived prototype is present or imported.
-- Build tooling and automated tests have not yet been selected or configured.
+Existing decisions may be revised as evidence from integration work becomes available. The current owner objective takes precedence over obsolete baseline assumptions.
