@@ -1,5 +1,6 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
 import { buildViceCity } from '../world/viceCity.js';
+import { buildViceInteriors } from '../world/viceInteriors.js';
 import {
   CanvasTexture,
   Color,
@@ -68,6 +69,9 @@ var gameApp = new (class {
   deliveries = new pC();
   physics;
   world;
+  viceInteriors;
+  interiorId = null;
+  interiorReturnPose = null;
   sky;
   walker;
   garageUi;
@@ -158,6 +162,7 @@ var gameApp = new (class {
       (this.sky.time = this.save.time),
       (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`)),
       (this.vice = buildViceCity(this.scene, this.physics, this.world.ground)),
+      (this.viceInteriors = buildViceInteriors(this.scene, this.physics, this.world.ground)),
       (this.weather = new Weather(this.scene, [
         p7.x - p7.width / 2,
         p7.z - p7.depth / 2,
@@ -823,8 +828,9 @@ var gameApp = new (class {
     this.save.carPose = { x: e.x, y: e.y, z: e.z, heading: this.car.heading };
     let t = this.mode === `foot` || this.mode === `ride` || (this.mode !== `drive` && this.returnMode === `foot`),
       n = this.mode === `ride` ? this.robotaxi.cab : null,
-      r = n ? { x: n.x, y: this.world.ground.heightAt(n.x, n.z), z: n.z } : this.walker.position;
-    ((this.save.footPose = t ? { x: r.x, y: r.y, z: r.z, heading: this.walker.heading } : null),
+      r = this.interiorReturnPose ?? (n ? { x: n.x, y: this.world.ground.heightAt(n.x, n.z), z: n.z } : this.walker.position),
+      heading = this.interiorReturnPose?.heading ?? this.walker.heading;
+    ((this.save.footPose = t ? { x: r.x, y: r.y, z: r.z, heading } : null),
       (this.save.time = this.sky.time),
       this.store.save(this.save));
   }
@@ -1087,7 +1093,7 @@ var gameApp = new (class {
   }
   advance(e) {
     for (let t = 0; t < e / Ej; t++) {
-      let e = this.focusPoint();
+      let e = this.interiorReturnPose ?? this.focusPoint();
       (this.world.terrain.update(e.x, e.z, 4),
         this.step(Ej),
         this.world.garage.update(Ej, e.x, e.z, this.car.position.x, this.car.position.z),
@@ -1169,6 +1175,24 @@ var gameApp = new (class {
       ((this.prompt = `<kbd>F</kbd> Get into the Robotaxi`), e.take(`KeyF`) && this.boardCab());
       return;
     }
+    if (this.mode === `foot`) {
+      if (this.interiorId) {
+        const exit = this.viceInteriors.findExit(
+          this.interiorId,
+          this.walker.position.x,
+          this.walker.position.z,
+        );
+        this.prompt = exit ? `<kbd>E</kbd> Leave ${exit.name}` : `Explore the interior`;
+        if (exit && e.take(`KeyE`)) this.leaveViceInterior();
+        return;
+      }
+      const entrance = this.viceInteriors.findEntrance(this.walker.position.x, this.walker.position.z);
+      if (entrance) {
+        this.prompt = `<kbd>E</kbd> Enter ${entrance.name}`;
+        if (e.take(`KeyE`)) this.enterViceInterior(entrance.id);
+        return;
+      }
+    }
     if (this.mode === `drive`) {
       e.take(`KeyR`) && this.recover();
       let n = this.car.position,
@@ -1196,6 +1220,41 @@ var gameApp = new (class {
         ? ((this.prompt = `<kbd>E</kbd> ${o ? `Inspect this car` : `Garage menu`}${i < 4 ? ` &nbsp; <kbd>F</kbd> Get in` : ``}`),
           e.take(`KeyE`) && this.openGarage(o ?? void 0))
         : i < 4 && (this.prompt = `<kbd>F</kbd> Get in`);
+  }
+  enterViceInterior(id) {
+    if (this.mode !== `foot` || this.interiorId) return !1;
+    const target = this.viceInteriors.enter(id);
+    if (!target) return !1;
+    this.interiorReturnPose = {
+      x: this.walker.position.x,
+      y: this.walker.position.y,
+      z: this.walker.position.z,
+      heading: this.walker.heading,
+    };
+    this.interiorId = id;
+    this.walker.show(target.x, target.y, target.z, target.heading);
+    this.footPrev.copy(this.walker.position);
+    this.chase.snap(target.heading);
+    this.input.clear();
+    this.persist();
+    const room = this.viceInteriors.room(id);
+    this.hud.toast(`Entered ${room.name}.`);
+    return !0;
+  }
+  leaveViceInterior() {
+    if (!this.interiorId || !this.interiorReturnPose) return !1;
+    const room = this.viceInteriors.room(this.interiorId);
+    const pose = this.interiorReturnPose;
+    this.viceInteriors.leave(this.interiorId);
+    this.interiorId = null;
+    this.interiorReturnPose = null;
+    this.walker.show(pose.x, pose.y, pose.z, pose.heading);
+    this.footPrev.copy(this.walker.position);
+    this.chase.snap(pose.heading);
+    this.input.clear();
+    this.persist();
+    this.hud.toast(`Left ${room?.name ?? `interior`}.`);
+    return !0;
   }
   stepOut() {
     let e = this.robotaxi.cab,
@@ -1276,8 +1335,9 @@ var gameApp = new (class {
               (this.input.clear(), this.persist(), this.menus.open(this.save.settings, !!this.deliveries.job)));
     let r = this.menus.paused,
       i = (this.mode === `drive` || this.mode === `foot` || this.mode === `ride`) && !r,
-      a = this.focusPoint();
-    this.world.terrain.update(a.x, a.z);
+      a = this.focusPoint(),
+      terrainFocus = this.interiorReturnPose ?? a;
+    this.world.terrain.update(terrainFocus.x, terrainFocus.z);
     let o = 1;
     if (i) {
       for (this.interact(), this.accumulator = Math.min(this.accumulator + t, Ej * 5); this.accumulator >= Ej;)
@@ -1409,7 +1469,7 @@ var gameApp = new (class {
       seaDistance: Math.max(0, yT(s.x, s.z)),
       paused: n || this.mode === `title`,
       rain: this.weather.rain,
-      indoors: yS(s.x, s.z),
+      indoors: !!this.interiorId || yS(s.x, s.z),
       siren: this.mode === `drive` && this.policeSirenActive && !!r.spec.police,
     });
     let y = this.mode === `title` || this.mode === `garage`;
@@ -1841,11 +1901,19 @@ var gameApp = new (class {
         this.model?.setPoliceLights(this.mode === `drive` && this.policeSirenActive, this.simTime);
       },
       walk: (e, t) => {
-        (this.world.terrain.update(e, t, 999),
-          this.walker.show(e, this.world.ground.heightAt(e, t) + 0.15, t, 0),
-          this.footPrev.copy(this.walker.position),
-          (this.mode = `foot`));
+        const floorY = this.interiorId
+          ? this.viceInteriors.room(this.interiorId)?.floorY ?? 3
+          : this.world.ground.heightAt(e, t) + 0.15;
+        if (!this.interiorId) this.world.terrain.update(e, t, 999);
+        this.walker.show(e, floorY, t, 0);
+        this.footPrev.copy(this.walker.position);
+        this.mode = `foot`;
       },
+      interiorDiagnostics: () => ({
+        ...this.viceInteriors.diagnostics(),
+        inside: this.interiorId,
+        returnPose: this.interiorReturnPose ? { ...this.interiorReturnPose } : null,
+      }),
       robotaxi: () => {
         let e = this.robotaxi,
           t = e.autopilot;
