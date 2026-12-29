@@ -37,6 +37,14 @@ module.exports = async (page, out) => {
   await page.evaluate(() => window.bayside.play());
   await page.waitForFunction(() => window.bayside.state().mode === 'drive');
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
+
+  const cybercabStops = await page.evaluate(() => window.bayside.cybercabStopDiagnostics());
+  assert.equal(cybercabStops.count, 10, 'all source Cybercab Robotaxi stops should be selectable');
+  assert.ok(
+    cybercabStops.stops.every((stop) => stop.routeable && stop.metres > 0),
+    `every source Robotaxi stop should be reachable in the live Vice Coast lane graph: ${JSON.stringify(cybercabStops)}`,
+  );
+
   await page.evaluate(() => window.bayside.openGarage());
   const garageOpened = await page.evaluate(() => ({
     diagnostics: window.bayside.garageDiagnostics(),
