@@ -1,6 +1,6 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
 import { VICE_PLACES } from '../world/viceLayout.js';
-import { CYBERCAB_ROBOTAXI_STOPS } from './cybercabStops.js';
+import { CYBERCAB_ROBOTAXI_STOPS, robotaxiRouteTarget } from './cybercabStops.js';
 import { g7, p7 } from '../world/layout.js';
 import { EC, lw, sw } from '../traffic/laneNetwork.js';
 import { RoutePath, gw, hw, mw, planDrive } from '../traffic/driverModel.js';
@@ -227,9 +227,12 @@ function sT(e, t) {
         2.6,
       ),
     ]);
-  let r = e.places(t.x, t.z, t.kind === `end` ? 6 : 16);
+  const routeTarget = robotaxiRouteTarget(t);
+  let r = e.places(routeTarget.x, routeTarget.z, t.kind === `end` ? 6 : 16);
+  if (!r.length && t.bayCenter) r = e.places(t.x, t.z, 16);
   if (!r.length) {
-    let n = e.places(t.x, t.z, 120)[0];
+    const n = e.places(routeTarget.x, routeTarget.z, 120)[0]
+      ?? (t.bayCenter ? e.places(t.x, t.z, 120)[0] : null);
     if (!n) return null;
     r.push(n);
   }
