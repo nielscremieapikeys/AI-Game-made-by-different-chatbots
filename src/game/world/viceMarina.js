@@ -7,6 +7,7 @@ import {
   Mesh,
   Matrix4,
   MeshStandardMaterial,
+  PointLight,
   SphereGeometry,
   Vector3,
 } from 'three';
@@ -245,6 +246,16 @@ export function buildViceMarina(scene, physics, ground) {
     }
   }
 
+  // Warm practical lights illuminate the dock after sunset. A small fixed pool
+  // keeps the marina readable without adding shadow-casting lights to every bollard.
+  const dockLights = Array.from({ length: 6 }, (_, index) => {
+    const light = new PointLight(0xffc98d, 0, 24, 2);
+    light.position.set(MAIN_START_X + 8 + index * 13, DOCK_TOP + 1.15, MARINA_Z);
+    light.castShadow = false;
+    group.add(light);
+    return light;
+  });
+
   // A low timber quay edge visually joins the public beach to the boardwalk.
   const quay = addMesh(
     group,
@@ -262,6 +273,17 @@ export function buildViceMarina(scene, physics, ground) {
 
   return {
     group,
+    setNight(night) {
+      const level = Math.max(0, Math.min(1, Number(night) || 0));
+      for (const light of dockLights) light.intensity = level * 13;
+    },
+    lightingDiagnostics() {
+      return {
+        configuredLights: dockLights.length,
+        activeLights: dockLights.filter((light) => light.intensity > 0.1).length,
+        totalIntensity: dockLights.reduce((sum, light) => sum + light.intensity, 0),
+      };
+    },
     diagnostics() {
       return {
         dockSegments: 1 + FINGER_X.length,
