@@ -2,7 +2,7 @@
 
 These files are static data extracted from archive/Cybercab-Robotaxi-v0.54.0-production.zip!/assets/index-ZQQV1x2t.js.
 
-The extraction script parses the source with the TypeScript compiler AST. It only accepts literal arrays, objects, strings, numbers, booleans and null. It does not execute the bundled application.
+The extraction script parses the source with the TypeScript compiler AST. It accepts literal arrays, objects, strings, numbers, booleans and null, plus `JSON.parse` calls whose argument is a static string literal. It does not execute the bundled application.
 
 The source world declares right-handed metre units with +X right, +Y up and +Z forward. No coordinate conversion is applied in these data files. World, vehicle and model transforms must be implemented explicitly and tested before rendering or simulation.
 
