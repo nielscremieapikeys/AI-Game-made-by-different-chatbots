@@ -149,6 +149,19 @@ module.exports = async (page, out) => {
   interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
   assert.equal(interaction.driverHandsVisible, true, 'first-person should show the driver arms and hands');
   assert.equal(interaction.externalModelVisible, false, 'first-person should reveal the cockpit rather than the exterior shell');
+
+  await page.evaluate(() => window.bayside.input({ steer: 0.8 }));
+  await page.evaluate(() => window.bayside.advance(0.45));
+  interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
+  assert.ok(Math.abs(interaction.steeringWheelAngle) > 0.1,
+    'steering wheel should rotate in response to player steering');
+  assert.ok(Math.abs(interaction.driverHandsSteer) > 0.05,
+    'driver hands should follow the steering wheel');
+  assert.ok(
+    Math.abs(interaction.driverHandsSteer - interaction.steeringWheelAngle * 0.82) < 0.01,
+    'driver hands should stay synchronized with the steering wheel pivot',
+  );
+  await page.evaluate(() => window.bayside.input(null));
   await capture('cybercab-first-person');
   await page.evaluate(() => window.bayside.setting({ camera: 1 }));
 

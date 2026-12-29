@@ -2077,6 +2077,8 @@ var gameApp = new (class {
         passengerDoor: this.model?.doorOpenAmount?.passenger ?? null,
         doorRigCount: Number(!!this.model?.doorPivots?.driver) + Number(!!this.model?.doorPivots?.passenger),
         driverHandsVisible: !!this.model?.driverHands?.visible,
+        steeringWheelAngle: this.model?.steering?.rotation?.z ?? null,
+        driverHandsSteer: this.model?.driverHands?.rotation?.z ?? null,
         externalModelVisible: !!this.model?.externalModel?.visible,
       }),
       interiorDiagnostics: () => ({

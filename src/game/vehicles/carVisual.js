@@ -570,6 +570,7 @@ export var CarVisual = class {
     this.driverSeat.set(driverX, 0.18, s - 0.02);
     (this.driverEye.set(driverX, l, s - 0.16), this.passengerEye.set(-driverX, l, s - 0.16));
     this.driverHands = new Group();
+    this.driverHands.position.set(driverX, a - 0.08, wheelZ - 0.02);
     this.driverHands.visible = false;
     const sleeve = new MeshStandardMaterial({ color: 0x263344, roughness: 0.82 });
     const glove = new MeshStandardMaterial({ color: 0x8c624b, roughness: 0.9 });
@@ -587,12 +588,12 @@ export var CarVisual = class {
       this.driverHands.add(hand);
     };
     addArm(
-      [driverX - 0.2, o + 0.5, s + 0.14],
-      [driverX - 0.13, a - 0.08, wheelZ - 0.02],
+      [-0.2, o + 0.5 - (a - 0.08), s + 0.14 - (wheelZ - 0.02)],
+      [-0.13, 0, 0],
     );
     addArm(
-      [driverX + 0.2, o + 0.5, s + 0.14],
-      [driverX + 0.13, a - 0.08, wheelZ - 0.02],
+      [0.2, o + 0.5 - (a - 0.08), s + 0.14 - (wheelZ - 0.02)],
+      [0.13, 0, 0],
     );
     this.body.add(this.driverHands);
   }
@@ -697,8 +698,10 @@ export var CarVisual = class {
     this.screen && (this.screen.visible = e);
   }
   syncWheels(e) {
-    (this.steering && (this.steering.rotation.z = -e[0].steer * 5),
-      e.forEach((e, t) => {
+    const steeringAngle = -e[0].steer * 5;
+    if (this.steering) this.steering.rotation.z = steeringAngle;
+    if (this.driverHands) this.driverHands.rotation.z = steeringAngle * 0.82;
+    e.forEach((e, t) => {
         let n = this.wheelPivots[t];
         ((n.position.y = e.y), (n.rotation.y = e.steer), (this.spinners[t].rotation.x = e.spin));
       }));

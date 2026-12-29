@@ -1,13 +1,14 @@
 ## [0.5.9] - 2026-12-29
 
 ### Added
+- Added pivot-linked driver hands which rotate with the steering wheel in first-person; Chromium asserts the steering response and hand-to-wheel synchronization.
 - Added timed player-car entry and exit animations with obstacle-aware door-side selection, animated door panels, and smooth avatar movement between the door and driver seat.
 - Added a procedural alternating walk gait that blends into the seated limb pose, plus visible driver arms/hands around the steering wheel in the existing first-person cockpit view.
 - Reused the existing third-person and first-person camera modes; first-person hides the exterior GLB shell so the cockpit remains visible.
 - Added deterministic transition unit tests and Chromium gameplay smoke checks for repeated enter/exit and cockpit visibility.
 
 ### Verification
-- GitHub Actions on commit `2cf8b86c0790763a89969b03494d136accc7ee8d`: typecheck passed; 52/52 automated tests passed; Vite production build passed; full Chromium gameplay smoke passed, including walk-gait alternation, animated door entry/exit, repeated re-entry and first-person cockpit checks. Existing Robotaxi/Taxi Mode lifecycle, traffic, weather, lighting and interior regressions also passed. Vercel production target is READY at the public test URL from the same commit.
+- GitHub Actions on commit `2cf8b86c0790763a89969b03494d136accc7ee8d`: typecheck passed; 52/52 automated tests passed; Vite production build passed; full Chromium gameplay smoke passed, including walk-gait alternation, animated door entry/exit, repeated re-entry and first-person cockpit checks. A follow-up verifies pivot-linked driver hands respond to steering. Existing Robotaxi/Taxi Mode lifecycle, traffic, weather, lighting and interior regressions also passed. Vercel production target is READY at the public test URL from the same commit.
 
 # Changelog
 
