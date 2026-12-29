@@ -8,8 +8,8 @@ Integrate the useful functionality of the Bayside Island Garage Edition and the 
 
 ## Current revision
 
-**Project revision:** 0.6.5  
-**Status:** Playable unified Bayside/Vice Coast game with Cybercab vehicles, animated entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering, all twelve source curb pickup/drop-off zones and the connected Hotel Return Street. The first VIS-001 lighting pass adds rounded clouds, softer lighting/shadows and day/night-controlled Vice Coast GLB lamp emissives. Full visual-target work, source-faithful vehicle physics, city parity and real-GPU profiling remain in progress.
+**Project revision:** 0.6.6  
+**Status:** Playable unified Bayside/Vice Coast game with Cybercab vehicles, animated entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering, all twelve source curb pickup/drop-off zones and the connected Hotel Return Street. The first VIS-001 lighting pass adds rounded clouds, softer lighting/shadows and day/night-controlled Vice Coast GLB lamp emissives. The first PBR material pass now adds linear roughness variation to roads, asphalt, paver sidewalks and concrete while preserving existing normal/albedo maps. Full visual-target work, water/models/effects, source-faithful vehicle physics, city parity and real-GPU profiling remain in progress.
 
 ## Run the game
 
@@ -29,11 +29,11 @@ npm test
 npm run build
 ```
 
-The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab.cjs`. The latest verified run (commit `fcf24d7`, GitHub Actions run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52617550312) passed 71/71 automated tests, the Vite production build (69 modules), and the full Chromium smoke with `ready: true` and `errors: []`. The smoke also verifies that Vice Coast streetlamp GLB emissives are off at midday and increase through sunset into night. Coverage includes player entry/exit/cockpit, Cybercab driving, Robotaxi and Taxi Mode lifecycles, police response, weather/reflections, all 145 Vice Coast roads/sidewalks, 60 signalised crossing approaches, three interiors, ten Robotaxi stop links and totems, twelve source curb zones, four full curb routes, and the static JSON.parse extractor fixture that verifies the bundle is never executed. See `CURRENT_STATE.md` for the exact commit and remaining limitations.
+The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab.cjs`. The latest verified material pass (commit `652b1ac9f9af849da48c32c258610de72fb324da`, GitHub Actions PR run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52619912474) passed **72/72 automated tests**, the Vite production build (69 modules), and the full Chromium smoke with `ready: true` and `errors: []`. The smoke checks Vice Coast streetlamp emissives across midday/sunset/night, plus live roughness/normal map presence and linear roughness colour space for roads, asphalt, paver sidewalks and concrete. Coverage includes player entry/exit/cockpit, Cybercab driving, Robotaxi and Taxi Mode lifecycles, police response, weather/reflections, all 145 Vice Coast roads/sidewalks, 60 signalised crossing approaches, three interiors, ten Robotaxi stop links and totems, twelve source curb zones, four full curb routes, and the static JSON.parse extractor fixture that verifies the bundle is never executed. See `CURRENT_STATE.md` for the exact commit and remaining limitations.
 
-## Graphics update (0.6.5)
+## Graphics update (0.6.6)
 
-The first graphics pass is implemented in the existing renderer: rounded domain-warped cumulus clouds with softened horizon fade, a lower-cost reflection cloud path, shared cloud coverage for night-star visibility, softer PCF shadows, slightly stronger sky/environment fill, restrained colour saturation and day/night-controlled emissive bulbs in the Vice Coast Art Deco streetlamp GLB. This is not the end of VIS-001: real-GPU screenshots, frame-time measurements and further material, water, model and effects work remain open.
+Two VIS-001 passes are now in the existing renderer. The lighting pass adds rounded cumulus clouds, cheaper reflection-map clouds, softer PCF shadows, more sky fill, restrained saturation and day/night-controlled Vice Coast streetlamp GLB emissives. The material pass connects the recovered asphalt roughness texture to road/asphalt materials and generates deterministic linear-space roughness maps for pavers and concrete, preserving existing albedo and normal maps. The overall target is still IN PROGRESS: richer wet/dirt/sand/wood variants, water, models, effects, real-GPU screenshots and frame-time measurements remain open.
 
 ## Current implementation
 
@@ -59,4 +59,4 @@ The playable runtime currently includes Bayside Island, Vice Coast, driving, gar
 
 ## Remaining work
 
-Remaining work includes the full Cybercab nonlinear tyre/suspension and powertrain model, physical curb bay markings and shelters, remaining road/district/building/venue parity, deeper NPC and pedestrian behaviour checks, hardware-accelerated art review and real-GPU performance profiling. Latest 0.6.5 branch preview (READY): https://ai-game-made-by-different-chatbots-rbaxwuz82.vercel.app (deployment `dpl_3jwuhqKvFJ4dPXowKrZhbfh41wPX`, source commit `62f14a61b79ca1da386d40c565f6b00d4c292b51`). This is a preview deployment only; the existing production alias and `main` remain unchanged. Do not treat source-presence or a successful build as proof that every original feature is complete.
+Remaining work includes the full Cybercab nonlinear tyre/suspension and powertrain model, physical curb bay markings and shelters, remaining road/district/building/venue parity, deeper NPC and pedestrian behaviour checks, hardware-accelerated art review and real-GPU performance profiling. Latest 0.6.6 branch preview (READY): https://ai-game-made-by-different-chatbots-kp8b5tvtw.vercel.app (deployment `dpl_B6U1QUTzmuaQqY5PkvPBD9F4k35F`, source commit `652b1ac9f9af849da48c32c258610de72fb324da`). This is a preview deployment only; the existing production alias and `main` remain unchanged. Do not treat source-presence or a successful build as proof that every original feature is complete.

@@ -2,7 +2,7 @@
 
 Added 2026-12-29 at the project owner's request: **"this is the level of graphics I want."**
 
-Status: **target captured; first lighting/cloud pass implemented; overall visual task IN PROGRESS.** The owner has authorized step-by-step implementation. This document remains the target and comparison checklist, not a claim that the full target has been achieved.
+Status: **target captured; first lighting/cloud and PBR surface-material passes implemented; overall visual task IN PROGRESS.** The owner has authorized step-by-step implementation. This document remains the target and comparison checklist, not a claim that the full target has been achieved.
 
 ## Reference images (supplied by the owner)
 
@@ -47,12 +47,23 @@ Implemented on the integration branch and browser-tested:
 - Day/night emissive control for the Vice Coast Art Deco streetlamp GLB's `M_Lamp_Glow` material.
 - Softer PCF shadows, slightly increased sky/environment fill and a restrained saturation lift.
 
-Verification: 71/71 tests, Vite production build (69 modules), and full Chromium gameplay smoke passed on commit `fcf24d7b18c719f88f24a77a1374993145e9e7d5` (Actions run [52617550312](https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52617550312)). No screenshot artifact was captured in this run; visual comparison and performance measurement on a real GPU remain open.
+Verification: 71/71 tests, Vite production build (69 modules), and full Chromium gameplay smoke passed on commit `fcf24d7b18c719f88f24a77a1374993145e9e7d5` (Actions run [52617550312](https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52617550312)). No screenshot artifact was captured in that run; visual comparison and performance measurement on a real GPU remain open.
+
+### Second pass: PBR surface materials (0.6.6)
+
+Implemented on the integration branch and browser-tested:
+
+- Connected the recovered asphalt roughness texture to both the main road and roadside asphalt materials. Its 4×4 tiling matches the existing asphalt normal-map repeat.
+- Added seeded broad and fine roughness variation for sidewalk pavers and concrete.
+- Kept the current diffuse/albedo and normal maps. The new roughness maps remain in linear `NoColorSpace`, as required for PBR data channels.
+- Added live material diagnostics and Chromium checks for roughness/normal maps on road, asphalt, paver and concrete.
+
+Verification: 72/72 tests, Vite production build (69 modules), and full Chromium gameplay/material smoke passed on commit `652b1ac9f9af849da48c32c258610de72fb324da` (Actions run [52619912474](https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52619912474)). Browser result: `ready: true`, `errors: []`. No screenshot artifact was captured; visual comparison and performance measurement on a real GPU remain open.
 
 ### Remaining graphics work, in order
 
-1. Materials: detailed asphalt, sidewalk, sand and wood textures; glossy car paint with environment reflections; wet and dirty variants.
-2. Water: reflections, depth colour, shoreline foam, wakes.
-3. Models: higher-detail cars, a better character with a skeletal rig, facade detail, varied buildings, vegetation. Use assets with a licence that allows redistribution.
+1. Material extensions: wet/dirt variants, sand, weathered wood, richer facade materials and glossy car-paint reflection review.
+2. Water: reflections, depth colour, shoreline foam and wakes.
+3. Models: higher-detail cars, a better character with a skeletal rig, facade detail, varied buildings and vegetation. Use assets with a licence that allows redistribution.
 4. Effects: dust, mud and water spray, distance haze.
 5. Performance: LOD, instancing and streaming so the above stays playable; measure on real hardware.

@@ -1,3 +1,24 @@
+## [0.6.6] - 2026-12-29
+
+### Changed
+- Connected the recovered `asphaltRoughness.jpg` PBR data texture to both road and asphalt materials, tiled 4×4 to align with the existing asphalt normal maps.
+- Added deterministic linear-space roughness canvases for sidewalk pavers and concrete, combining broad surface response variation and fine grain.
+- Kept the existing albedo and normal maps intact; materials remain shared in the existing world material kit.
+- Added live `surfaceMaterialDiagnostics()` and a Chromium regression for roughness/normal map presence, linear roughness colour space, and asphalt tiling.
+- Updated the VIS-001 task/architecture/visual-target records and the PR description.
+
+### Verification
+- GitHub Actions PR run: https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52619912474
+- Verified implementation commit: `652b1ac9f9af849da48c32c258610de72fb324da`.
+- `npm test`: 72/72 passed.
+- `npm run build`: passed; Vite transformed 69 modules.
+- Full Playwright Chromium smoke passed with `ready: true` and `errors: []`, including live checks for road, asphalt, paver and concrete roughness/normal maps and non-sRGB roughness data.
+- Latest branch preview: https://ai-game-made-by-different-chatbots-kp8b5tvtw.vercel.app (**READY**, deployment `dpl_B6U1QUTzmuaQqY5PkvPBD9F4k35F`). Preview only; production was not changed.
+
+### Remaining limitations
+- CI screenshot capture was not enabled, so no before/after screenshot artifact is attached.
+- Real-GPU appearance/frame-time review remains open, as do richer wet/dirt/sand/wood variants, water, models and effects.
+
 ## [0.6.5] - 2026-12-29
 
 ### Changed

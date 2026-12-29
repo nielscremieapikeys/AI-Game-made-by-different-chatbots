@@ -147,7 +147,7 @@ The first Vice Coast interiors (hotel lobby, nightclub, boutique) are separate r
 - Never evaluate or import the source application bundle. A regression fixture includes an intentional `throw` statement and confirms extraction succeeds without executing the bundle.
 - Record the extracted `ob` dataset in the manifest as `curb-pickup-zones.json` with twelve source records.
 
-## DEC-016 – Keep visible clouds and environment-reflection clouds on separate quality paths
+## DEC-017 – Keep visible clouds and environment-reflection clouds on separate quality paths
 
 **Date:** 2026-12-29  
 **Status:** Implemented and browser-tested
@@ -157,4 +157,13 @@ The visible player-camera sky uses warped three-octave cloud fields to produce r
 The Vice Coast Art Deco streetlamp GLB's `M_Lamp_Glow` material is cloned at instancing time. The clone retains its original emissive intensity in `userData`, starts at zero emissive intensity and scales with the day/night level. Do not mutate the cached source GLB material: multiple world instances and model consumers share the cached asset.
 
 The implementation and runtime smoke test are verified at commit `fcf24d7b18c719f88f24a77a1374993145e9e7d5`; GitHub Actions run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52617550312 passed. Real-GPU visual and performance review remain open.
+
+## DEC-018 – Treat surface roughness maps as linear PBR data and share them by material
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested
+
+The road and asphalt materials reuse the recovered `asphaltRoughness.jpg` map at the same 4×4 repeat as their asphalt normal map. Sidewalk pavers and concrete use deterministic seeded CanvasTextures for broad and fine roughness variation. These are data maps and must remain in Three.js `NoColorSpace`; do not apply sRGB conversion to roughness values. Keep the existing albedo and normal maps and reuse the material-kit instances instead of allocating per-mesh maps.
+
+The implementation and runtime material diagnostics are verified at commit `652b1ac9f9af849da48c32c258610de72fb324da`; GitHub Actions PR run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52619912474 passed 72/72 tests, production build and full Chromium smoke. Real-GPU visual and performance review remain open.
 

@@ -1,17 +1,17 @@
 # Current project state
 
-**Project revision:** 0.6.5
+**Project revision:** 0.6.6
 **Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles, animated entry/exit and first-person cockpit; Robotaxi and Taxi Mode; police response; full clear-source Vice Coast palms/lamps; calibrated per-axle Cybercab spring/damper adapter; ten source Robotaxi stops and ten beacon-coloured pickup totems; all twelve source curb pickup/drop-off zones; connected Hotel Return Street; and the first VIS-001 lighting pass (rounded clouds, softer atmospheric lighting/shadows and night-adaptive Vice Coast GLB lamp emissives). The route graph contains 145 Vice Coast road and sidewalk segments. The static AST extractor handles JSON.parse datasets without executing source bundles. GitHub Actions on `integration/cybercab-player-vehicles` passes 71 tests, the production build and full Chromium smoke including a runtime day/sunset/night lamp-emissive check. Real-GPU visual review, before/after screenshots, frame-time profiling, full Cybercab tyre/powertrain fidelity and remaining district/building/venue parity remain open.
+**Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles, animated entry/exit and first-person cockpit; Robotaxi and Taxi Mode; police response; full clear-source Vice Coast palms/lamps; calibrated per-axle Cybercab spring/damper adapter; ten source Robotaxi stops and ten beacon-coloured pickup totems; all twelve source curb pickup/drop-off zones; connected Hotel Return Street; and two VIS-001 passes (rounded clouds/day-night lighting plus PBR roughness maps for roads, pavers and concrete). The route graph contains 145 Vice Coast road and sidewalk segments. The static AST extractor handles JSON.parse datasets without executing source bundles. GitHub Actions on `integration/cybercab-player-vehicles` passes 72 tests, the production build and full Chromium smoke including day/sunset/night lamp checks and live PBR surface-map diagnostics. Real-GPU visual review, before/after screenshots, frame-time profiling, full Cybercab tyre/powertrain fidelity and remaining district/building/venue parity remain open.
 
-**Visual target:** the owner's reference images and five baseline screenshots are in [docs/visual-target](docs/visual-target/README.md). The first lighting/cloud pass is implemented; the overall target remains in progress pending material/water/model/effects work and real-GPU visual review.
+**Visual target:** the owner's reference images and five baseline screenshots are in [docs/visual-target](docs/visual-target/README.md). The lighting/cloud pass and first PBR surface-material pass are implemented; the overall target remains in progress pending water, richer material layers, models, effects and real-GPU visual review.
 
 ## Run it
 ```
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (71)
+npm test               # TypeScript core + data and Cybercab tests (72)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 
@@ -113,7 +113,20 @@ The first graphics pass moves the scene towards the owner's reference direction 
 
 **Still open:** no before/after screenshot artifact was produced in that CI run because screenshot readback remains disabled for the SwiftShader runner. Review on a real GPU, visual comparison to the owner's references, measured frame time, and further materials/water/models/effects work are still required. VIS-001 must remain IN PROGRESS.
 
-**Latest 0.6.5 branch preview:** https://ai-game-made-by-different-chatbots-rbaxwuz82.vercel.app (READY, deployment `dpl_3jwuhqKvFJ4dPXowKrZhbfh41wPX`, source commit `62f14a61b79ca1da386d40c565f6b00d4c292b51`). This is a preview only; the production alias and `main` are unchanged.
+**Latest 0.6.6 branch preview:** https://ai-game-made-by-different-chatbots-kp8b5tvtw.vercel.app (READY, deployment `dpl_B6U1QUTzmuaQqY5PkvPBD9F4k35F`, source commit `652b1ac9f9af849da48c32c258610de72fb324da`). This is a preview only; the production alias and `main` are unchanged.
+
+## VIS-001 PBR surface-material pass (0.6.6)
+
+- Connected the existing `asphaltRoughness.jpg` data texture to both the main road and asphalt materials, using four repeats to match the asphalt normal-map tiling.
+- Added deterministic grayscale roughness canvases for paver sidewalks and concrete, with broad surface variation plus fine grain. These textures remain in Three.js `NoColorSpace`; roughness data is not sRGB colour data.
+- Preserved the existing albedo and normal maps for roads, asphalt, pavers and concrete. Materials remain shared in the existing world material kit.
+- Added `surfaceMaterialDiagnostics()` and extended the Chromium smoke to check all four materials for roughness and normal maps, linear roughness-map colour space, and the asphalt repeat scale.
+
+**Verification on commit `652b1ac9f9af849da48c32c258610de72fb324da`:** GitHub Actions PR run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52619912474 passed 72/72 automated tests, the Vite production build (69 modules), and full Playwright Chromium smoke with `ready: true` and `errors: []`. The browser smoke includes the live roughness/normal map material assertions.
+
+**Still open:** the CI run did not capture before/after screenshots. Real-GPU visual comparison, roughness appearance review under different times/weather, frame-time measurement, sand/wood/wet variants and remaining models/effects work are still required. VIS-001 remains IN PROGRESS.
+
+**Latest 0.6.6 branch preview:** https://ai-game-made-by-different-chatbots-kp8b5tvtw.vercel.app (READY, deployment `dpl_B6U1QUTzmuaQqY5PkvPBD9F4k35F`, source commit `652b1ac9f9af849da48c32c258610de72fb324da`). Preview only; production and `main` unchanged.
 
 ## Remaining work
 Manual hardware-accelerated review of GLB orientation/materials, wheel alignment, cockpit proportions, water/material appearance, pickup totem scale/grounding, physical bay markings and shelter/awning art; source-faithful four-wheel tyre forces, load transfer, anti-roll bars, bump stops and powertrain/steering integration; full street/district/building/venue parity; and measured real-GPU frame time/draw calls/memory. CI uses software WebGL and cannot certify real-GPU performance.
