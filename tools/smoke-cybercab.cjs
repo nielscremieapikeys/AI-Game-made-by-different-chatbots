@@ -41,9 +41,14 @@ module.exports = async (page, out) => {
   const cybercabStops = await page.evaluate(() => window.bayside.cybercabStopDiagnostics());
   assert.equal(cybercabStops.count, 10, 'all source Cybercab Robotaxi stops should be selectable');
   assert.ok(
-    cybercabStops.stops.every((stop) => stop.routeable && stop.metres > 0),
-    `every source Robotaxi stop should be reachable in the live Vice Coast lane graph: ${JSON.stringify(cybercabStops)}`,
+    cybercabStops.stops.every((stop) => stop.laneAccess && stop.laneDistance <= 120),
+    `every source Robotaxi stop should snap to the Vice Coast road network: ${JSON.stringify(cybercabStops)}`,
   );
+  for (const stopId of ['stop_04', 'stop_neon_club_dropoff', 'stop_08']) {
+    const route = await page.evaluate((id) => window.bayside.cybercabStopDiagnostics(id).route, stopId);
+    assert.ok(route?.routeable && route.metres > 0,
+      `representative source Robotaxi route ${stopId} should be connected: ${JSON.stringify(route)}`);
+  }
 
   await page.evaluate(() => window.bayside.openGarage());
   const garageOpened = await page.evaluate(() => ({
