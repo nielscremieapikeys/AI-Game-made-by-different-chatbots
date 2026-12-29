@@ -47,19 +47,20 @@ const cybercabVehicle = (config) => ({
   sound: { cylinders: 4, wave: 'sine', tone: config.soundTone },
   defaultPaint: config.paint,
   assetModel: config.assetModel,
+  sourcePresetId: config.sourcePresetId,
   electric: true,
   ...(config.police ? { police: true } : {}),
 });
 
 const CYBERCAB_VEHICLES = [
   cybercabVehicle({
-    id: 'cybercab-sport', name: 'Aurum GT', category: 'Sports', price: 89000,
+    id: 'cybercab-sport', name: 'Aurum GT', category: 'Sports', price: 58000,
     blurb: 'Electric performance coupe with the original Aurum Cybercab body model.',
     mass: 1380, drivetrain: 'rwd', torque: 430, redline: 18000, finalDrive: 8.5,
     brakeForce: 11500, maxSteer: 0.59, grip: 1.72, drag: 0.42,
     wheelRadius: 0.34, wheelbase: 2.5, track: 1.64, comHeight: 0.36,
     stiffness: 34, travel: 0.26, length: 4.5, width: 1.95, height: 1.22,
-    style: 'sport', soundTone: 2.2, paint: '#c7d4df', assetModel: 'aurum_cab',
+    style: 'sport', soundTone: 2.2, paint: '#c7d4df', assetModel: 'aurum_cab', sourcePresetId: 'sportsCar',
   }),
   cybercabVehicle({
     id: 'cybercab-suv', name: 'Coastal Cyber SUV', category: 'SUV', price: 112000,
@@ -68,7 +69,7 @@ const CYBERCAB_VEHICLES = [
     brakeForce: 10500, maxSteer: 0.56, grip: 1.55, drag: 0.5,
     wheelRadius: 0.39, wheelbase: 2.95, track: 1.7, comHeight: 0.68,
     stiffness: 28, travel: 0.38, length: 4.95, width: 2, height: 1.75,
-    style: 'suv', soundTone: 1.9, paint: '#65736a', assetModel: 'traffic_suv_coastal',
+    style: 'suv', soundTone: 1.9, paint: '#65736a', assetModel: 'traffic_suv_coastal', sourcePresetId: 'suv',
   }),
   cybercabVehicle({
     id: 'cybercab-police', name: 'Miami Police Interceptor', category: 'Police', price: 128000,
@@ -77,7 +78,7 @@ const CYBERCAB_VEHICLES = [
     brakeForce: 13500, maxSteer: 0.59, grip: 1.62, drag: 0.43,
     wheelRadius: 0.36, wheelbase: 2.9, track: 1.66, comHeight: 0.46,
     stiffness: 34, travel: 0.3, length: 5, width: 1.98, height: 1.5,
-    style: 'police', soundTone: 2.1, paint: '#f0f2f4', assetModel: 'traffic_sedan_miami', police: true,
+    style: 'police', soundTone: 2.1, paint: '#f0f2f4', assetModel: 'traffic_sedan_miami', sourcePresetId: 'policeInterceptor', police: true,
   }),
 ];
 
