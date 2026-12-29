@@ -40,6 +40,8 @@ module.exports = async (page, out) => {
 
   const cybercabStops = await page.evaluate(() => window.bayside.cybercabStopDiagnostics());
   assert.equal(cybercabStops.count, 10, 'all source Cybercab Robotaxi stops should be selectable');
+  assert.equal(cybercabStops.totemCount, 10,
+    'every source Robotaxi waiting area should render its beacon-coloured pickup totem');
   assert.ok(
     cybercabStops.stops.every((stop) => stop.laneAccess && stop.laneDistance <= 120),
     `every source Robotaxi stop should snap to the Vice Coast road network: ${JSON.stringify(cybercabStops)}`,
