@@ -76,6 +76,7 @@ var gameApp = new (class {
   model;
   headlights = [];
   lightsForced = !1;
+  policeSirenActive = !1;
   marker;
   net;
   reservations;
@@ -799,6 +800,7 @@ var gameApp = new (class {
     return this.save.cars.find((e) => e.uid === this.save.activeCar);
   }
   spawnCar(e, t, n, r) {
+    this.policeSirenActive = false;
     let i = this.activeCar,
       a = r7(i.modelId);
     ((this.car = new VehiclePhysics(this.physics, a, i.setup, e, t, n, r, (e, t) =>
@@ -1133,6 +1135,10 @@ var gameApp = new (class {
       (this.applySettings({ weather: e ? `rain` : `clear` }),
         this.hud.toast(e ? `Rain: the roads get slippery` : `The rain stops`));
     }
+    if (e.take(`KeyJ`) && this.mode === `drive` && this.car.spec.police) {
+      this.policeSirenActive = !this.policeSirenActive;
+      this.hud.toast(this.policeSirenActive ? `Police siren activated.` : `Police siren deactivated.`);
+    }
     (e.take(`KeyC`) && this.applySettings({ camera: (this.save.settings.camera + 1) % 4 }),
       e.take(`KeyP`) && this.phone.toggle(),
       e.take(`KeyV`) && (this.realityPref = !this.realityShown()));
@@ -1361,6 +1367,7 @@ var gameApp = new (class {
     p && this.cabModel.setLights(this.sky.night, !0, !0);
     let m = this.sky.night > 0.35 || this.lightsForced || p;
     i.setLights(this.sky.night, this.mode === `drive` && r.braking, this.mode === `drive` && r.reversing, m);
+    i.setPoliceLights(this.mode === `drive` && this.policeSirenActive, this.simTime);
     for (let e of this.headlights) {
       let t = i.headlightAnchor;
       (e.position
@@ -1403,6 +1410,7 @@ var gameApp = new (class {
       paused: n || this.mode === `title`,
       rain: this.weather.rain,
       indoors: yS(s.x, s.z),
+      siren: this.mode === `drive` && this.policeSirenActive && !!r.spec.police,
     });
     let y = this.mode === `title` || this.mode === `garage`;
     ((this.phone.button.hidden = y),
@@ -1912,7 +1920,14 @@ var gameApp = new (class {
               && this.cabModel.wheels.every((wheel) => wheel.pivot.parent === this.cabModel.root && wheel.pivot.visible),
           },
           robotaxiActive: !!this.robotaxi?.cab,
+          policeSirenActive: this.policeSirenActive,
+          policeLightbar: this.model?.policeLightbarDiagnostics?.() ?? null,
+          loadedAudioBuffers: this.audio.loaded,
         };
+      },
+      funds: (amount) => {
+        this.save.money = Math.max(0, Number(amount) || 0);
+        this.persist();
       },
       renderInfo: () => ({
         calls: this.renderer.gl.info.render.calls,
