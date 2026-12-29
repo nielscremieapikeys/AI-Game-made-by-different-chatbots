@@ -106,6 +106,8 @@ module.exports = async (page, out) => {
   assert.equal(finalDiagnostics.robotaxi.assetName, 'aurum_cab');
   assert.equal(finalDiagnostics.robotaxi.hasExternalModel, true);
   assert.equal(finalDiagnostics.robotaxi.visible, true);
+  assert.equal(finalDiagnostics.robotaxi.wheelRigCount, 4);
+  assert.equal(finalDiagnostics.robotaxi.animatedWheelRigVisible, true);
   assert.equal(finalDiagnostics.robotaxiActive, true);
 
   const skyReadings = [];
