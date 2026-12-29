@@ -987,8 +987,9 @@ var gameApp = new (class {
       let e = this.walker.position.distanceTo(this.car.position) > 190;
       this.car.body.isEnabled() === e && this.car.body.setEnabled(!e);
     } else this.car.body.isEnabled() || this.car.body.setEnabled(!0);
-    let r = this.focusPoint();
-    this.actors = this.gatherActors(r);
+    let r = this.focusPoint(),
+      worldFocus = this.interiorReturnPose ?? r;
+    this.actors = this.gatherActors(worldFocus);
     let i = this.scanObstacle();
     i && this.actors.push(i);
     let a = this.car.body.isEnabled();
@@ -1012,7 +1013,7 @@ var gameApp = new (class {
     if (
       (this.track(e, t, n),
       this.soundStep(t, a),
-      this.traffic.step(e, this.simTime, r.x, r.z, this.actors),
+      this.traffic.step(e, this.simTime, worldFocus.x, worldFocus.z, this.actors),
       this.robotaxi.step(e, this.simTime, this.actors),
       this.moveCabBody(),
       this.trafficView.step(this.traffic.agents),
@@ -1101,6 +1102,7 @@ var gameApp = new (class {
     }
   }
   rules(e) {
+    if (this.interiorId) return;
     if (this.mode !== `drive` && this.mode !== `foot` && this.mode !== `ride`) return;
     let t = y5(this.save),
       n = this.focusPoint();
