@@ -758,6 +758,22 @@ void main() {
   vec3 d = normalize(vDir);
   vec3 col = skyBase(d);
   float s = max(dot(d, uSunDir), 0.0);
+
+  // Atmospheric sun shafts: narrow angular bands radiate from the sun and
+  // fade into the sky haze. They stay in the sky dome, so geometry correctly
+  // occludes them and the effect also contributes to the environment map.
+  vec3 sunReference = abs(uSunDir.y) > 0.94 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+  vec3 sunRight = normalize(cross(sunReference, uSunDir));
+  vec3 sunUp = normalize(cross(uSunDir, sunRight));
+  float sunAngle = acos(clamp(s, 0.0, 1.0));
+  float sunAzimuth = atan(dot(d, sunUp), dot(d, sunRight));
+  float sunRayNoise = fbm(d.xz * 72.0 + vec2(uTime * 0.004, -uTime * 0.003));
+  float sunRayBands = pow(max(0.0, 0.5 + 0.5 * cos(sunAzimuth * 18.0 + sunRayNoise * 2.2)), 10.0);
+  float sunRayFalloff = (1.0 - smoothstep(0.035, 0.68, sunAngle)) * smoothstep(0.035, 0.12, sunAngle);
+  float sunShafts = sunRayBands * sunRayFalloff * smoothstep(0.015, 0.18, d.y);
+  float hazeVariation = 0.55 + 0.45 * fbm(d.xz * 9.0 + uTime * 0.0015);
+  col += uSunColor * sunShafts * hazeVariation * (1.0 - uNight) * 0.26;
+
   col += uSunColor * smoothstep(0.99955, 0.9998, s) * 14.0 * uDisc;
   if (d.y > 0.0) {
     vec2 p = d.xz / (d.y + 0.16) * 1.3 + vec2(uTime * 0.006, 0.0);
@@ -765,9 +781,12 @@ void main() {
     vec3 cloudCol = mix(uHorizon * 1.05 + uSunColor * 0.25, uHorizon * 0.6 + uZenith * 0.3, fbm(p * 3.1));
     cloudCol += uSunColor * pow(s, 6.0) * 0.35;
     col = mix(col, cloudCol, c * smoothstep(0.02, 0.22, d.y) * 0.9);
-    vec3 q = floor(d * 420.0);
-    float star = step(0.9975, hash(q.xy + q.z * 17.0));
-    col += vec3(star) * uNight * (1.0 - c) * smoothstep(0.05, 0.3, d.y);
+    vec3 q = floor(d * 560.0);
+    float starSeed = hash(q.xy + q.z * 17.0);
+    float star = step(0.99845, starSeed);
+    float starTone = 0.72 + 0.28 * hash(q.yz + q.x * 11.0);
+    float starTwinkle = 0.78 + 0.22 * sin(uTime * (0.8 + starSeed * 2.4) + starSeed * 6.28318);
+    col += vec3(0.76, 0.84, 1.0) * star * starTone * starTwinkle * uNight * (1.0 - c) * smoothstep(0.04, 0.28, d.y);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
