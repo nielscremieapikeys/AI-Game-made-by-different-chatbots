@@ -157,6 +157,27 @@ module.exports = async (page, out) => {
   assert.ok(skyReadings[0].bloom.threshold > skyReadings[2].bloom.threshold);
   assert.ok(skyReadings[0].bloom.strength < skyReadings[2].bloom.strength);
 
+  // Rain raises the wetness state, updates the rain particle system and then
+  // lets the same road shader begin drying after the weather clears.
+  await page.evaluate(() => window.bayside.setting({ weather: 'rain' }));
+  await page.evaluate(() => window.bayside.advance(6));
+  await page.waitForTimeout(350);
+  const rainyWeather = await page.evaluate(() => window.bayside.weatherDiagnostics());
+  assert.ok(rainyWeather.rain > 0.95, 'rain setting should reach full rainfall');
+  assert.ok(rainyWeather.wet > 0.5, 'rain should wet the road surface state');
+  assert.equal(rainyWeather.dropletsVisible, true, 'rain particles should become visible');
+  assert.ok(rainyWeather.wetUniform > 0.5, 'wetness uniform should reach the road material shaders');
+  assert.ok(rainyWeather.rainUniform > 0.95, 'rain intensity uniform should reach the particle shader');
+  assert.ok(rainyWeather.reflectionWidth > 1 && rainyWeather.reflectionHeight > 1,
+    'wet-road reflection target should be allocated at runtime');
+
+  await page.evaluate(() => window.bayside.setting({ weather: 'clear' }));
+  await page.evaluate(() => window.bayside.advance(2));
+  await page.waitForTimeout(250);
+  const dryingWeather = await page.evaluate(() => window.bayside.weatherDiagnostics());
+  assert.ok(dryingWeather.rain < rainyWeather.rain, 'rain intensity should decay after clearing weather');
+  assert.ok(dryingWeather.wet < rainyWeather.wet, 'wet road state should begin drying after rain ends');
+
   // Check real street-light influence in both cities using their existing lamp data.
   await page.evaluate(() => window.bayside.walk(40, 1200));
   await page.evaluate(() => window.bayside.renderSky());
