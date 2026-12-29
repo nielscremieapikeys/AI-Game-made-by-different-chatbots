@@ -1,11 +1,11 @@
 import {
   BoxGeometry,
-  Color,
-  ConeGeometry,
   CylinderGeometry,
+  Euler,
   Group,
   InstancedMesh,
   Mesh,
+  Matrix4,
   MeshStandardMaterial,
   SphereGeometry,
   Vector3,
@@ -53,7 +53,7 @@ function makeBoat(group, materials, x, z, variant) {
   boat.position.set(x, 0, z);
   const hull = addMesh(
     boat,
-    new CylinderGeometry(0.18, 1.18, 9.4, 16, 1).rotateX(Math.PI / 2),
+    new CylinderGeometry(0.18, 1.18, 9.4, 16, 1).scale(1, 1, 0.35).rotateX(Math.PI / 2),
     variant === 0 ? materials.hullNavy : materials.hullWhite,
     new Vector3(0, 0.47, 0),
   );
@@ -140,7 +140,7 @@ export function buildViceMarina(scene, physics, ground) {
     new BoxGeometry(rampLength, 0.38, 4.8),
     materials.timber,
     rampCentre,
-    new (awaitEuler())(0, 0, rampAngle),
+    new Euler(0, 0, rampAngle),
   );
   addWalkableCollider(
     physics,
@@ -184,7 +184,7 @@ export function buildViceMarina(scene, physics, ground) {
   const plankGeometry = new BoxGeometry(1.7, 0.045, 5.55);
   const plankCount = Math.floor(PIER_LENGTH / 1.85);
   const planks = new InstancedMesh(plankGeometry, materials.plank, plankCount);
-  const matrix = new (awaitMatrix4())();
+  const matrix = new Matrix4();
   for (let i = 0; i < plankCount; i++) {
     matrix.makeTranslation(MAIN_START_X + 0.95 + i * 1.85, DOCK_TOP + 0.025, MARINA_Z);
     planks.setMatrixAt(i, matrix);
@@ -279,21 +279,3 @@ export function buildViceMarina(scene, physics, ground) {
   };
 }
 
-// Keeping these constructors out of the hot path avoids allocating transform
-// helpers for every frame; they are used only during static marina construction.
-function awaitEuler() {
-  return class {
-    constructor(x, y, z) {
-      this.x = x; this.y = y; this.z = z;
-    }
-  };
-}
-function awaitMatrix4() {
-  return class {
-    constructor() {
-      this.makeTranslation = (x, y, z) => {
-        this.elements = [1,0,0,x,0,1,0,y,0,0,1,z,0,0,0,1];
-      };
-    }
-  };
-}
