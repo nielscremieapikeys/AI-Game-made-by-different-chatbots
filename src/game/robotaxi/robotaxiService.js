@@ -5,7 +5,7 @@ import { SS } from '../world/garageBuilding.js';
 import { _w, vw, yw } from '../traffic/driverModel.js';
 import { Sw } from '../traffic/trafficSim.js';
 import { Autopilot, MISSIONS, PLACES, cT, fT, lT, uT } from './autopilot.js';
-import { taxiPassengerSpawn } from './cybercabStops.js';
+import { nearestCybercabCurbPlace, taxiPassengerSpawn } from './cybercabStops.js';
 export var pT = (e) => Math.round(25 + e * 0.2);
 export var RobotaxiService = class {
   net;
@@ -62,10 +62,11 @@ export var RobotaxiService = class {
   summon() {
     let e = this.host.foot();
     if (!e) return (this.host.toast(`Summon works when you are on foot. In the car, pick a destination.`), !1);
-    if (!this.net.places(e.x, e.z, 60)[0]) return (this.host.toast(`Walk closer to a road, then summon again.`), !1);
-    let t = { id: `me`, name: `You`, x: e.x, z: e.z, kind: `curb` },
+    if (!this.net.places(t.x, t.z, 60)[0]) return (this.host.toast(`Walk closer to a road, then summon again.`), !1);
+    const sourceCurb = nearestCybercabCurbPlace(e.x, e.z, 42);
+    let t = sourceCurb ?? { id: `me`, name: `You`, x: e.x, z: e.z, kind: `curb` },
       n = this.host.car(),
-      r = Math.hypot(n.position.x - e.x, n.position.z - e.z) < 250 ? cT(this.net, this.ownPose(), t) : null;
+      r = Math.hypot(n.position.x - t.x, n.position.z - t.z) < 250 ? cT(this.net, this.ownPose(), t) : null;
     if (!r || r.metres > 500) {
       let e = uT(this.net, t, this.random);
       if (!e) return (this.host.toast(`No route to you from the road network.`), !1);
@@ -95,15 +96,16 @@ export var RobotaxiService = class {
     let t = this.host.foot();
     if (this.cab) return (this.host.toast(`Your Robotaxi is already booked.`), !1);
     if (!t) return (this.host.toast(`Step out of your car (F) to order a Robotaxi.`), !1);
-    let n = { id: `me`, name: `You`, x: t.x, z: t.z, kind: `curb` };
-    if (!this.net.places(t.x, t.z, 60).length) return (this.host.toast(`Walk closer to a road first.`), !1);
+    const sourceCurb = nearestCybercabCurbPlace(t.x, t.z, 42);
+    const n = sourceCurb ?? { id: `me`, name: `You`, x: t.x, z: t.z, kind: `curb` };
+    if (!this.net.places(n.x, n.z, 60).length) return (this.host.toast(`Walk closer to a road first.`), !1);
     let r = uT(this.net, n, this.random),
       i = r && cT(this.net, r, n);
     return i
       ? ((this.cab = _w(`cab`, i.route, 0, 2.3, !1)),
         (this.cabPhase = `coming`),
         (this.cabTo = e),
-        (this.cabFrom = fT(t.x, t.z)),
+        (this.cabFrom = sourceCurb?.name ?? fT(t.x, t.z)),
         this.host.toast(`Robotaxi booked: ${Math.round(i.metres)} m away.`),
         !0)
       : (this.host.toast(`No cab can reach you here.`), !1);
@@ -210,9 +212,15 @@ export var RobotaxiService = class {
       a = t[1],
       o = 500;
     for (let s = 0; s < 24; s++) {
-      let s = t[Math.floor(this.random() * t.length)],
-        c = t[Math.floor(this.random() * t.length)];
-      if (n(s, e) < 50 || n(s, c) < 180) continue;
+      const candidateFrom = t[Math.floor(this.random() * t.length)];
+      const candidateTo = t[Math.floor(this.random() * t.length)];
+      if (n(candidateFrom, e) < 50 || n(candidateFrom, candidateTo) < 180) continue;
+      const s = candidateFrom.sourceStopId || candidateFrom.bayCenter
+        ? candidateFrom
+        : nearestCybercabCurbPlace(candidateFrom.x, candidateFrom.z, 36) ?? candidateFrom;
+      const c = candidateTo.sourceStopId || candidateTo.bayCenter
+        ? candidateTo
+        : nearestCybercabCurbPlace(candidateTo.x, candidateTo.z, 36) ?? candidateTo;
       let l = cT(this.net, r, s);
       if (!l || l.metres > 900) continue;
       let u = l.route.at(l.metres),
