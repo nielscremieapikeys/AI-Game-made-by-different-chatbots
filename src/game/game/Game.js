@@ -2162,6 +2162,7 @@ var gameApp = new (class {
         const route = selected ? cT(this.net, pose, selected) : null;
         return {
           count: stops.length,
+          totemCount: this.vice?.cityDiagnostics?.().placedRobotaxiStopTotemCount ?? 0,
           stops: laneChecks,
           route: selected
             ? { id: selected.sourceStopId, routeable: !!route, metres: route?.metres ?? null }
