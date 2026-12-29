@@ -22,6 +22,11 @@ test('all three Cybercab presets are present in the shared dealership catalogue'
     assert.ok(vehicle.shape.length > 4);
     assert.ok(vehicle.shape.width > 1.8);
     assert.ok(vehicle.shape.cabin.roof > 1);
+    const highestBodyPoint = Math.max(...vehicle.shape.top.map((point) => point[1]));
+    assert.ok(
+      vehicle.shape.cabin.roof - highestBodyPoint >= 0.24 - 1e-9,
+      'roof-to-body clearance must preserve the Rapier rounded-collider bevel',
+    );
   }
 });
 
