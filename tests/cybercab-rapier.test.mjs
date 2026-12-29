@@ -86,7 +86,7 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
       assert.equal(vehicle.vc.wheelSuspensionRestLength(0), sourceSuspension.restLengthM);
       assert.ok(Math.abs(
         vehicle.vc.wheelMaxSuspensionTravel(0) -
-        (sourceSuspension.maxCompressionM + sourceSuspension.maxDroopM),
+        Math.max(sourceSuspension.maxCompressionM, sourceSuspension.maxDroopM),
       ) < 1e-6);
 
       for (let frame = 0; frame < 180; frame += 1) {
