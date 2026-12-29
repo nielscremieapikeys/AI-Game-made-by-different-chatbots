@@ -1328,7 +1328,7 @@ var gameApp = new (class {
       (this.sky.flash = this.weather.flash),
       this.sky.update(u, l, s),
       this.world.setNight(this.sky.night),
-      this.vice.setNight(this.sky.night),
+      this.vice.setNight(this.sky.night, s),
       this.world.ocean.update(l, this.scene.fog),
       this.world.garage.update(e, s.x, s.z, r.position.x, r.position.z),
       this.furniture.update(this.simTime),
@@ -1815,6 +1815,7 @@ var gameApp = new (class {
         sunIntensity: this.sky.sun.intensity,
         cloud: this.sky.uniforms.uCloud.value,
       }),
+      nightLightingDiagnostics: () => this.vice.lightingDiagnostics(),
       play: () => this.play(),
       key: (e) => {
         (this.input.press(e), this.interact(), this.input.endFrame());
