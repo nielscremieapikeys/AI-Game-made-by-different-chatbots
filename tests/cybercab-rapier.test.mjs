@@ -109,6 +109,12 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
         stiffness: vehicle.vc.wheelSuspensionStiffness(index),
         compression: vehicle.vc.wheelSuspensionCompression(index),
         positionY: wheel.y,
+        engineForce: vehicle.vc.wheelEngineForce(index),
+        brake: vehicle.vc.wheelBrake(index),
+        frictionSlip: vehicle.vc.wheelFrictionSlip(index),
+        suspensionForce: vehicle.vc.wheelSuspensionForce(index),
+        maxSuspensionForce: vehicle.vc.wheelMaxSuspensionForce(index),
+        forwardImpulse: vehicle.vc.wheelForwardImpulse(index),
       }));
       assert.ok(
         vehicle.speed > 1,
