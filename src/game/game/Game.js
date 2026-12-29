@@ -1808,6 +1808,13 @@ var gameApp = new (class {
       time: (e) => {
         ((this.sky.time = e), (this.sky.dayMinutes = 0));
       },
+      skyDiagnostics: () => ({
+        time: this.sky.time,
+        night: this.sky.night,
+        sunDirection: this.sky.sunDir.toArray(),
+        sunIntensity: this.sky.sun.intensity,
+        cloud: this.sky.uniforms.uCloud.value,
+      }),
       play: () => this.play(),
       key: (e) => {
         (this.input.press(e), this.interact(), this.input.endFrame());
