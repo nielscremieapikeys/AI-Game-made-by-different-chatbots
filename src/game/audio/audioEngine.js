@@ -243,6 +243,10 @@ export var AudioEngine = class {
       this.loop(`wind`, i * wx(a / 65, 0, 1) ** 2 * 0.8, 0.9 + a / 160),
       this.loop(`brake`, i * (e.braking && !u && a > 9 ? 0.22 : 0)),
       this.loop(`drift`, i * wx(e.slip, 0, 1) * 0.45, 0.9 + a / 120));
+    const sirenActive = !!e.siren && !e.paused;
+    const sirenPhase = 0.5 + 0.5 * Math.sin(n * 2.8);
+    this.loop(`sirenWail`, sirenActive ? 0.2 + sirenPhase * 0.11 : 0, 0.9 + sirenPhase * 0.12);
+    this.loop(`sirenYelp`, sirenActive ? 0.08 + (1 - sirenPhase) * 0.18 : 0, 0.96 + (1 - sirenPhase) * 0.14);
     let f = e.indoors ? 0.25 : 1;
     (this.loop(`sea`, r * wx(1 - e.seaDistance / 180, 0, 1) * 0.55 * f),
       this.loop(`downpour`, r * e.rain * 0.55 * (e.indoors ? 0.3 : 1)),
