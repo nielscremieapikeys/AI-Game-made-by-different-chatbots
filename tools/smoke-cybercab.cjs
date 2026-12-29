@@ -3,6 +3,16 @@ const assert = require('node:assert/strict');
 module.exports = async (page, out) => {
   const diagnostics = () => page.evaluate(() => window.bayside.vehicleDiagnostics());
   const state = () => page.evaluate(() => window.bayside.state());
+  const pollUntil = async (read, predicate, description, timeout = 20000) => {
+    const deadline = Date.now() + timeout;
+    let latest = null;
+    while (Date.now() < deadline) {
+      latest = await read();
+      if (predicate(latest)) return latest;
+      await page.waitForTimeout(100);
+    }
+    throw new Error(`${description} timed out. Last observed state: ${JSON.stringify(latest)}`);
+  };
   const clickDealerRow = async (id) => {
     const selector = `#garage button[data-a="dealer"][data-v="${id}"]`;
     const row = page.locator(selector);
@@ -47,27 +57,14 @@ module.exports = async (page, out) => {
 
   for (const [id, assetName, police] of expected) {
     await clickDealerRow(id);
-    try {
-      await page.waitForFunction(
-        ({ id, assetName }) => {
-          const preview = window.bayside.vehicleDiagnostics().preview;
-          return preview?.id === id && preview.assetName === assetName && preview.hasExternalModel;
-        },
-        { id, assetName },
-        { polling: 100, timeout: 20000 },
-      );
-    } catch (error) {
-      const observed = await page.evaluate(() => ({
-        assets: window.bayside.assetDiagnostics(),
-        garage: window.bayside.garageDiagnostics(),
-        vehicles: window.bayside.vehicleDiagnostics(),
-      }));
-      throw new Error(
-        `Cybercab dealer preview failed for ${id} (${assetName}). Observed: ${JSON.stringify(observed)}. Cause: ${error.message}`,
-      );
-    }
-
-    const preview = (await diagnostics()).preview;
+    const dealerState = await pollUntil(
+      diagnostics,
+      (vehicles) => vehicles.preview?.id === id
+        && vehicles.preview.assetName === assetName
+        && vehicles.preview.hasExternalModel,
+      `Cybercab dealer preview ${id} (${assetName})`,
+    );
+    const preview = dealerState.preview;
     assert.equal(preview.id, id);
     assert.equal(preview.assetName, assetName);
     assert.equal(preview.hasExternalModel, true);
@@ -85,13 +82,12 @@ module.exports = async (page, out) => {
 
   await page.waitForSelector('#garage button[data-a="drive"]');
   await page.locator('#garage button[data-a="drive"]').evaluate((element) => element.click());
-  await page.waitForFunction(
-    () => {
-      const player = window.bayside.vehicleDiagnostics().player;
-      return player?.id === 'cybercab-sport' && player.assetName === 'aurum_cab' && player.hasExternalModel;
-    },
-    null,
-    { polling: 100, timeout: 20000 },
+  await pollUntil(
+    diagnostics,
+    (vehicles) => vehicles.player?.id === 'cybercab-sport'
+      && vehicles.player.assetName === 'aurum_cab'
+      && vehicles.player.hasExternalModel,
+    'Aurum GT player model',
   );
 
   // Start the dynamic vehicle on a clear, straight section of Marine Drive.
@@ -133,10 +129,10 @@ module.exports = async (page, out) => {
   const ordered = await page.evaluate(() => window.bayside.order(null));
   assert.equal(ordered, true, 'Robotaxi order should succeed beside the Bayside road network');
   await page.evaluate(() => window.bayside.advance(4));
-  await page.waitForFunction(
-    () => window.bayside.vehicleDiagnostics().robotaxiActive,
-    null,
-    { polling: 100, timeout: 20000 },
+  await pollUntil(
+    diagnostics,
+    (vehicles) => vehicles.robotaxiActive,
+    'active Robotaxi',
   );
   // The model root is toggled by the normal render interpolation path.
   // Invoke that same presentation method once so the smoke check does not
@@ -233,29 +229,30 @@ module.exports = async (page, out) => {
   await expandGarage.waitFor({ state: 'visible' });
   await expandGarage.evaluate((element) => element.click());
   await page.locator('#garage button[data-a="tab"][data-v="dealer"]').evaluate((element) => element.click());
-  await page.waitForFunction(
-    () => window.bayside.garageDiagnostics().tab === 'dealer',
-    null,
-    { polling: 100, timeout: 15000 },
+  await pollUntil(
+    () => page.evaluate(() => window.bayside.garageDiagnostics()),
+    (garage) => garage.tab === 'dealer',
+    'dealership tab after garage reopen',
+    15000,
   );
   const garageAfterExpand = await page.evaluate(() => window.bayside.garageDiagnostics());
   assert.ok(garageAfterExpand.capacity > garageAfterExpand.ownedCars,
     `garage should have a free slot after expansion: ${JSON.stringify(garageAfterExpand)}`);
   await clickDealerRow('cybercab-police');
-  await page.waitForFunction(
-    () => window.bayside.vehicleDiagnostics().preview?.id === 'cybercab-police',
-    null,
-    { polling: 100, timeout: 20000 },
+  await pollUntil(
+    diagnostics,
+    (vehicles) => vehicles.preview?.id === 'cybercab-police',
+    'police dealer preview',
   );
   const policeBuy = page.locator('#garage button[data-a="buy"]');
   await policeBuy.waitFor({ state: 'visible' });
   assert.equal(await policeBuy.isEnabled(), true, 'Police interceptor should be affordable');
   await policeBuy.evaluate((element) => element.click());
   await page.locator('#garage button[data-a="drive"]').evaluate((element) => element.click());
-  await page.waitForFunction(
-    () => window.bayside.vehicleDiagnostics().player?.id === 'cybercab-police',
-    null,
-    { polling: 100, timeout: 20000 },
+  await pollUntil(
+    diagnostics,
+    (vehicles) => vehicles.player?.id === 'cybercab-police',
+    'police player vehicle',
   );
   await page.evaluate(() => window.bayside.teleport(40, 1200, Math.PI / 2));
   await page.evaluate(() => window.bayside.key('KeyJ'));
