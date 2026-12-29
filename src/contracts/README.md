@@ -1,9 +1,11 @@
-# Contracts
+# Shared contracts
 
-This directory is reserved for owner-approved public interfaces, shared types, event definitions, and data contracts.
+This directory may contain shared types, interfaces, events, commands, schemas, and data contracts used by multiple game systems.
 
-Keep contracts independent of implementation and rendering libraries. Document units, coordinate spaces, nullability, and compatibility expectations.
+Use it when central definitions improve consistency between contributors and systems. Contracts are part of the implementation and may evolve during the integration.
 
-Do not rename or alter an existing contract without explicit owner approval. Do not duplicate a shared concept across multiple definitions.
+Contributors may add, rename, move, redesign, merge, or remove contracts when needed to build the unified game. Update dependent systems and documentation together when changing a shared definition.
 
-No gameplay or runtime contracts are defined in version 0.0.1.
+Document units, coordinate spaces, nullability, ownership, and serialization expectations where relevant. Keep one coherent definition for concepts that genuinely need to be shared.
+
+No contract is frozen by the original 0.0.1 baseline.
