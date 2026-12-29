@@ -2004,6 +2004,8 @@ var gameApp = new (class {
         open: !!this.garageUi?.isOpen,
         tab: this.garageUi?.tab ?? null,
         dealer: this.garageUi?.dealer ?? null,
+        ownedCars: this.save.cars.length,
+        capacity: this.save.capacity,
         preview: this.garageUi?.show ? {
           id: this.garageUi.show.spec?.id ?? null,
           hasExternalModel: !!this.garageUi.show.externalModel,
