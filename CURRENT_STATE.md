@@ -1,6 +1,6 @@
 # Current project state
 
-**Project revision:** 0.5.7
+**Project revision:** 0.5.8
 **Updated:** 2026-12-29 (ChatGPT integration branch)
 **Phase:** Playable Bayside/Vice Coast runtime; Cybercab vehicles, full Robotaxi and Taxi Mode passenger lifecycles, police siren, night graphics, both-city street lighting, marina practical lighting, gently animated moored boats, denser near-field ocean tessellation and three walkable Vice Coast interiors verified in headless browser on `integration/cybercab-player-vehicles`; public Vercel test site is live; manual visual review and full source-world/performance integration remain open
 
@@ -9,7 +9,7 @@
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (43)
+npm test               # TypeScript core + data and Cybercab tests (47)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 
@@ -45,7 +45,7 @@ Verified by GitHub Actions on 2026-12-29: 43/43 automated tests pass; Vite produ
 
 ## Vercel test deployment (0.5.7)
 - Public test site: https://ai-game-made-by-different-chatbots.vercel.app
-- Vercel deployment: `dpl_7Vz11QzgY1bWF7B8uToTAQkCdeBH`, state `READY`.
+- Vercel deployment: `dpl_HxXmrT7PiQ1rk2Y4M8fUHRbUYax7`, state `READY`.
 - Source: `integration/cybercab-player-vehicles` at commit `a9c0b8827fe7ffd1cdcb4af302d1ad878cc1d88e`.
 - Dedicated project `ai-game-made-by-different-chatbots`; the previous Bayside Vercel projects and GitHub `main` were not changed. The repository is not connected through Vercel Git integration, so new revisions are deployed manually after CI passes.
 
