@@ -1,8 +1,8 @@
 # Current project state
 
-**Project revision:** 0.5.5
+**Project revision:** 0.5.6
 **Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside/Vice Coast runtime; Cybercab vehicles, full Robotaxi passenger lifecycle, police siren, night graphics, both-city street lighting, marina practical lighting, gently animated moored boats, denser near-field ocean tessellation and three walkable Vice Coast interiors verified in headless browser on `integration/cybercab-player-vehicles`; public Vercel test site is live; manual visual review and full source-world/performance integration remain open
+**Phase:** Playable Bayside/Vice Coast runtime; Cybercab vehicles, full Robotaxi and Taxi Mode passenger lifecycles, police siren, night graphics, both-city street lighting, marina practical lighting, gently animated moored boats, denser near-field ocean tessellation and three walkable Vice Coast interiors verified in headless browser on `integration/cybercab-player-vehicles`; public Vercel test site is live; manual visual review and full source-world/performance integration remain open
 
 ## Run it
 ```
@@ -43,14 +43,14 @@ Implemented on `integration/cybercab-player-vehicles`:
 
 Verified by GitHub Actions on 2026-12-29: 43/43 automated tests pass; Vite production build passes (65 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase/driving reaches ~15 m/s on Marine Drive, the Robotaxi renders the shared Aurum GLB with four visible animated wheel assemblies, and the police interceptor can be bought after expanding the garage, driven and toggled with J. The police siren and alternating red/blue lightbar switch off correctly. The same browser run checks day/sunset/night sky profiles, night-adaptive bloom, bounded streetlight pools in both cities, six warm marina practical lights, six moored boats animated against the swell, dense near-field ocean mesh, and entry/exit in all three interiors (hotel lobby, nightclub and boutique); an actual Bayside-to-Vice Coast autopilot route gains progress, stays within the route corridor and cancels cleanly; Robotaxi summons and reaches the curb, boards the on-foot player, routes to Courier Depot, records the fare debit and ride history, and exits back to walking mode; rain activates droplets, wet-road shader uniforms and a real planar reflection pass; the wet surface begins drying after clearing rain; and pedestrian navigation connectivity includes all 60 Vice Coast signalised approaches. No console/network errors were reported. Manual hardware-accelerated visual review of GLB orientation/scale, first-person visibility, Robotaxi door animation and room art direction remains open. Screenshots are optional in CI because SwiftShader readback can stall.
 
-## Vercel test deployment (0.5.5)
+## Vercel test deployment (0.5.6)
 - Public test site: https://ai-game-made-by-different-chatbots.vercel.app
-- Vercel deployment: `dpl_BgaXN2VjeiE7TYmxPGDbQ8bvkxGG`, state `READY`.
-- Source: `integration/cybercab-player-vehicles` at commit `57e80a86a9b49a77fe09156d2ab39eaec29d0ef2`.
+- Vercel deployment: `dpl_PqvSiqgk98XRvM3HKg8dnTgZen8m`, state `READY`.
+- Source: `integration/cybercab-player-vehicles` at commit `366171743fdd6428c64a89055a875cdee7a7ec0c`.
 - Dedicated project `ai-game-made-by-different-chatbots`; the previous Bayside Vercel projects and GitHub `main` were not changed. The repository is not connected through Vercel Git integration, so new revisions are deployed manually after CI passes.
 
 ## Not done yet
-Manual visual review/refinement of Cybercab GLB orientation, materials, wheel alignment, first-person visibility and Robotaxi door animation; deeper Cybercab sidewalk/crosswalk/signal/curb-stop integration; additional source-faithful venues and marina/coastal features; Taxi Mode fare cycles and edge-case regression; full traffic/pedestrian/Robotaxi end-to-end regression; and measured GPU performance. See TASKS.md.
+Manual visual review/refinement of Cybercab GLB orientation, materials, wheel alignment, first-person visibility and Robotaxi door animation; deeper Cybercab sidewalk/crosswalk/signal/curb-stop integration; additional source-faithful venues and marina/coastal features; Taxi Mode edge-case regression; full traffic/pedestrian/Robotaxi end-to-end regression; and measured GPU performance. See TASKS.md.
 
 ## Note on branch `integration/chatgpt-playable-foundation`
 Its blockout world and placeholder vehicle were not merged (superseded by the full Bayside runtime). Its extracted Cybercab datasets (`public/data/cybercab/source-datasets.json`) are useful input for the next step.
