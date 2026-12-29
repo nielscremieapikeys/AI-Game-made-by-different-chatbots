@@ -56,7 +56,7 @@ module.exports = async (page, out) => {
   const buy = page.locator('#garage button[data-a="buy"]');
   await buy.waitFor({ state: 'visible' });
   assert.equal(await buy.isEnabled(), true, 'Aurum GT should be affordable in a fresh save');
-  await buy.click();
+  await buy.evaluate((element) => element.click());
 
   await page.waitForSelector('#garage button[data-a="drive"]');
   await page.locator('#garage button[data-a="drive"]').evaluate((element) => element.click());
