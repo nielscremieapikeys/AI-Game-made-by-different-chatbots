@@ -174,32 +174,54 @@ export function buildViceCity(scene, physics, ground) {
     }
   }
 
-  // Palms (every second record of the very dense source set), lamps, sea wall and pickup totems.
+  // Render the complete source placement set with GPU instancing. Collision proxies
+  // remain deliberately sampled to keep the static Rapier broad phase lightweight.
+  // Species come from the source records, not from an index-based pseudo-random pattern.
   const palmNames = ['palm_tall_curved', 'palm_medium_lean', 'palm_cluster'];
   const palmHeights = [10.5, 8, 9.2];
+  const palmSpecies = {
+    royal_palm: { model: 0, referenceHeight: palmHeights[0] },
+    coconut_palm: { model: 1, referenceHeight: palmHeights[1] },
+    fan_palm: { model: 2, referenceHeight: palmHeights[2] },
+  };
   const palms = palmNames.map(() => []);
+  const placedPalmSpecies = { royal_palm: 0, coconut_palm: 0, fan_palm: 0 };
   let placedPalmCount = 0;
-  data.palms.forEach(([lx, lz, height, rotationY], i) => {
+  let palmColliderCount = 0;
+  data.palms.forEach(([lx, lz, height, rotationY, sourceSpecies], i) => {
     const x = lx + VICE.ox;
     const z = lz + VICE.oz;
-    if (i % 2 || !clear(x, z, 7.2)) return;
-    const kind = i % 7 === 0 ? 2 : (i >> 1) % 2;
-    palms[kind].push(matrix(x, ground.heightAt(x, z), z, rotationY, height / palmHeights[kind]));
+    if (!clear(x, z, 7.2)) return;
+    const variant = palmSpecies[sourceSpecies];
+    if (!variant) return;
+    palms[variant.model].push(matrix(
+      x, ground.heightAt(x, z), z, rotationY, height / variant.referenceHeight,
+    ));
     placedPalmCount++;
-    collider(x, GROUND + 2, z, 0.25, 2, 0.25, 0);
+    placedPalmSpecies[sourceSpecies]++;
+    // Keep approximately the former collision density while displaying every palm.
+    if (i % 2 === 0) {
+      collider(x, GROUND + 2, z, 0.25, 2, 0.25, 0);
+      palmColliderCount++;
+    }
   });
   palmNames.forEach((name, i) => instanceModel(group, models.get(name), palms[i]));
 
   const lamps = [];
   const lampPositions = [];
+  let lampColliderCount = 0;
   data.lamps.forEach(([lx, lz, rotationY], i) => {
     const x = lx + VICE.ox;
     const z = lz + VICE.oz;
-    if (i % 3 || !clear(x, z, 6.8)) return;
+    if (!clear(x, z, 6.8)) return;
     const y = ground.heightAt(x, z);
     lamps.push(matrix(x, y, z, rotationY));
     lampPositions.push({ x, y, z });
-    collider(x, GROUND + 2.5, z, 0.15, 2.5, 0.15, 0);
+    // Full visual density, with the old one-in-three collision sampling retained.
+    if (i % 3 === 0) {
+      collider(x, GROUND + 2.5, z, 0.15, 2.5, 0.15, 0);
+      lampColliderCount++;
+    }
   });
   instanceModel(group, models.get('streetlamp_artdeco'), lamps, false);
 
@@ -264,8 +286,11 @@ export function buildViceCity(scene, physics, ground) {
         blockBuildingCount,
         sourcePalmCount: data.palms.length,
         placedPalmCount,
+        placedPalmSpecies: { ...placedPalmSpecies },
+        palmColliderCount,
         sourceLampCount: data.lamps.length,
         placedLampCount: lampPositions.length,
+        lampColliderCount,
         sourceFurnitureCount: data.furniture.length,
         placedFurnitureCount,
         chunks: chunks.size,
