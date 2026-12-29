@@ -66,10 +66,10 @@ export function addPoliceLightbar(parent, roofHeight = 1.45) {
   const assembly = new Group();
   const baseMaterial = new MeshStandardMaterial({ color: 0x111722, metalness: 0.72, roughness: 0.28 });
   const redMaterial = new MeshStandardMaterial({
-    color: 0xff2448, emissive: 0xff0028, emissiveIntensity: 2.4, metalness: 0.15, roughness: 0.22,
+    color: 0xff2448, emissive: 0xff0028, emissiveIntensity: 0.08, metalness: 0.15, roughness: 0.22,
   });
   const blueMaterial = new MeshStandardMaterial({
-    color: 0x318cff, emissive: 0x075bff, emissiveIntensity: 2.4, metalness: 0.15, roughness: 0.22,
+    color: 0x318cff, emissive: 0x075bff, emissiveIntensity: 0.08, metalness: 0.15, roughness: 0.22,
   });
 
   const base = new Mesh(new BoxGeometry(0.72, 0.055, 0.16), baseMaterial);
@@ -90,6 +90,19 @@ export function addPoliceLightbar(parent, roofHeight = 1.45) {
       node.receiveShadow = true;
     }
   });
+  assembly.userData.redMaterial = redMaterial;
+  assembly.userData.blueMaterial = blueMaterial;
   parent.add(assembly);
   return assembly;
+}
+
+export function setPoliceLightbar(assembly, active, time = 0) {
+  if (!assembly) return;
+  const phase = Math.floor(Math.max(0, time) * 7) % 4;
+  const redOn = active && (phase === 0 || phase === 1);
+  const blueOn = active && (phase === 2 || phase === 3);
+  const red = assembly.userData.redMaterial;
+  const blue = assembly.userData.blueMaterial;
+  if (red) red.emissiveIntensity = redOn ? 5.2 : 0.08;
+  if (blue) blue.emissiveIntensity = blueOn ? 5.2 : 0.08;
 }
