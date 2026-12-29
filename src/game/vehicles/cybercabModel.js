@@ -42,6 +42,7 @@ export function normalizeCybercabModel(template, target, options = {}) {
   ) return null;
 
   const fitted = new Group();
+  fitted.userData.assetName = options.assetName ?? null;
   fitted.scale.set(width / size.x, height / size.y, length / size.z);
   aligned.position.set(-center.x, -bounds.min.y, -center.z);
   fitted.add(aligned);
@@ -58,7 +59,7 @@ export function normalizeCybercabModel(template, target, options = {}) {
 
 export function createCybercabModel(assetName, target, options = {}) {
   const template = viceAssets.models.get(assetName);
-  return template ? normalizeCybercabModel(template, target, options) : null;
+  return template ? normalizeCybercabModel(template, target, { ...options, assetName }) : null;
 }
 
 export function addPoliceLightbar(parent, roofHeight = 1.45) {
