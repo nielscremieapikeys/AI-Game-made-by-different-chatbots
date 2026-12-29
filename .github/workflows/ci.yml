@@ -31,22 +31,27 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Generate and commit npm lockfile
-        run: |
-          npm install --package-lock-only
-          if ! git diff --quiet -- package-lock.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "build: add reproducible npm lockfile"
-            git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
-          fi
+      - name: Generate npm lockfile
+        run: npm install --package-lock-only
 
       - name: Install locked dependencies
         run: npm ci
 
       - name: Inventory and inspect archived sources
         run: python tools/audit_archives.py
+
+      - name: Extract static Cybercab world data
+        run: python tools/extract_cybercab_data.py
+
+      - name: Commit reproducible lockfile and extracted source data
+        run: |
+          git add package-lock.json public/data/cybercab/source-datasets.json reports/cybercab-source-datasets.md
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "build: add npm lockfile and extracted Cybercab world data"
+            git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+          fi
 
       - name: Report dependency audit
         run: |
@@ -64,6 +69,8 @@ jobs:
           name: unified-game-audit-${{ github.run_id }}
           path: |
             audit-output/
+            reports/cybercab-source-datasets.md
+            public/data/cybercab/source-datasets.json
             package-lock.json
           if-no-files-found: warn
           retention-days: 7
