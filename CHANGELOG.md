@@ -13,6 +13,7 @@
 - `npm test`: 71/71 passed.
 - `npm run build`: passed; Vite transformed 69 modules.
 - Full Playwright Chromium smoke passed with `ready: true` and `errors: []`, including all existing gameplay checks and the new day/sunset/night streetlamp-emissive regression.
+- Vercel branch preview: https://ai-game-made-by-different-chatbots-rbaxwuz82.vercel.app (**READY**, deployment `dpl_3jwuhqKvFJ4dPXowKrZhbfh41wPX`, source commit `62f14a61b79ca1da386d40c565f6b00d4c292b51`). Production was not changed.
 
 ### Remaining limitations
 - CI screenshot capture was not enabled, so no before/after screenshot artifact is attached to this release.

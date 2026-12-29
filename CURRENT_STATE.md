@@ -113,6 +113,8 @@ The first graphics pass moves the scene towards the owner's reference direction 
 
 **Still open:** no before/after screenshot artifact was produced in that CI run because screenshot readback remains disabled for the SwiftShader runner. Review on a real GPU, visual comparison to the owner's references, measured frame time, and further materials/water/models/effects work are still required. VIS-001 must remain IN PROGRESS.
 
+**Latest 0.6.5 branch preview:** https://ai-game-made-by-different-chatbots-rbaxwuz82.vercel.app (READY, deployment `dpl_3jwuhqKvFJ4dPXowKrZhbfh41wPX`, source commit `62f14a61b79ca1da386d40c565f6b00d4c292b51`). This is a preview only; the production alias and `main` are unchanged.
+
 ## Remaining work
 Manual hardware-accelerated review of GLB orientation/materials, wheel alignment, cockpit proportions, water/material appearance, pickup totem scale/grounding, physical bay markings and shelter/awning art; source-faithful four-wheel tyre forces, load transfer, anti-roll bars, bump stops and powertrain/steering integration; full street/district/building/venue parity; and measured real-GPU frame time/draw calls/memory. CI uses software WebGL and cannot certify real-GPU performance.
 
