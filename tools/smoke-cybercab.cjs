@@ -6,7 +6,21 @@ module.exports = async (page, out) => {
   const clickDealerRow = async (id) => {
     const selector = `#garage button[data-a="dealer"][data-v="${id}"]`;
     const row = page.locator(selector);
-    await row.waitFor({ state: 'attached' });
+    try {
+      await row.waitFor({ state: 'attached', timeout: 15000 });
+    } catch (error) {
+      const observed = await page.evaluate(() => ({
+        garage: window.bayside.garageDiagnostics(),
+        buttons: [...document.querySelectorAll('#garage button')].map((button) => ({
+          action: button.dataset.a,
+          value: button.dataset.v,
+          text: button.textContent?.trim(),
+          visible: !!(button.offsetWidth || button.offsetHeight || button.getClientRects().length),
+        })),
+        panelText: document.querySelector('#garage')?.textContent?.slice(0, 900) ?? null,
+      }));
+      throw new Error(`Dealer row ${id} did not render. Observed: ${JSON.stringify(observed)}. Cause: ${error.message}`);
+    }
     await row.evaluate((element) => {
       element.scrollIntoView({ block: 'center', inline: 'nearest' });
       element.click();
@@ -219,6 +233,14 @@ module.exports = async (page, out) => {
   await expandGarage.waitFor({ state: 'visible' });
   await expandGarage.evaluate((element) => element.click());
   await page.locator('#garage button[data-a="tab"][data-v="dealer"]').evaluate((element) => element.click());
+  await page.waitForFunction(
+    () => window.bayside.garageDiagnostics().tab === 'dealer',
+    null,
+    { polling: 100, timeout: 15000 },
+  );
+  const garageAfterExpand = await page.evaluate(() => window.bayside.garageDiagnostics());
+  assert.ok(garageAfterExpand.capacity > garageAfterExpand.ownedCars,
+    `garage should have a free slot after expansion: ${JSON.stringify(garageAfterExpand)}`);
   await clickDealerRow('cybercab-police');
   await page.waitForFunction(
     () => window.bayside.vehicleDiagnostics().preview?.id === 'cybercab-police',
