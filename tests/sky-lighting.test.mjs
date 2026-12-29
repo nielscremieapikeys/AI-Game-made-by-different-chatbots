@@ -27,3 +27,13 @@ test('sky lighting keyframes are sorted and cover twilight through daytime', () 
   assert.ok(pO.some((keyframe) => keyframe.light === 0));
   assert.ok(pO.some((keyframe) => keyframe.light >= 3));
 });
+
+test('renderer bloom adapts threshold and strength to night level', async () => {
+  const source = await (await import('node:fs/promises')).readFile(
+    new URL('../src/game/render/postprocessing.js', import.meta.url),
+    'utf8',
+  );
+  assert.match(source, /bloom\.threshold = 4\.5 - this\.nightLevel \* 2\.1/);
+  assert.match(source, /bloom\.strength = 0\.18 \+ this\.nightLevel \* 0\.13/);
+  assert.match(source, /bloomDiagnostics\(\)/);
+});
