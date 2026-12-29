@@ -1893,6 +1893,15 @@ var gameApp = new (class {
         this.vice.setNight(this.sky.night, focus);
         this.viceMarina.setNight(this.sky.night);
       },
+      weatherDiagnostics: () => ({
+        rain: this.weather.rain,
+        wet: environmentState.wet,
+        dropletsVisible: this.weather.drops.visible,
+        wetUniform: this.weather.uniforms.uWet.value,
+        rainUniform: this.weather.uniforms.uRain.value,
+        reflectionWidth: this.weather.target.width,
+        reflectionHeight: this.weather.target.height,
+      }),
       skyDiagnostics: () => ({
         time: this.sky.time,
         night: this.sky.night,
