@@ -122,6 +122,18 @@ module.exports = async (page, out) => {
   const routeCancelled = await page.evaluate(() => window.bayside.robotaxi());
   assert.equal(routeCancelled.auto, null, 'autopilot cancellation should release the route cleanly');
 
+  const city = await page.evaluate(() => window.bayside.viceCityDiagnostics());
+  assert.equal(city.sourceBuildingCount, 382);
+  assert.ok(city.placedBuildingCount > city.sourceBuildingCount * 0.5,
+    `Vice Coast should retain most source buildings: ${JSON.stringify(city)}`);
+  assert.equal(city.placedBuildingCount, city.heroBuildingCount + city.blockBuildingCount);
+  assert.ok(city.placedPalmCount > city.sourcePalmCount * 0.35,
+    `source palms should populate the city and beach: ${JSON.stringify(city)}`);
+  assert.ok(city.placedLampCount > city.sourceLampCount * 0.2,
+    `source street lamps should populate the street grid: ${JSON.stringify(city)}`);
+  assert.ok(city.placedFurnitureCount > city.sourceFurnitureCount * 0.5,
+    `source street furniture should populate sidewalks and plazas: ${JSON.stringify(city)}`);
+
   // Exercise the same Aurum GLB on the autonomous Robotaxi rendering path.
   await page.evaluate(() => window.bayside.walk(-40, 1203));
   await page.evaluate(() => window.bayside.advance(0.5));
