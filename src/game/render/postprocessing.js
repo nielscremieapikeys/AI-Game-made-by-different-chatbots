@@ -778,6 +778,7 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
 }
 float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p *= 2.07; a *= 0.5; } return s; }
+float cloudFbm(vec2 p) { float a = 0.56, s = 0.0; for (int i = 0; i < 3; i++) { s += a * noise(p); p *= 2.03; a *= 0.5; } return s; }
 void main() {
   vec3 d = normalize(vDir);
   vec3 col = skyBase(d);
@@ -805,11 +806,14 @@ void main() {
     // the hard, smeared edge that appears during heavy weather.
     vec2 cloudUv = d.xz / max(d.y + 0.24, 0.24);
     cloudUv = cloudUv * 1.18 + vec2(uTime * 0.0025, -uTime * 0.0007);
-    float cloudWarpA = fbm(cloudUv * 0.44 + vec2(4.3, 1.7));
-    float cloudWarpB = fbm(cloudUv * 0.44 + vec2(-2.8, 8.1));
+    // Use a lightweight three-octave cloud field. The directional haze above
+    // retains the full five-octave field; keeping the cloud warp inexpensive
+    // matters because this shader also runs during environment-map generation.
+    float cloudWarpA = noise(cloudUv * 0.44 + vec2(4.3, 1.7));
+    float cloudWarpB = noise(cloudUv * 0.44 + vec2(-2.8, 8.1));
     vec2 cloudP = cloudUv + (vec2(cloudWarpA, cloudWarpB) - 0.5) * 0.72;
-    float cloudMass = fbm(cloudP * 1.28);
-    float cloudPuffs = fbm(cloudP * 2.55 + vec2(uTime * 0.0015, -uTime * 0.002));
+    float cloudMass = cloudFbm(cloudP * 1.28);
+    float cloudPuffs = cloudFbm(cloudP * 2.55 + vec2(uTime * 0.0015, -uTime * 0.002));
     float cloudShape = cloudMass * 0.72 + cloudPuffs * 0.28;
     float cloudBody = smoothstep(uCloud - 0.13, uCloud + 0.16, cloudShape);
     float cloudHorizonFade = smoothstep(0.012, 0.22, d.y);

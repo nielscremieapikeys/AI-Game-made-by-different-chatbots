@@ -58,3 +58,11 @@ test('lighting uses soft filtered shadows, stronger sky fill and a restrained co
   assert.ok(day.includes('1.08 + 0.2 * f'));
   assert.ok(day.includes('Tx(0.8, 0.48, this.night)'));
 });
+
+test('cloud shaping uses a reduced octave budget for environment-map performance', () => {
+  assert.match(fO, /float cloudFbm\\(vec2 p\\)/);
+  assert.match(fO, /cloudFbm\\(cloudP \\* 1\\.28\\)/);
+  assert.match(fO, /cloudFbm\\(cloudP \\* 2\\.55/);
+  assert.match(fO, /cloudWarpA = noise/);
+  assert.match(fO, /cloudWarpB = noise/);
+});
