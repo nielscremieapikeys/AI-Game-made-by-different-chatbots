@@ -7,6 +7,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { viceAssets } from './viceData.js';
 import { VICE, VICE_LAND, VICE_PLACES } from './viceLayout.js';
+import { CYBERCAB_ROBOTAXI_STOPS } from '../robotaxi/cybercabStops.js';
 
 const UP = new Vector3(0, 1, 0);
 const GROUND = 3;
@@ -43,6 +44,27 @@ function windowTexture(lit) {
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
+}
+
+/** One instanced totem batch with per-stop beacon tint. */
+function instanceModelTinted(group, model, placements, colors, castShadow = true) {
+  if (!model || !placements.length) return;
+  model.updateMatrixWorld(true);
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    const mesh = new InstancedMesh(node.geometry, node.material, placements.length);
+    const composed = new Matrix4();
+    placements.forEach((placement, index) => {
+      mesh.setMatrixAt(index, composed.multiplyMatrices(placement, node.matrixWorld));
+      mesh.setColorAt(index, new Color(colors[index] ?? '#ffffff'));
+    });
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    group.add(mesh);
+  });
 }
 
 /** Box standing on the ground, its wall UVs in window bays (4 m wide, one floor = 3.5 m), vertex-coloured. */
@@ -275,6 +297,25 @@ export function buildViceCity(scene, physics, ground) {
     group.add(mesh);
   }
 
+  // Each source-authored Robotaxi waiting area gets its real pickup totem.
+  // The beacon tint is per-instance, so all ten stops share one efficient GLB batch.
+  const pickupTotem = models.get('cybercab_pickup_totem');
+  const pickupTotemSize = pickupTotem ? measure(pickupTotem) : new Vector3();
+  const pickupTotemScale = pickupTotemSize.y > 0 ? 2.0 / pickupTotemSize.y : 1;
+  const pickupTotemPlacements = [];
+  const pickupTotemColors = [];
+  for (const stop of CYBERCAB_ROBOTAXI_STOPS) {
+    const wait = stop.passengerWaitArea;
+    const x = wait.center.x;
+    const z = wait.center.z;
+    pickupTotemPlacements.push(
+      matrix(x, ground.heightAt(x, z), z, wait.rotationY, pickupTotemScale),
+    );
+    pickupTotemColors.push(stop.beaconColor);
+  }
+  instanceModelTinted(group, pickupTotem, pickupTotemPlacements, pickupTotemColors);
+  const placedRobotaxiStopTotemCount = pickupTotem ? pickupTotemPlacements.length : 0;
+
   scene.add(group);
   return {
     group,
@@ -293,6 +334,8 @@ export function buildViceCity(scene, physics, ground) {
         lampColliderCount,
         sourceFurnitureCount: data.furniture.length,
         placedFurnitureCount,
+        sourceRobotaxiStopCount: CYBERCAB_ROBOTAXI_STOPS.length,
+        placedRobotaxiStopTotemCount,
         chunks: chunks.size,
         configuredStreetLights: streetLights.length,
       };
