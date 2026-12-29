@@ -1976,6 +1976,7 @@ var gameApp = new (class {
         };
       },
       drive: (e) => this.robotaxi.driveTo(PLACES.find((t) => t.id === e)),
+      cancelAutopilot: () => this.robotaxi.cancel(),
       order: (e) => this.robotaxi.order(PLACES.find((t) => t.id === e) ?? null),
       summon: () => this.robotaxi.summon(),
       park: () => this.robotaxi.park(),
