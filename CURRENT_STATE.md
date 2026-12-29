@@ -1,8 +1,8 @@
 # Current project state
 
-**Project revision:** 0.5.2
+**Project revision:** 0.5.3
 **Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside/Vice Coast runtime; Cybercab vehicles, Robotaxi, police siren, night graphics, both-city street lighting, marina practical lighting, denser near-field ocean tessellation and three walkable Vice Coast interiors verified in headless browser on `integration/cybercab-player-vehicles`; manual visual review and full source-world/performance integration remain open
+**Phase:** Playable Bayside/Vice Coast runtime; Cybercab vehicles, Robotaxi, police siren, night graphics, both-city street lighting, marina practical lighting, gently animated moored boats, denser near-field ocean tessellation and three walkable Vice Coast interiors verified in headless browser on `integration/cybercab-player-vehicles`; public Vercel test site is live; manual visual review and full source-world/performance integration remain open
 
 ## Run it
 ```
@@ -27,7 +27,7 @@ Verified 2026-12-29 (headless Chromium, software WebGL): boots without console e
 ## Vice Coast (new in 0.2.0)
 `src/game/world/viceLayout.js` (land, roads, junctions, places) and `viceCity.js` (visuals, colliders). Adding roads/junctions there automatically feeds traffic, pedestrians, robotaxi, signals and maps.
 Verified: causeway crossing at 140 km/h, autopilot drives to a Vice destination, no console errors.
-Simplifications versus the Cybercab source: all streets are two-lane (source: up to four), the return street (x=-65.5) and the z=-370 street are omitted, every 2nd palm and 3rd lamp is placed, marina pier and interiors are not built yet.
+Simplifications versus the Cybercab source: all streets are two-lane (source: up to four), the return street (x=-65.5) and the z=-370 street are omitted, every 2nd palm and 3rd street lamp is placed. The marina pier now includes a sloped boardwalk, four finger piers, six moored launches, six practical dock lights and gentle swell-driven boat motion. The hotel lobby, nightclub and boutique are walkable interiors with Rapier collision.
 
 ## Cybercab vehicle and emergency-lighting integration (0.4.0 work branch)
 
@@ -41,7 +41,13 @@ Implemented on `integration/cybercab-player-vehicles`:
 - Adds a J-key police siren toggle for the police interceptor; the siren uses the source wail/yelp loops and drives an alternating red/blue roof lightbar.
 - Adds automated tests for axis conversion, model fitting, wheel-mesh isolation, catalogue mappings, 28 audio files, the police lightbar and real Rapier vehicle updates.
 
-Verified by GitHub Actions on 2026-12-29: 36/36 automated tests pass; Vite production build passes (62 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase/driving reaches ~15 m/s on Marine Drive, the Robotaxi renders the shared Aurum GLB with four visible animated wheel assemblies, and the police interceptor can be bought after expanding the garage, driven and toggled with J. The police siren and alternating red/blue lightbar switch off correctly. The same browser run checks day/sunset/night sky profiles, night-adaptive bloom, bounded streetlight pools in both cities, six warm marina practical lights, dense near-field ocean mesh, and entry/exit in all three interiors (hotel lobby, nightclub and boutique). No console/network errors were reported. Manual hardware-accelerated visual review of GLB orientation/scale, first-person visibility, Robotaxi door animation and room art direction remains open. Screenshots are optional in CI because SwiftShader readback can stall.
+Verified by GitHub Actions on 2026-12-29: 42/42 automated tests pass; Vite production build passes (65 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase/driving reaches ~15 m/s on Marine Drive, the Robotaxi renders the shared Aurum GLB with four visible animated wheel assemblies, and the police interceptor can be bought after expanding the garage, driven and toggled with J. The police siren and alternating red/blue lightbar switch off correctly. The same browser run checks day/sunset/night sky profiles, night-adaptive bloom, bounded streetlight pools in both cities, six warm marina practical lights, six moored boats animated against the swell, dense near-field ocean mesh, and entry/exit in all three interiors (hotel lobby, nightclub and boutique). No console/network errors were reported. Manual hardware-accelerated visual review of GLB orientation/scale, first-person visibility, Robotaxi door animation and room art direction remains open. Screenshots are optional in CI because SwiftShader readback can stall.
+
+## Vercel test deployment (0.5.3)
+- Public test site: https://ai-game-made-by-different-chatbots.vercel.app
+- Vercel deployment: `dpl_9DQ8tKGSpoWTW1ZX9Ukvf85cVoWK`, state `READY`.
+- Source: `integration/cybercab-player-vehicles` at commit `49d1ef6a8a40ab0f7f747a4f41d1ccf053ec136c`.
+- Dedicated project `ai-game-made-by-different-chatbots`; the previous Bayside Vercel projects and GitHub `main` were not changed. The repository is not connected through Vercel Git integration, so new revisions are deployed manually after CI passes.
 
 ## Not done yet
 Manual visual review/refinement of Cybercab GLB orientation, materials, wheel alignment, first-person visibility and Robotaxi door animation; deeper Cybercab sidewalk/crosswalk/signal/curb-stop integration; additional source-faithful venues and marina/coastal features; full traffic/pedestrian/Robotaxi end-to-end regression; and measured GPU performance. See TASKS.md.
@@ -50,4 +56,4 @@ Manual visual review/refinement of Cybercab GLB orientation, materials, wheel al
 Its blockout world and placeholder vehicle were not merged (superseded by the full Bayside runtime). Its extracted Cybercab datasets (`public/data/cybercab/source-datasets.json`) are useful input for the next step.
 
 ## Immediate next action
-Integrate the Cybercab sidewalk, curb, crosswalk and signal datasets into both city districts, then add marina/coastal features and extend end-to-end traffic/pedestrian/Robotaxi browser scenarios.
+Continue source-world fidelity and the end-to-end traffic/pedestrian/Robotaxi regression suite; then review vehicle, water, marina and interior visuals on hardware-accelerated WebGL and measure frame time, draw calls, memory and asset loading.
