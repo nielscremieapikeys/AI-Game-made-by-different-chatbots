@@ -176,14 +176,14 @@ module.exports = async (page, out) => {
   );
   await page.evaluate(() => window.bayside.teleport(40, 1200, Math.PI / 2));
   await page.evaluate(() => window.bayside.key('KeyJ'));
-  await page.waitForTimeout(350);
+  await page.evaluate(() => window.bayside.syncPoliceLights());
   let police = await diagnostics();
   assert.equal(police.policeSirenActive, true);
   assert.equal(police.player.id, 'cybercab-police');
   assert.equal(police.policeLightbar.available, true);
   assert.ok(police.policeLightbar.total > 5, 'active siren should energize at least one lightbar colour');
   await page.evaluate(() => window.bayside.key('KeyJ'));
-  await page.waitForTimeout(150);
+  await page.evaluate(() => window.bayside.syncPoliceLights());
   police = await diagnostics();
   assert.equal(police.policeSirenActive, false);
   assert.ok(police.policeLightbar.total < 1, 'inactive siren should dim the lightbar');
