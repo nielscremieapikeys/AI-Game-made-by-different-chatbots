@@ -1,8 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { VEHICLES } from '../src/game/vehicles/catalog.js';
 import { VehiclePhysics } from '../src/game/vehicles/vehiclePhysics.js';
+
+const sourcePresetText = readFileSync(
+  new URL('../src/world/cybercab-presets.ts', import.meta.url),
+  'utf8',
+);
+const sourcePresetStart = sourcePresetText.indexOf('export const CYBERCAB_PRESETS = ') +
+  'export const CYBERCAB_PRESETS = '.length;
+const sourcePresetEnd = sourcePresetText.indexOf(' as const;', sourcePresetStart);
+const SOURCE_PRESETS = JSON.parse(sourcePresetText.slice(sourcePresetStart, sourcePresetEnd));
+
+test('active Cybercab suspension adapters exactly preserve the extracted source presets', () => {
+  for (const spec of VEHICLES.filter((vehicle) => vehicle.sourcePresetId)) {
+    const source = SOURCE_PRESETS[spec.sourcePresetId]?.threejs?.suspension;
+    assert.ok(source, `missing source suspension preset for ${spec.id}`);
+    assert.deepEqual(spec.sourceSuspension, source, `${spec.id} suspension data drifted from source`);
+  }
+});
 
 const DEFAULT_SETUP = {
   paint: '#c7d4df',
@@ -52,6 +70,24 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
       assert.equal(vehicle.vc.indexUpAxis, 1, `${id} must use local +Y as up`);
       assert.equal(vehicle.vc.indexForwardAxis, 2, `${id} must use local +Z as forward`);
       assert.equal(vehicle.wheels.length, 4, `${id} must expose four independently simulated wheels`);
+
+      const sourceSuspension = spec.sourceSuspension;
+      assert.ok(sourceSuspension, `${id} must carry its source suspension tune`);
+      const frontRate = sourceSuspension.front.springRateNpm / spec.mass;
+      const rearRate = sourceSuspension.rear.springRateNpm / spec.mass;
+      const frontCompression = sourceSuspension.front.bumpDampingNspm / spec.mass;
+      const rearCompression = sourceSuspension.rear.bumpDampingNspm / spec.mass;
+      assert.ok(Math.abs(vehicle.vc.wheelSuspensionStiffness(0) - frontRate) < 1e-4);
+      assert.ok(Math.abs(vehicle.vc.wheelSuspensionStiffness(1) - frontRate) < 1e-4);
+      assert.ok(Math.abs(vehicle.vc.wheelSuspensionStiffness(2) - rearRate) < 1e-4);
+      assert.ok(Math.abs(vehicle.vc.wheelSuspensionStiffness(3) - rearRate) < 1e-4);
+      assert.ok(Math.abs(vehicle.vc.wheelSuspensionCompression(0) - frontCompression) < 1e-4);
+      assert.ok(Math.abs(vehicle.vc.wheelSuspensionCompression(2) - rearCompression) < 1e-4);
+      assert.equal(vehicle.vc.wheelSuspensionRestLength(0), sourceSuspension.restLengthM);
+      assert.ok(Math.abs(
+        vehicle.vc.wheelMaxSuspensionTravel(0) -
+        (sourceSuspension.maxCompressionM + sourceSuspension.maxDroopM),
+      ) < 1e-6);
 
       for (let frame = 0; frame < 180; frame += 1) {
         vehicle.update(1 / 120, {
