@@ -1,15 +1,15 @@
 # Current project state
 
-**Project revision:** 0.3.0
+**Project revision:** 0.4.0
 **Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside runtime; Cybercab dealership, player driving, Robotaxi GLB and audio integration verified in headless browser on `integration/cybercab-player-vehicles`; visual review remains open
+**Phase:** Playable Bayside/Vice Coast runtime; Cybercab dealership, player driving, Robotaxi GLB, police siren, night graphics and both-city street lighting verified in headless browser on `integration/cybercab-player-vehicles`; manual visual review and broader source-world integration remain open
 
 ## Run it
 ```
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (23)
+npm test               # TypeScript core + data and Cybercab tests (33)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 
@@ -29,7 +29,7 @@ Verified 2026-12-29 (headless Chromium, software WebGL): boots without console e
 Verified: causeway crossing at 140 km/h, autopilot drives to a Vice destination, no console errors.
 Simplifications versus the Cybercab source: all streets are two-lane (source: up to four), the return street (x=-65.5) and the z=-370 street are omitted, every 2nd palm and 3rd lamp is placed, marina pier and interiors are not built yet.
 
-## Cybercab vehicle integration (0.3.0 work branch)
+## Cybercab vehicle and emergency-lighting integration (0.4.0 work branch)
 
 Implemented on `integration/cybercab-player-vehicles`:
 - Preloads the Aurum cab, Miami sedan and coastal SUV GLB assets through the existing Vice Coast asset pipeline.
@@ -37,16 +37,17 @@ Implemented on `integration/cybercab-player-vehicles`:
 - Adapts the source GLB axis basis and fits each model to the chassis dimensions before display.
 - Reuses the existing Bayside/Rapier vehicle controller and animated wheel rig for player-owned Cybercab vehicles.
 - Uses the same Aurum GLB asset for the autonomous Robotaxi visual.
-- Routes the shared EV, tyre, wind, brake, traffic, weather, impact and Robotaxi cue mappings to the supplied Cybercab OGG assets.
-- Adds automated tests for axis conversion, model fitting, wheel-mesh isolation, catalogue mappings, 26 audio files and real Rapier vehicle updates.
+- Routes the shared EV, tyre, wind, brake, traffic, weather, impact, Robotaxi and police siren cues to the supplied Cybercab OGG assets.
+- Adds a J-key police siren toggle for the police interceptor; the siren uses the source wail/yelp loops and drives an alternating red/blue roof lightbar.
+- Adds automated tests for axis conversion, model fitting, wheel-mesh isolation, catalogue mappings, 28 audio files, the police lightbar and real Rapier vehicle updates.
 
-Verified by GitHub Actions on 2026-12-29: 23/23 automated tests pass; Vite production build passes (62 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase works, player driving accelerates to ~15 m/s on Marine Drive, and the Robotaxi renders the shared Aurum GLB. The browser run reports no console/network errors. Still pending manual visual review of GLB orientation/scale, wheel alignment/animation, first-person visibility, Robotaxi door animation and police lightbar appearance under day/night lighting. Screenshots are optional in CI because SwiftShader readback can stall. The Robotaxi keeps its previous interaction rig hidden for compatibility; the Aurum exterior is the new visible model.
+Verified by GitHub Actions on 2026-12-29: 33/33 automated tests pass; Vite production build passes (62 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase/driving reaches ~15 m/s on Marine Drive, the Robotaxi renders the shared Aurum GLB with four visible animated wheel assemblies, and the police interceptor can be bought after expanding the garage, driven and toggled with J. The police siren and alternating red/blue lightbar switch off correctly. The same browser run checks day/sunset/night sky profiles, night-adaptive bloom, and bounded streetlight pools in both Bayside and Vice Coast. No console/network errors were reported. Manual hardware-accelerated visual review of GLB orientation/scale, first-person visibility, Robotaxi door animation and lightbar appearance remains open. Screenshots are optional in CI because SwiftShader readback can stall.
 
 ## Not done yet
-Police siren behavior, venues/interiors and marina; manual visual review/refinement of the new Cybercab GLB integration remains pending. See TASKS.md.
+Manual visual review/refinement of Cybercab GLB orientation, materials, wheel alignment, first-person visibility and Robotaxi door animation; venues/interiors and marina; deeper Cybercab sidewalk/crosswalk/signal/curb-stop integration; full traffic/pedestrian/Robotaxi end-to-end regression; and measured GPU performance. See TASKS.md.
 
 ## Note on branch `integration/chatgpt-playable-foundation`
 Its blockout world and placeholder vehicle were not merged (superseded by the full Bayside runtime). Its extracted Cybercab datasets (`public/data/cybercab/source-datasets.json`) are useful input for the next step.
 
 ## Immediate next action
-Review the Cybercab/Robotaxi GLBs visually in a hardware-accelerated browser, fix wheel/door/lightbar presentation, then add police siren behavior and continue with venues/interiors.
+Review the GLBs and night lighting visually in a hardware-accelerated browser, then integrate the source Cybercab interior templates and marina/coastal infrastructure into the existing joined world graph.
