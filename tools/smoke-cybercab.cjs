@@ -152,6 +152,11 @@ module.exports = async (page, out) => {
   await page.evaluate(() => window.bayside.funds(220000));
   await page.evaluate(() => window.bayside.openGarage());
   await page.waitForSelector('#garage:not([hidden])');
+  // The fresh garage starts with two cars and three slots. Expand once via
+  // the normal collection UI before purchasing the third Cybercab.
+  const expandGarage = page.locator('#garage button[data-a="expand"]');
+  await expandGarage.waitFor({ state: 'visible' });
+  await expandGarage.evaluate((element) => element.click());
   await page.locator('#garage button[data-a="tab"][data-v="dealer"]').click();
   await clickDealerRow('cybercab-police');
   await page.waitForFunction(
