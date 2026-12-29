@@ -8,7 +8,7 @@ Integrate the useful functionality of the Bayside Island Garage Edition and the 
 
 ## Current revision
 
-**Project revision:** 0.4.0  
+**Project revision:** 0.5.0  
 **Status:** Playable browser game based on the recovered Bayside runtime, with Cybercab player vehicles, Robotaxi GLB, night graphics and police siren integrated on the active development branch. Manual visual review and several source-world systems are still in progress.
 
 ## Run the game
@@ -39,7 +39,7 @@ The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab
 - `src/contracts/`, `src/core/`, `src/world/*.ts`: earlier engine-independent TypeScript vehicle/data foundation. It remains a reference and testable foundation; it is not yet the active runtime vehicle controller.
 - `archive/`: immutable source prototypes and provenance.
 
-The playable runtime currently includes Bayside Island, Vice Coast, driving, garage/dealership, traffic, pedestrians, Robotaxi/Summon, phone/HUD, weather, day/night, and the Cybercab integration described in `CURRENT_STATE.md`.
+The playable runtime currently includes Bayside Island, Vice Coast, driving, garage/dealership, traffic, pedestrians, Robotaxi/Summon, phone/HUD, weather, day/night, three walkable Vice Coast interiors (hotel lobby, nightclub and boutique), and the Cybercab integration described in `CURRENT_STATE.md`.
 
 ## Source documentation
 
