@@ -2,6 +2,7 @@
 import { buildViceCity } from '../world/viceCity.js';
 import { buildViceInteriors } from '../world/viceInteriors.js';
 import { buildViceMarina } from '../world/viceMarina.js';
+import { viceAssets } from '../world/viceData.js';
 import {
   CanvasTexture,
   Color,
@@ -1985,6 +1986,20 @@ var gameApp = new (class {
       sounds: () => this.audio.loaded,
       openGarage: () => this.openGarage(),
       renderRobotaxi: () => this.presentCab(0, 1),
+      assetDiagnostics: () => ({
+        loadedViceModels: [...viceAssets.models.keys()].sort(),
+        viceDataLoaded: !!viceAssets.data,
+      }),
+      garageDiagnostics: () => ({
+        open: !!this.garageUi?.isOpen,
+        tab: this.garageUi?.tab ?? null,
+        dealer: this.garageUi?.dealer ?? null,
+        preview: this.garageUi?.show ? {
+          id: this.garageUi.show.spec?.id ?? null,
+          hasExternalModel: !!this.garageUi.show.externalModel,
+          assetName: this.garageUi.show.externalModel?.userData?.assetName ?? null,
+        } : null,
+      }),
       vehicleDiagnostics: () => {
         const describe = (visual) => visual ? {
           id: visual.spec?.id ?? null,
