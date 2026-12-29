@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const MODEL_NAMES = [
   'artdeco_club_vice', 'artdeco_hotel_cavalier', 'artdeco_hotel_colony', 'artdeco_palms_plaza',
   'palm_cluster', 'palm_medium_lean', 'palm_tall_curved', 'streetlamp_artdeco', 'beach_seawall_4m',
-  'cybercab_pickup_totem',
+  'cybercab_pickup_totem', 'aurum_cab', 'traffic_sedan_miami', 'traffic_suv_coastal',
 ];
 
 export const viceAssets = { data: null, models: new Map() };
