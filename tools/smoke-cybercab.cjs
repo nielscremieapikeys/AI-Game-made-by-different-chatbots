@@ -148,6 +148,41 @@ module.exports = async (page, out) => {
   assert.ok(nightLights.nearestLampDistance < 90, 'a real Vice Coast street lamp should be near the player');
   assert.ok(nightLights.totalIntensity > 0, 'Vice Coast street lights should emit at night');
 
+  // Purchase and drive the police interceptor, then test the real KeyJ siren toggle.
+  await page.evaluate(() => window.bayside.funds(220000));
+  await page.evaluate(() => window.bayside.openGarage());
+  await page.waitForSelector('#garage:not([hidden])');
+  await page.locator('#garage button[data-a="tab"][data-v="dealer"]').click();
+  await clickDealerRow('cybercab-police');
+  await page.waitForFunction(
+    () => window.bayside.vehicleDiagnostics().preview?.id === 'cybercab-police',
+    null,
+    { timeout: 15000 },
+  );
+  const policeBuy = page.locator('#garage button[data-a="buy"]');
+  await policeBuy.waitFor({ state: 'visible' });
+  assert.equal(await policeBuy.isEnabled(), true, 'Police interceptor should be affordable');
+  await policeBuy.evaluate((element) => element.click());
+  await page.locator('#garage button[data-a="drive"]').evaluate((element) => element.click());
+  await page.waitForFunction(
+    () => window.bayside.vehicleDiagnostics().player?.id === 'cybercab-police',
+    null,
+    { timeout: 15000 },
+  );
+  await page.evaluate(() => window.bayside.teleport(40, 1200, Math.PI / 2));
+  await page.evaluate(() => window.bayside.key('KeyJ'));
+  await page.waitForTimeout(350);
+  let police = await diagnostics();
+  assert.equal(police.policeSirenActive, true);
+  assert.equal(police.player.id, 'cybercab-police');
+  assert.equal(police.policeLightbar.available, true);
+  assert.ok(police.policeLightbar.total > 5, 'active siren should energize at least one lightbar colour');
+  await page.evaluate(() => window.bayside.key('KeyJ'));
+  await page.waitForTimeout(150);
+  police = await diagnostics();
+  assert.equal(police.policeSirenActive, false);
+  assert.ok(police.policeLightbar.total < 1, 'inactive siren should dim the lightbar');
+
   console.log('Cybercab browser checks passed', {
     dealerModels: expected.map(([id]) => id),
     playerVehicle: finalDiagnostics.player,
@@ -156,5 +191,7 @@ module.exports = async (page, out) => {
     skyReadings,
     baysideLights,
     nightLights,
+    policeSiren: police.policeSirenActive,
+    policeLightbar: police.policeLightbar,
   });
 };
