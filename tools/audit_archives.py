@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import html
 import io
 import json
 import re
@@ -118,10 +119,11 @@ def main() -> int:
                 "extension": suffix,
             })
             analyze_text(source_id, archive_path.name, data, evidence_rows, evidence)
+            title_match = re.search(r"<title[^>]*>(.*?)</title>", text, flags=re.I | re.S)
             evidence.setdefault(source_id, {})["html_structure"] = {
                 "external_script_sources": re.findall(r"<script\b[^>]*\bsrc\s*=\s*['\"]([^'\"]+)", text, flags=re.I)[:200],
                 "inline_script_count": len(re.findall(r"<script\b(?![^>]*\bsrc\s*=)[^>]*>", text, flags=re.I)),
-                "title": (re.search(r"<title[^>]*>(.*?)</title>", text, flags=re.I | re.S) or [None, ""])[1][:200],
+                "title": html.unescape(title_match.group(1)).strip()[:200] if title_match else "",
             }
             continue
 
