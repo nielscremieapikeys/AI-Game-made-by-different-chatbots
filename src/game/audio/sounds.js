@@ -27,4 +27,6 @@ export var SOUND_URLS = {
   passSports: `./assets/cybercab/audio/traffic_passby_sports.ogg`,
   passSuv: `./assets/cybercab/audio/traffic_passby_suv.ogg`,
   passVan: `./assets/cybercab/audio/traffic_passby_van.ogg`,
+  sirenWail: `./assets/cybercab/audio/police_siren_wail_loop.ogg`,
+  sirenYelp: `./assets/cybercab/audio/police_siren_yelp_loop.ogg`,
 };
