@@ -336,11 +336,22 @@ module.exports = async (page, out) => {
     // state check deterministic even on throttled background/headless tabs.
     await page.evaluate(() => window.bayside.renderSky());
     const sky = await page.evaluate(() => window.bayside.skyDiagnostics());
-    skyReadings.push({ label, ...sky });
+    const vice = await page.evaluate(() => window.bayside.viceCityDiagnostics());
+    skyReadings.push({
+      label,
+      ...sky,
+      lampGlowMaterialCount: vice.lampGlowMaterialCount,
+      lampGlowIntensity: vice.lampGlowIntensity,
+    });
   }
   assert.ok(skyReadings[0].night < 0.05, 'midday should use the day sky profile');
   assert.ok(skyReadings[1].night > 0.1 && skyReadings[1].night < 0.95, 'sunset should blend day and night');
   assert.ok(skyReadings[2].night > 0.95, 'late night should use the night sky profile');
+  assert.ok(skyReadings[0].lampGlowMaterialCount > 0, 'Vice Coast streetlamp GLB should expose cloned glow materials');
+  assert.equal(skyReadings[0].lampGlowIntensity, 0, 'Vice Coast streetlamp bulbs should be dark at midday');
+  assert.ok(skyReadings[1].lampGlowIntensity > 0, 'Vice Coast streetlamp bulbs should begin glowing at sunset');
+  assert.ok(skyReadings[2].lampGlowIntensity > skyReadings[1].lampGlowIntensity,
+    'Vice Coast streetlamp bulb glow should increase into the night');
   for (const reading of skyReadings) {
     assert.equal(reading.bloom.enabled, true, 'high-quality renderer should enable bloom');
     assert.ok(reading.bloom.threshold >= 2.3 && reading.bloom.threshold <= 4.5);

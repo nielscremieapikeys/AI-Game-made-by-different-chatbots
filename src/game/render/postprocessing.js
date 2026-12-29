@@ -817,9 +817,8 @@ void main() {
     // the hard, smeared edge that appears during heavy weather.
     vec2 cloudUv = d.xz / max(d.y + 0.24, 0.24);
     cloudUv = cloudUv * 1.18 + vec2(uTime * 0.0025, -uTime * 0.0007);
-    // Use a lightweight three-octave cloud field. The directional haze above
-    // retains the full five-octave field; keeping the cloud warp inexpensive
-    // matters because this shader also runs during environment-map generation.
+    // Use a lightweight three-octave cloud field for the player camera.
+    // PMREM reflections use the cheaper single-noise path above.
     float cloudWarpA = noise(cloudUv * 0.44 + vec2(4.3, 1.7));
     float cloudWarpB = noise(cloudUv * 0.44 + vec2(-2.8, 8.1));
     vec2 cloudP = cloudUv + (vec2(cloudWarpA, cloudWarpB) - 0.5) * 0.72;
