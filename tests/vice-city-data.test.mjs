@@ -31,3 +31,16 @@ test('source street furniture retains recognised types and valid positions', () 
   assert.ok(source.furniture.every(([kind, x, z, rotation, colour]) =>
     types.has(kind) && [x, z, rotation].every(Number.isFinite) && /^#[0-9a-f]{6}$/i.test(colour)));
 });
+
+test('source palm species are preserved as explicit renderer variants', () => {
+  const species = source.palms.reduce((counts, row) => {
+    const kind = row[4];
+    counts[kind] = (counts[kind] ?? 0) + 1;
+    return counts;
+  }, {});
+  assert.deepEqual(species, {
+    royal_palm: 891,
+    coconut_palm: 803,
+    fan_palm: 8,
+  });
+});
