@@ -1401,6 +1401,7 @@ var gameApp = new (class {
       this.renderer.setNight(this.sky.night),
       this.world.setNight(this.sky.night, s),
       this.vice.setNight(this.sky.night, s),
+      this.viceMarina.setNight(this.sky.night),
       this.world.ocean.update(l, this.scene.fog),
       this.world.garage.update(e, s.x, s.z, r.position.x, r.position.z),
       this.furniture.update(this.simTime),
@@ -1888,6 +1889,7 @@ var gameApp = new (class {
         this.renderer.setNight(this.sky.night);
         this.world.setNight(this.sky.night, focus);
         this.vice.setNight(this.sky.night, focus);
+        this.viceMarina.setNight(this.sky.night);
       },
       skyDiagnostics: () => ({
         time: this.sky.time,
@@ -1897,7 +1899,7 @@ var gameApp = new (class {
         cloud: this.sky.uniforms.uCloud.value,
         bloom: this.renderer.bloomDiagnostics(),
       }),
-      nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics() }),
+      nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
       play: () => this.play(),
       key: (e) => {
         (this.input.press(e), this.interact(), this.input.endFrame());
