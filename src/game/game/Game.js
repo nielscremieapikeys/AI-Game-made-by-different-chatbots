@@ -2000,11 +2000,9 @@ var gameApp = new (class {
       summon: () => this.robotaxi.summon(),
       park: () => this.robotaxi.park(),
       taxi: (e) => this.robotaxi.setTaxi(e),
-      offerTaxiRide: () => {
+      seedTaxiRandom: () => {
         this.robotaxi.random = () => 0.5;
-        this.robotaxi.setTaxi(true);
-        this.robotaxi.offer();
-        return !!this.robotaxi.job;
+        return true;
       },
       setTaxiTestDestination: (id) => {
         const job = this.robotaxi.job;
