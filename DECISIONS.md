@@ -87,3 +87,15 @@ The police siren is a player-controlled state available only while driving the C
 **Status:** Implemented and browser-tested
 
 The first Vice Coast interiors (hotel lobby, nightclub, boutique) are separate rendered/collider scenes in an isolated coordinate region. Exterior portal frames provide entry/exit interaction points. The active player remains in foot mode; room floor/wall colliders constrain the Walker controller. While indoors, terrain streaming and world traffic remain focused on the saved exterior pose. Saves persist the exterior return position so reloading cannot strand the player in an unloaded interior.
+
+## DEC-012 – Source suspension values require an explicit Rapier chassis adapter
+
+**Date:** 2026-12-29  
+**Status:** Implemented as a calibrated interim adapter; full source physics port remains open
+
+- Keep the extracted Cybercab source records unchanged on each matching catalogue entry.
+- Convert SI spring and damping rates to Rapier's mass-scaled wheel-controller inputs by dividing by chassis mass.
+- The active Rapier vehicle is a simplified single-body/raycast approximation, not the original full chassis/tyre simulation. A 1.5 spring-rate scale and a square-root damping scale are therefore applied at the adapter boundary to keep the simplified chassis supported.
+- This calibration is deliberately documented and tested separately from the exact source records. It must not be described as a source-faithful four-wheel physics port.
+- The full port still needs independent compression/droop behaviour, anti-roll forces, bump stops, load transfer, nonlinear tyre curves, relaxation length, source steering response and powertrain logic.
+
