@@ -2,14 +2,14 @@
 
 **Project revision:** 0.3.0
 **Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside runtime; Cybercab GLB vehicle integration in progress on `integration/cybercab-player-vehicles`
+**Phase:** Playable Bayside runtime; Cybercab vehicle/audio integration and browser verification in progress on `integration/cybercab-player-vehicles`
 
 ## Run it
 ```
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (21)
+npm test               # TypeScript core + data and Cybercab tests (22)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 
@@ -37,15 +37,16 @@ Implemented on `integration/cybercab-player-vehicles`:
 - Adapts the source GLB axis basis and fits each model to the chassis dimensions before display.
 - Reuses the existing Bayside/Rapier vehicle controller and animated wheel rig for player-owned Cybercab vehicles.
 - Uses the same Aurum GLB asset for the autonomous Robotaxi visual.
+- Routes the shared EV, tyre, wind, brake, traffic, weather, impact and Robotaxi cue mappings to the supplied Cybercab OGG assets.
 - Adds automated tests for axis conversion, model fitting, wheel-mesh isolation and catalogue mappings.
 
-Not yet verified in a real browser session: visual orientation/scale of each GLB, showroom previews, first-person visibility, wheel alignment while driving, Robotaxi door/wheel animation and the police lightbar under day/night lighting. The Robotaxi keeps its previous interaction rig hidden for compatibility; the Aurum exterior is the new visible model.
+Still pending real-browser verification: visual orientation/scale of each GLB, showroom previews, first-person visibility, wheel alignment while driving, Robotaxi door/wheel animation and the police lightbar under day/night lighting. A Playwright test now exercises the dealer, purchase, player driving and Robotaxi model path; the CI run is pending. The Robotaxi keeps its previous interaction rig hidden for compatibility; the Aurum exterior is the new visible model.
 
 ## Not done yet
-Cybercab audio (`public/assets/cybercab/audio/`), police siren, weather sounds, venues/interiors, marina; browser verification and refinement of the new Cybercab GLB integration are still pending. See TASKS.md.
+Police siren behavior, venues/interiors and marina; browser verification and refinement of the new Cybercab GLB integration are still pending. See TASKS.md.
 
 ## Note on branch `integration/chatgpt-playable-foundation`
 Its blockout world and placeholder vehicle were not merged (superseded by the full Bayside runtime). Its extracted Cybercab datasets (`public/data/cybercab/source-datasets.json`) are useful input for the next step.
 
 ## Immediate next action
-Run CI and a browser playtest for the three Cybercab vehicles, correct visual/animation issues, then wire the Cybercab audio into `AudioEngine` and continue with venues/interiors.
+Complete the Playwright browser checks, correct any GLB orientation/handling/Robotaxi issues, then add police siren behavior and continue with venues/interiors.
