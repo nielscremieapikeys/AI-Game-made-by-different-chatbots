@@ -171,7 +171,7 @@ module.exports = async (page, out) => {
   // lets the same road shader begin drying after the weather clears.
   await page.evaluate(() => window.bayside.setting({ weather: 'rain' }));
   await page.evaluate(() => window.bayside.advance(6));
-  await page.waitForTimeout(350);
+  await page.evaluate(() => window.bayside.syncWeatherView());
   const rainyWeather = await page.evaluate(() => window.bayside.weatherDiagnostics());
   assert.ok(rainyWeather.rain > 0.95, 'rain setting should reach full rainfall');
   assert.ok(rainyWeather.wet > 0.5, 'rain should wet the road surface state');
