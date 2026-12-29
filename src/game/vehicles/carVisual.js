@@ -21,7 +21,7 @@ import {
 import { i7 } from './catalog.js';
 import { w7 } from '../economy/save.js';
 import { __bsBlob } from '../game/visualExtras.js';
-import { createCybercabModel, addPoliceLightbar } from './cybercabModel.js';
+import { createCybercabModel, addPoliceLightbar, setPoliceLightbar } from './cybercabModel.js';
 export var T7 = class e extends BoxGeometry {
   constructor(e = 1, t = 1, n = 1, r = 2, i = 0.1) {
     let a = r * 2 + 1;
@@ -633,6 +633,14 @@ export var CarVisual = class {
     ((this.head.emissiveIntensity = r ? 0.6 + e * 3 : 0.25),
       (this.tail.emissiveIntensity = t ? 3.2 : r ? 0.3 + e * 1.2 : 0.15),
       (this.reverse.emissiveIntensity = n ? 2.2 : 0));
+  }
+  setPoliceLights(active, time = 0) {
+    setPoliceLightbar(this.policeLightbar, !!active && !!this.spec.police, time);
+  }
+  policeLightbarDiagnostics() {
+    const red = this.policeLightbar?.userData.redMaterial?.emissiveIntensity ?? 0;
+    const blue = this.policeLightbar?.userData.blueMaterial?.emissiveIntensity ?? 0;
+    return { available: !!this.policeLightbar, red, blue, total: red + blue };
   }
   dispose() {
     let e = new Set([n9, r9, i9, a9, o9, ...e9.values()]);
