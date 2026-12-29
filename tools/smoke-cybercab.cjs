@@ -148,6 +148,11 @@ module.exports = async (page, out) => {
   assert.ok(nightLights.nearestLampDistance < 90, 'a real Vice Coast street lamp should be near the player');
   assert.ok(nightLights.totalIntensity > 0, 'Vice Coast street lights should emit at night');
 
+  const marinaLights = await page.evaluate(() => window.bayside.nightLightingDiagnostics().marina);
+  assert.equal(marinaLights.configuredLights, 6);
+  assert.equal(marinaLights.activeLights, 6, 'all marina practical lights should be on at night');
+  assert.ok(marinaLights.totalIntensity > 70, 'marina dock lights should illuminate the pier at night');
+
   // Purchase and drive the police interceptor, then test the real KeyJ siren toggle.
   await page.evaluate(() => window.bayside.funds(220000));
   await page.evaluate(() => window.bayside.openGarage());
