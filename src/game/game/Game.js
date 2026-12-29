@@ -1808,6 +1808,11 @@ var gameApp = new (class {
       time: (e) => {
         ((this.sky.time = e), (this.sky.dayMinutes = 0));
       },
+      renderSky: () => {
+        const focus = this.focusPoint();
+        this.sky.update(0, this.chase.camera, focus);
+        this.vice.setNight(this.sky.night, focus);
+      },
       skyDiagnostics: () => ({
         time: this.sky.time,
         night: this.sky.night,
