@@ -687,6 +687,7 @@ export var uO = class {
   gl;
   composer = null;
   quality = `high`;
+  nightLevel = 0;
   constructor(e, t, n) {
     ((this.canvas = e),
       (this.scene = t),
@@ -707,9 +708,28 @@ export var uO = class {
         this.composer.addPass(new sO(this.scene, this.camera)),
         this.composer.addPass(new UnrealBloomPass(new Vector2(innerWidth, innerHeight), 0.18, 0.35, 4.5)),
         this.composer.addPass(new oO()),
-        __bsGfx(this));
+        __bsGfx(this),
+        this.setNight(this.nightLevel));
     }
     this.resize();
+  }
+  setNight(level) {
+    this.nightLevel = Math.max(0, Math.min(1, Number(level) || 0));
+    const bloom = this.composer?.passes.find((pass) => pass instanceof UnrealBloomPass);
+    if (!bloom) return;
+    // Keep daylight highlights controlled; let practical lights and neon bloom
+    // more naturally after dark without turning the whole image into a haze.
+    bloom.threshold = 4.5 - this.nightLevel * 2.1;
+    bloom.strength = 0.18 + this.nightLevel * 0.13;
+  }
+  bloomDiagnostics() {
+    const bloom = this.composer?.passes.find((pass) => pass instanceof UnrealBloomPass);
+    return bloom ? {
+      enabled: true,
+      threshold: bloom.threshold,
+      strength: bloom.strength,
+      nightLevel: this.nightLevel,
+    } : { enabled: false, threshold: null, strength: null, nightLevel: this.nightLevel };
   }
   resize() {
     let e = Math.min(devicePixelRatio, this.quality === `high` ? 1.5 : this.quality === `medium` ? 1.25 : 1),
