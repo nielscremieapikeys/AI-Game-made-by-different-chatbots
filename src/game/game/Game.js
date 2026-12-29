@@ -1,6 +1,7 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
 import { buildViceCity } from '../world/viceCity.js';
 import { buildViceInteriors } from '../world/viceInteriors.js';
+import { buildViceMarina } from '../world/viceMarina.js';
 import {
   CanvasTexture,
   Color,
@@ -70,6 +71,7 @@ var gameApp = new (class {
   physics;
   world;
   viceInteriors;
+  viceMarina;
   interiorId = null;
   interiorReturnPose = null;
   sky;
@@ -163,6 +165,7 @@ var gameApp = new (class {
       (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`)),
       (this.vice = buildViceCity(this.scene, this.physics, this.world.ground)),
       (this.viceInteriors = buildViceInteriors(this.scene, this.physics, this.world.ground)),
+      (this.viceMarina = buildViceMarina(this.scene, this.physics, this.world.ground)),
       (this.weather = new Weather(this.scene, [
         p7.x - p7.width / 2,
         p7.z - p7.depth / 2,
@@ -1924,6 +1927,7 @@ var gameApp = new (class {
           sidewalkRoads: roads.filter((road) => road.def.sidewalk).length,
         };
       },
+      marinaDiagnostics: () => this.viceMarina.diagnostics(),
       robotaxi: () => {
         let e = this.robotaxi,
           t = e.autopilot;
