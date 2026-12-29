@@ -14,27 +14,19 @@ module.exports = async (page, out) => {
     throw new Error(`${description} timed out. Last observed state: ${JSON.stringify(latest)}`);
   };
   const clickDealerRow = async (id) => {
-    const selector = `#garage button[data-a="dealer"][data-v="${id}"]`;
-    const row = page.locator(selector);
-    try {
-      await row.waitFor({ state: 'attached', timeout: 15000 });
-    } catch (error) {
-      const observed = await page.evaluate(() => ({
-        garage: window.bayside.garageDiagnostics(),
-        buttons: [...document.querySelectorAll('#garage button')].map((button) => ({
-          action: button.dataset.a,
-          value: button.dataset.v,
-          text: button.textContent?.trim(),
-          visible: !!(button.offsetWidth || button.offsetHeight || button.getClientRects().length),
-        })),
-        panelText: document.querySelector('#garage')?.textContent?.slice(0, 900) ?? null,
-      }));
-      throw new Error(`Dealer row ${id} did not render. Observed: ${JSON.stringify(observed)}. Cause: ${error.message}`);
-    }
-    await row.evaluate((element) => {
-      element.scrollIntoView({ block: 'center', inline: 'nearest' });
-      element.click();
-    });
+    await pollUntil(
+      () => page.evaluate((vehicleId) => {
+        const selector = `#garage button[data-a="dealer"][data-v="${vehicleId}"]`;
+        const row = document.querySelector(selector);
+        if (!row) return false;
+        row.scrollIntoView({ block: 'center', inline: 'nearest' });
+        row.click();
+        return true;
+      }, id),
+      (clicked) => clicked === true,
+      `dealer row ${id}`,
+      20000,
+    );
   };
   const capture = async (name) => {
     if (process.env.CAPTURE_SMOKE_SCREENSHOTS === '1') {
