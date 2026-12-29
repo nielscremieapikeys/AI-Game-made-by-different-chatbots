@@ -79,3 +79,11 @@ Streetlamp meshes remain instanced. Real-time point lights are limited to a smal
 **Status:** Implemented and browser-tested
 
 The police siren is a player-controlled state available only while driving the Cybercab police interceptor. The audio engine owns playback of the two supplied siren loops; the vehicle visual owns alternating red/blue roof-light emissive state. The J-key toggles the authoritative gameplay state, and replacing the active vehicle resets it.
+
+
+## DEC-011 – Interior scenes use isolated coordinates with exterior portal entry
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested
+
+The first Vice Coast interiors (hotel lobby, nightclub, boutique) are separate rendered/collider scenes in an isolated coordinate region. Exterior portal frames provide entry/exit interaction points. The active player remains in foot mode; room floor/wall colliders constrain the Walker controller. While indoors, terrain streaming and world traffic remain focused on the saved exterior pose. Saves persist the exterior return position so reloading cannot strand the player in an unloaded interior.
