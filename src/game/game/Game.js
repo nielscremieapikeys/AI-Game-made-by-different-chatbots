@@ -1868,6 +1868,31 @@ var gameApp = new (class {
       setting: (e) => this.applySettings(e),
       perceive: () => this.perceive(),
       sounds: () => this.audio.loaded,
+      openGarage: () => this.openGarage(),
+      vehicleDiagnostics: () => {
+        const describe = (visual) => visual ? {
+          id: visual.spec?.id ?? null,
+          assetName: visual.externalModel?.userData?.assetName ?? null,
+          hasExternalModel: !!visual.externalModel,
+          policeLightbar: !!visual.policeLightbar,
+          visible: !!visual.root.visible,
+        } : null;
+        return {
+          dealership: VEHICLES.filter((vehicle) => vehicle.assetModel).map((vehicle) => ({
+            id: vehicle.id,
+            assetModel: vehicle.assetModel,
+            sourcePresetId: vehicle.sourcePresetId,
+          })),
+          preview: describe(this.garageUi?.show),
+          player: describe(this.model),
+          robotaxi: {
+            assetName: this.cabModel?.externalModel?.userData?.assetName ?? null,
+            hasExternalModel: !!this.cabModel?.externalModel,
+            visible: !!this.cabModel?.root.visible,
+          },
+          robotaxiActive: !!this.robotaxi?.cab,
+        };
+      },
       renderInfo: () => ({
         calls: this.renderer.gl.info.render.calls,
         triangles: this.renderer.gl.info.render.triangles,
