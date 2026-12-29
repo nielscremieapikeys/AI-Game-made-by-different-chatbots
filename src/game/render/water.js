@@ -153,6 +153,48 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+/**
+ * Dense near-field water tessellation preserves the short wind waves around
+ * the player. Beyond the 360 m detailed zone the rings expand geometrically,
+ * keeping the distant ocean inexpensive while retaining a continuous horizon.
+ */
+export function createWaterGeometry() {
+  const radii = [0];
+  for (let radius = 4; radius <= 360; radius += 4) radii.push(radius);
+
+  let radius = radii[radii.length - 1];
+  while (radius < 9000) {
+    radius = Math.min(9000, radius * 1.065);
+    radii.push(radius);
+  }
+
+  const segments = 512;
+  const vertices = [];
+  const indices = [];
+  for (const ringRadius of radii) {
+    for (let segment = 0; segment < segments; segment += 1) {
+      const angle = (segment / segments) * Math.PI * 2;
+      vertices.push(Math.cos(angle) * ringRadius, 0, Math.sin(angle) * ringRadius);
+    }
+  }
+
+  for (let ring = 0; ring < radii.length - 1; ring += 1) {
+    for (let segment = 0; segment < segments; segment += 1) {
+      const a = ring * segments + segment;
+      const b = ring * segments + ((segment + 1) % segments);
+      const c = a + segments;
+      const d = b + segments;
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 export var TA = class {
   sky;
   mesh;
@@ -184,29 +226,7 @@ export var TA = class {
         transparent: !0,
       })),
       (this.mesh = new Mesh(
-        (function () {
-          let e = [0],
-            t = 0,
-            n = 1.6;
-          for (; t < 9e3;) ((t += n), e.push(t), (n *= 1.065));
-          let r = [],
-            i = [];
-          for (let t of e)
-            for (let e = 0; e < 144; e++) {
-              let n = (e / 144) * Math.PI * 2;
-              r.push(Math.cos(n) * t, 0, Math.sin(n) * t);
-            }
-          for (let t = 0; t < e.length - 1; t++)
-            for (let e = 0; e < 144; e++) {
-              let n = t * 144 + e,
-                r = t * 144 + ((e + 1) % 144),
-                a = n + 144,
-                o = r + 144;
-              i.push(n, r, a, r, o, a);
-            }
-          let a = new BufferGeometry();
-          return (a.setAttribute(`position`, new Float32BufferAttribute(r, 3)), a.setIndex(i), a);
-        })(),
+        createWaterGeometry(),
         this.material,
       )),
       (this.mesh.frustumCulled = !1),
