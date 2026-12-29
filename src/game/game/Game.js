@@ -1923,6 +1923,11 @@ var gameApp = new (class {
           policeSirenActive: this.policeSirenActive,
           policeLightbar: this.model?.policeLightbarDiagnostics?.() ?? null,
           loadedAudioBuffers: this.audio.loaded,
+          sirenAudio: {
+            ready: !!this.audio.ctx,
+            wailLoaded: this.audio.buffers.has('sirenWail'),
+            yelpLoaded: this.audio.buffers.has('sirenYelp'),
+          },
         };
       },
       funds: (amount) => {
