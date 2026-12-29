@@ -250,7 +250,11 @@ export function buildViceMarina(scene, physics, ground) {
   // keeps the marina readable without adding shadow-casting lights to every bollard.
   const dockLights = Array.from({ length: 6 }, (_, index) => {
     const light = new PointLight(0xffc98d, 0, 24, 2);
-    light.position.set(MAIN_START_X + 8 + index * 13, DOCK_TOP + 1.15, MARINA_Z);
+    light.position.set(
+      MAIN_START_X + 8 + index * 13,
+      DOCK_TOP + 1.15,
+      MARINA_Z + (index % 2 === 0 ? -1 : 1) * (PIER_WIDTH / 2 - 0.55),
+    );
     light.castShadow = false;
     group.add(light);
     return light;
