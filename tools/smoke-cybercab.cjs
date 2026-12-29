@@ -188,6 +188,25 @@ module.exports = async (page, out) => {
   assert.equal(police.policeSirenActive, false);
   assert.ok(police.policeLightbar.total < 1, 'inactive siren should dim the lightbar');
 
+  const interiorDiagnostics = await page.evaluate(() => window.bayside.interiorDiagnostics());
+  assert.equal(interiorDiagnostics.rooms.length, 3);
+  assert.equal(interiorDiagnostics.entrances.length, 3);
+  for (const entrance of interiorDiagnostics.entrances) {
+    await page.evaluate(({ x, z }) => window.bayside.walk(x, z), { x: entrance.x, z: entrance.z });
+    await page.evaluate(() => window.bayside.key('KeyE'));
+    let interior = await page.evaluate(() => window.bayside.interiorDiagnostics());
+    assert.equal(interior.inside, entrance.id, `could not enter ${entrance.id}`);
+    const room = interior.rooms.find((candidate) => candidate.id === entrance.id);
+    assert.ok(room?.visible, `${entrance.id} room should become visible`);
+    await page.evaluate(({ x, z }) => window.bayside.walk(x, z), room.exit);
+    await page.evaluate(() => window.bayside.key('KeyE'));
+    interior = await page.evaluate(() => window.bayside.interiorDiagnostics());
+    assert.equal(interior.inside, null, `${entrance.id} should exit back outside`);
+    assert.equal(interior.returnPose, null, 'interior return pose should be cleared on exit');
+    const outside = await page.evaluate(() => window.bayside.state());
+    assert.ok(Math.hypot(outside.foot[0] - entrance.x, outside.foot[2] - entrance.z) < 0.1);
+  }
+
   console.log('Cybercab browser checks passed', {
     dealerModels: expected.map(([id]) => id),
     playerVehicle: finalDiagnostics.player,
@@ -198,5 +217,6 @@ module.exports = async (page, out) => {
     nightLights,
     policeSiren: police.policeSirenActive,
     policeLightbar: police.policeLightbar,
+    interiors: interiorDiagnostics.rooms.map((room) => room.id),
   });
 };
