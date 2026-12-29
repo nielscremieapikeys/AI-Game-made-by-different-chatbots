@@ -194,10 +194,10 @@ module.exports = async (page, out) => {
 
   const trafficInfrastructure = await page.evaluate(() => window.bayside.trafficInfrastructureDiagnostics());
   assert.equal(trafficInfrastructure.viceSignalJunctions, 16);
-  assert.equal(trafficInfrastructure.viceSignalHeads, 56);
+  assert.equal(trafficInfrastructure.viceSignalHeads, 60);
   assert.equal(trafficInfrastructure.mappedSupplementalPoles, 4);
-  assert.equal(trafficInfrastructure.viceCrosswalkApproaches, 56);
-  assert.equal(trafficInfrastructure.viceCrosswalkStripes, 336);
+  assert.equal(trafficInfrastructure.viceCrosswalkApproaches, 60);
+  assert.equal(trafficInfrastructure.viceCrosswalkStripes, 360);
 
   const interiorDiagnostics = await page.evaluate(() => window.bayside.interiorDiagnostics());
   assert.equal(interiorDiagnostics.rooms.length, 3);
