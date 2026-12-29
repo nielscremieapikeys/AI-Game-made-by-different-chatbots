@@ -801,6 +801,7 @@ void main() {
 
   col += uSunColor * smoothstep(0.99955, 0.9998, s) * 14.0 * uDisc;
   if (d.y > 0.0) {
+    float cloudCover = 0.0;
     // PMREM environment-map renders use uDisc = 0. Give reflections a cheap
     // broad cloud layer; reserve the warped, multi-scale field for the player
     // camera, where its detail is visible at full screen size.
@@ -808,7 +809,8 @@ void main() {
       vec2 envUv = d.xz / max(d.y + 0.24, 0.24) * 0.82;
       float envCloud = smoothstep(uCloud - 0.1, uCloud + 0.2, noise(envUv));
       vec3 envCloudCol = mix(uHorizon * 0.72 + uSunColor * 0.12, uZenith * 0.72 + uHorizon * 0.18, d.y);
-      col = mix(col, envCloudCol, envCloud * smoothstep(0.012, 0.22, d.y) * 0.55);
+      cloudCover = envCloud * smoothstep(0.012, 0.22, d.y) * 0.55;
+      col = mix(col, envCloudCol, cloudCover);
     } else {
     // A warped, multi-scale cloud field makes rounded cumulus masses instead of
     // long stretched bands. The projection is clamped near the horizon to avoid
@@ -827,19 +829,20 @@ void main() {
     float cloudBody = smoothstep(uCloud - 0.13, uCloud + 0.16, cloudShape);
     float cloudHorizonFade = smoothstep(0.012, 0.22, d.y);
     float cloudZenithFade = 1.0 - smoothstep(0.88, 0.995, d.y) * 0.24;
+    cloudCover = cloudBody * cloudHorizonFade * cloudZenithFade * 0.92;
     float cloudTop = smoothstep(0.36, 0.76, cloudPuffs * 0.56 + cloudMass * 0.44);
     vec3 cloudUnderside = mix(uHorizon * 0.52 + uZenith * 0.07, uHorizon * 0.38 + uZenith * 0.22, uNight);
     vec3 cloudLit = mix(vec3(0.82, 0.88, 0.96), uHorizon * 0.65 + uSunColor * 0.7, uNight);
     cloudLit += uSunColor * pow(s, 4.0) * 0.2 * (1.0 - uNight);
     vec3 cloudCol = mix(cloudUnderside, cloudLit, cloudTop);
-    col = mix(col, cloudCol, cloudBody * cloudHorizonFade * cloudZenithFade * 0.92);
+    col = mix(col, cloudCol, cloudCover);
     }
     vec3 q = floor(d * 560.0);
     float starSeed = hash(q.xy + q.z * 17.0);
     float star = step(0.99845, starSeed);
     float starTone = 0.72 + 0.28 * hash(q.yz + q.x * 11.0);
     float starTwinkle = 0.78 + 0.22 * sin(uTime * (0.8 + starSeed * 2.4) + starSeed * 6.28318);
-    col += vec3(0.76, 0.84, 1.0) * star * starTone * starTwinkle * uNight * (1.0 - c) * smoothstep(0.04, 0.28, d.y);
+    col += vec3(0.76, 0.84, 1.0) * star * starTone * starTwinkle * uNight * (1.0 - cloudCover) * smoothstep(0.04, 0.28, d.y);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>

@@ -73,3 +73,11 @@ test('environment-map sky rendering uses a low-cost cloud path', () => {
   assert.ok(fO.includes('sunRayNoise = noise'));
   assert.ok(fO.includes('hazeVariation = 0.55 + 0.45 * noise'));
 });
+
+test('cloud coverage is shared by day clouds and night-star visibility', () => {
+  assert.ok(fO.includes('float cloudCover = 0.0'));
+  assert.ok(fO.includes('cloudCover = envCloud'));
+  assert.ok(fO.includes('cloudCover = cloudBody'));
+  assert.ok(fO.includes('(1.0 - cloudCover)'));
+  assert.ok(!fO.includes('(1.0 - c) * smoothstep(0.04, 0.28, d.y)'));
+});
