@@ -167,3 +167,15 @@ The road and asphalt materials reuse the recovered `asphaltRoughness.jpg` map at
 
 The implementation and runtime material diagnostics are verified at commit `652b1ac9f9af849da48c32c258610de72fb324da`; GitHub Actions PR run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52619912474 passed 72/72 tests, production build and full Chromium smoke. Real-GPU visual and performance review remain open.
 
+## DEC-019 – Terrain uses packed linear multi-channel data map and feathered biome/LOD transitions
+
+**Date:** 2026-12-29  
+**Status:** Implemented on `graphics/aaa-development` (Phase 1)
+
+- Replace the 256×256 single-channel terrain detail noise with a 512×512 seamless periodic RGBA `DataTexture` in `NoColorSpace` (`R` = macro fBm, `G` = fine micro-grain, `B` = ridged rock/pebble height, `A` = directional sand wind ripples) with mipmaps and 8× anisotropy.
+- Inject triplanar rock strata, sand ripples, capillary wet shoreline band, crushed-gravel road verge, biome-specific roughness (`0.16–0.99`), distance-faded micro-normal perturbation (`mat3(viewMatrix)`), and baked local concavity AO via a per-vertex `aTerrainBiome` attribute.
+- Feather `lo`-cell road depression smoothly between 9 m and 25 m instead of dropping 1.4 m abruptly at 20 m, preventing distant trench seams along roads.
+- Add subtle bounded coastal berm/dune relief to Vice Beach (`viceHeight`) strictly outside the seawall (`lx > 22`), waterline (`d > 8`), and marina pier approach (`|lz + 30| > 14`).
+- Branch `graphics/aaa-development` was created from `origin/integration/cybercab-player-vehicles` (`1351998`, strict descendant of `main` @ `f77fd26`) so all 256 commits from PR #2 remain intact without overwriting `main` or PR #2.
+
+

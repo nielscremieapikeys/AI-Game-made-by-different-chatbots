@@ -274,27 +274,7 @@ export async function buildWorld(e, t, n, r) {
     c = [],
     l = { batch: s, world: t, scene: e, signs: c };
   await i();
-  let u = new TerrainStreamer(
-    e,
-    t,
-    a,
-    S5(
-      canvasTexture(256, 256, 7, (e, t, n, r) => {
-        let i = e.createImageData(t, n);
-        for (let e = 0; e < n; e++)
-          for (let a = 0; a < t; a++) {
-            let o = a / t,
-              s = e / n,
-              c = (t, n) => a5((a + t) / 22, (e + n) / 22, 4),
-              l = c(0, 0) * (1 - o) * (1 - s) + c(-t, 0) * o * (1 - s) + c(0, -n) * (1 - o) * s + c(-t, -n) * o * s,
-              u = Math.max(0, Math.min(255, 150 + l * 150 + (r() - 0.5) * 50));
-            i.data.set([u, u, u, 255], (e * t + a) * 4);
-          }
-        e.putImageData(i, 0, 0);
-      }),
-      !1,
-    ),
-  );
+  let u = new TerrainStreamer(e, t, a);
   (await i(),
     (function (e, t, n) {
       let r = [],

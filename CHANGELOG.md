@@ -1,3 +1,22 @@
+## [0.6.7] - 2026-12-29 (graphics/aaa-development – Phase 1)
+
+### Changed
+- **Terrain & Landscape (Phase 1):** Upgraded `src/game/world/terrain.js` with a 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, per-vertex `aTerrainBiome` attribute, feathered grass/scrub/sand/rock/urban/gravel-verge transitions (replacing hard vertex `copy()` snaps), baked local concavity AO, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & glossy low roughness, distance-faded world-to-view-space micro-normal perturbation, and dynamic rain wetness sync (`setWet()`).
+- Smoothly feathered low-detail terrain cell road depression between 9 m and 25 m (eliminating the hard 1.4 m cliff step at 20 m).
+- Added subtle bounded coastal berm/dune relief to Vice Beach in `src/game/world/viceLayout.js` while keeping Ocean Drive, the seawall, waterline edge, and Marina pier approach flat.
+- Simplified `src/game/world/buildWorld.js` terrain initialization and wired `terrain.setWet()` + `terrain` diagnostics into `src/game/game/Game.js` (`surfaceMaterialDiagnostics()`).
+
+### Fixed
+- Fixed Windows CRLF line-ending test failure in `tests/sky-lighting.test.mjs` using a whitespace-agnostic regex.
+
+### Added
+- `tests/terrain-quality.test.mjs` (4 tests covering packed RGBA terrain data map, smooth LOD road taper, bounded Vice Beach dune relief, and terrain shader/API wiring).
+
+### Verification
+- `npm test`: 76/76 passed.
+- `npm run build`: passed (69 modules).
+- Live local WebGL check (`http://127.0.0.1:5173/?debug`): loaded and rendered Oceanfront with zero console errors reported; automated Playwright `window.bayside.*` teleport checks and real-GPU Hillside/Vice Beach visual audit remain open.
+
 ## [0.6.6] - 2026-12-29
 
 ### Changed

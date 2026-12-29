@@ -1510,7 +1510,8 @@ var gameApp = new (class {
     }
     let u = n || this.mode === `garage` ? 0 : e;
     (this.weather.follow(l.position),
-      this.world.terrain.material.color.setScalar(1 - 0.22 * environmentState.wet),
+      this.world.terrain.setWet?.(environmentState.wet),
+      this.world.terrain.material.color.setScalar(1 - 0.06 * environmentState.wet),
       (this.sky.overcast = this.weather.rain),
       (this.sky.flash = this.weather.flash),
       this.sky.update(u, l, s),
@@ -2035,7 +2036,7 @@ var gameApp = new (class {
       viceCityDiagnostics: () => this.vice.cityDiagnostics(),
       surfaceMaterialDiagnostics: () => {
         const materials = this.world.kit.materials;
-        return Object.fromEntries(['road', 'asphalt', 'paver', 'concrete'].map((name) => {
+        const result = Object.fromEntries(['road', 'asphalt', 'paver', 'concrete'].map((name) => {
           const material = materials[name];
           return [name, {
             roughness: material.roughness,
@@ -2045,6 +2046,8 @@ var gameApp = new (class {
             hasNormalMap: !!material.normalMap,
           }];
         }));
+        result.terrain = this.world.terrain.materialDiagnostics?.() ?? null;
+        return result;
       },
       marinaDiagnostics: () => this.viceMarina.diagnostics(),
       updateMarina: (time) => this.viceMarina.update(time),

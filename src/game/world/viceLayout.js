@@ -31,12 +31,33 @@ export const onViceBeach = (x, z) => x > wx(16) && viceShore(x, z) > 0;
 export const inViceCity = (x, z) =>
   x >= wx(VICE_LAND.x0) && x <= wx(14) && z >= wz(VICE_LAND.z0) && z <= wz(VICE_LAND.z1);
 
+/** Smoothstep helper local to layout calculations (no rendering imports). */
+function smooth(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 /** Ground height of the Vice landmass and causeway. */
 export function viceHeight(x, z) {
   const d = viceShore(x, z);
   if (d <= 0) return Math.max(-22, d * 0.12);
   const ramp = x > wx(14) ? 60 : 8; // gentle beach on the ocean side, quay wall elsewhere
-  return Math.min(3, (d / ramp) * 3);
+  let h = Math.min(3, (d / ramp) * 3);
+  // Subtle natural coastal berm/dune undulations on open Vice Beach sand only.
+  // Keep seawall (lx <= 22), waterline (d <= 8), and Marina pier approach flat.
+  const lx = x - VICE.ox;
+  const lz = z - VICE.oz;
+  if (lx > 22 && d > 8 && d < 58) {
+    const inlandFade = smooth(22, 34, lx);
+    const shoreFade = smooth(8, 20, d) * (1 - smooth(42, 58, d));
+    const marinaClear = smooth(14, 30, Math.abs(lz + 30));
+    const berm =
+      Math.sin(lz * 0.041 + lx * 0.029) * 0.24 +
+      Math.sin(lz * 0.097 - lx * 0.063 + 1.4) * 0.12 +
+      Math.cos(lx * 0.13 + lz * 0.021) * 0.07;
+    h = Math.max(0.05, Math.min(3.0, h + berm * inlandFade * shoreFade * marinaClear));
+  }
+  return h;
 }
 
 const junctions = [];

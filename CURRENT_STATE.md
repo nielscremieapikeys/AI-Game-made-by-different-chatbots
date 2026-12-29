@@ -1,10 +1,18 @@
 # Current project state
 
-**Project revision:** 0.6.6
-**Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles, animated entry/exit and first-person cockpit; Robotaxi and Taxi Mode; police response; full clear-source Vice Coast palms/lamps; calibrated per-axle Cybercab spring/damper adapter; ten source Robotaxi stops and ten beacon-coloured pickup totems; all twelve source curb pickup/drop-off zones; connected Hotel Return Street; and two VIS-001 passes (rounded clouds/day-night lighting plus PBR roughness maps for roads, pavers and concrete). The route graph contains 145 Vice Coast road and sidewalk segments. The static AST extractor handles JSON.parse datasets without executing source bundles. GitHub Actions on `integration/cybercab-player-vehicles` passes 72 tests, the production build and full Chromium smoke including day/sunset/night lamp checks and live PBR surface-map diagnostics. Real-GPU visual review, before/after screenshots, frame-time profiling, full Cybercab tyre/powertrain fidelity and remaining district/building/venue parity remain open.
+**Project revision:** 0.6.7 (branch `graphics/aaa-development`)
+**Updated:** 2026-12-29 (AAA Graphics Phase 1 – Terrain & Landscape)
+**Phase:** Playable Bayside/Vice Coast runtime branched from `origin/integration/cybercab-player-vehicles` (`1351998`, preserving full `main` history @ `f77fd26` and all 256 commits from PR #2) with **Phase 1 AAA Terrain & Landscape** implemented: 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & sheen, feathered urban/beach/gravel-verge biome transitions, baked local concavity AO, smooth feathered `lo`-cell road depression (eliminating the 1.4 m cliff seam), subtle Vice Beach coastal dune relief outside seawall/marina, distance-faded micro-normal perturbation, and rain-wetness shader sync.
 
-**Visual target:** the owner's reference images and five baseline screenshots are in [docs/visual-target](docs/visual-target/README.md). The lighting/cloud pass and first PBR surface-material pass are implemented; the overall target remains in progress pending water, richer material layers, models, effects and real-GPU visual review.
+## Phase 1 verification (2026-12-29)
+- `npm test`: **76/76 passed** (including 4 new tests in `tests/terrain-quality.test.mjs` and a Windows CRLF-safe regex fix in `tests/sky-lighting.test.mjs`).
+- `npm run build`: passed (69 modules, 1.54 s).
+- Live local WebGL check (`http://127.0.0.1:5173/?debug` in `webview_browser`): game booted, loaded Oceanfront and rendered cleanly with zero console errors reported; observed next-phase targets directly in screenshot:
+  - Phase 2 target: `asphaltRoughness.jpg` 4×4 repeat produces visible horizontal wavy blotches on the road.
+  - Phase 13/15 target: dark horizontal shadow band across foreground road right behind spawn car.
+- **Note:** Automated Playwright `window.bayside.*` teleport/diagnostics checks could not run locally (no Playwright binary installed; `webview_browser` runs isolated JS worker without `window`). Real-GPU review of Hillside slopes and Vice Beach shoreline remains recommended on the Vercel Preview.
+
+**Visual target:** the owner's reference images and five baseline screenshots are in [docs/visual-target](docs/visual-target/README.md). The lighting/cloud pass, PBR road/sidewalk pass, and Phase 1 terrain/landscape pass are implemented; the overall target remains in progress.
 
 ## Run it
 ```

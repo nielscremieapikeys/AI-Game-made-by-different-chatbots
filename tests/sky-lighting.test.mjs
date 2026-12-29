@@ -90,6 +90,6 @@ test('road, sidewalk and concrete surfaces use linear-space roughness variation'
   assert.ok(source.includes('roughnessMap: loadTexture(`asphaltRoughness`, 4)'));
   assert.ok(source.includes('roughnessMap: q(52, 228, 34, 3600)'));
   assert.ok(source.includes('roughnessMap: q(53, 214, 42, 2400)'));
-  assert.ok(source.includes('S5(\n            canvasTexture(256, 256, seed'));
+  assert.match(source, /S5\(\s+canvasTexture\(256, 256, seed/);
   assert.ok(source.includes('normalScale: new Vector2(n, n)'));
 });
