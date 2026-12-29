@@ -1327,6 +1327,7 @@ var gameApp = new (class {
       (this.sky.overcast = this.weather.rain),
       (this.sky.flash = this.weather.flash),
       this.sky.update(u, l, s),
+      this.renderer.setNight(this.sky.night),
       this.world.setNight(this.sky.night, s),
       this.vice.setNight(this.sky.night, s),
       this.world.ocean.update(l, this.scene.fog),
@@ -1811,6 +1812,7 @@ var gameApp = new (class {
       renderSky: () => {
         const focus = this.focusPoint();
         this.sky.update(0, this.chase.camera, focus);
+        this.renderer.setNight(this.sky.night);
         this.world.setNight(this.sky.night, focus);
         this.vice.setNight(this.sky.night, focus);
       },
@@ -1820,6 +1822,7 @@ var gameApp = new (class {
         sunDirection: this.sky.sunDir.toArray(),
         sunIntensity: this.sky.sun.intensity,
         cloud: this.sky.uniforms.uCloud.value,
+        bloom: this.renderer.bloomDiagnostics(),
       }),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics() }),
       play: () => this.play(),
