@@ -1391,7 +1391,7 @@ var gameApp = new (class {
       transition.position.z,
       heading,
     );
-    this.walker.poseSeat(frame.seatProgress);
+    this.walker.poseSeat(frame.seatProgress, transition.elapsed * 8.5);
     this.walker.root.visible = frame.visible;
     this.model.setDoorOpen(transition.side, frame.doorOpen);
 
@@ -2072,6 +2072,7 @@ var gameApp = new (class {
         } : null,
         personVisible: this.walker.root.visible,
         personPosition: this.walker.position.toArray(),
+        limbRotations: this.walker.limbs.map((limb) => [limb.rotation.x, limb.rotation.z]),
         driverDoor: this.model?.doorOpenAmount?.driver ?? null,
         passengerDoor: this.model?.doorOpenAmount?.passenger ?? null,
         doorRigCount: Number(!!this.model?.doorPivots?.driver) + Number(!!this.model?.doorPivots?.passenger),

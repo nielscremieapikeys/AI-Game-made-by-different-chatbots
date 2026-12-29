@@ -102,7 +102,13 @@ module.exports = async (page, out) => {
   assert.equal(interaction.transition?.kind, 'enter');
   assert.equal(interaction.personVisible, true);
   assert.equal(interaction.doorRigCount, 2);
-  await page.evaluate(() => window.bayside.advance(0.55));
+  await page.evaluate(() => window.bayside.advance(0.22));
+  interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
+  assert.ok(
+    Math.abs(interaction.limbRotations[0][0] - interaction.limbRotations[1][0]) > 0.1,
+    'player legs should alternate during the walk-up rather than slide rigidly to the door',
+  );
+  await page.evaluate(() => window.bayside.advance(0.33));
   interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
   assert.ok(interaction.driverDoor > 0.75, 'driver door should open during entry');
   await capture('cybercab-entering');

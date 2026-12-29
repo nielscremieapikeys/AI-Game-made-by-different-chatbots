@@ -89,19 +89,23 @@ export var Walker = class {
     this.heading = r;
     this.sync();
   }
-  poseSeat(e = 1) {
+  poseSeat(e = 1, stride = 0) {
     const amount = Math.max(0, Math.min(1, Number(e) || 0));
+    const walking = 1 - amount;
+    const gait = Math.sin(Number(stride) || 0) * 0.34 * walking;
     if (this.limbs.length < 4) return;
-    this.limbs[0].rotation.x = amount * 0.92;
-    this.limbs[1].rotation.x = amount * 0.92;
-    this.limbs[2].rotation.x = -amount * 0.54;
-    this.limbs[3].rotation.x = -amount * 0.54;
-    this.limbs[2].rotation.z = amount * 0.16;
-    this.limbs[3].rotation.z = -amount * 0.16;
+    this.limbs[0].rotation.x = amount * 0.92 + gait;
+    this.limbs[1].rotation.x = amount * 0.92 - gait;
+    this.limbs[2].rotation.x = -amount * 0.54 - gait * 0.22;
+    this.limbs[3].rotation.x = -amount * 0.54 + gait * 0.22;
+    this.limbs[2].rotation.z = amount * 0.16 + gait * 0.08;
+    this.limbs[3].rotation.z = -amount * 0.16 - gait * 0.08;
+    this.root.rotation.z = Math.sin((Number(stride) || 0) * 2) * 0.025 * walking;
     this.root.scale.set(1 - amount * 0.04, 1 - amount * 0.1, 1 - amount * 0.04);
   }
   resetPose() {
     this.limbs.forEach((limb) => limb.rotation.set(0, 0, 0));
+    this.root.rotation.z = 0;
     this.root.scale.set(1, 1, 1);
   }
   hide() {

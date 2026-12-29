@@ -2,12 +2,12 @@
 
 ### Added
 - Added timed player-car entry and exit animations with obstacle-aware door-side selection, animated door panels, and smooth avatar movement between the door and driver seat.
-- Added seated limb posing and visible driver arms/hands around the steering wheel in the existing first-person cockpit view.
+- Added a procedural alternating walk gait that blends into the seated limb pose, plus visible driver arms/hands around the steering wheel in the existing first-person cockpit view.
 - Reused the existing third-person and first-person camera modes; first-person hides the exterior GLB shell so the cockpit remains visible.
 - Added deterministic transition unit tests and Chromium gameplay smoke checks for repeated enter/exit and cockpit visibility.
 
 ### Verification
-- Initial CI run: typecheck, unit tests and Vite build passed; player enter/exit/cockpit browser assertions passed. The overall browser run then exposed a Taxi Mode smoke-test timing edge with one 1/60-second simulation step remaining; the route assertion now allows 45 seconds. Re-run pending.
+- GitHub Actions on commit 17c31f2: typecheck, unit tests, Vite production build and the complete Chromium smoke test all passed. Entry/exit doors, repeated enter/exit, first-person cockpit, Robotaxi and Taxi Mode lifecycles, traffic, weather, lighting and interiors passed. A follow-up walk-gait refinement is in progress.
 
 # Changelog
 
