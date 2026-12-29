@@ -20,10 +20,10 @@ Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE.
 | UNI-014 | High | REVIEW | Integrate economy, missions, audio, weather and day/night. | One wallet; event-driven audio; environment state shared with renderer/handling. |
 | UNI-015 | Critical | DONE | Build the 3D browser application and asset pipeline. | Clean checkout installs, builds, runs and loads world/vehicle assets. |
 | UNI-016 | Critical | TODO | Complete browser integration, performance and regression testing. | Playable end-to-end game; measured frame time/memory; source features traced to matrix. |
-| UNI-017 | High | IN PROGRESS | Integrate Cybercab sports, SUV and police GLBs with the Bayside dealership and Robotaxi. | Three source GLBs load; dealership previews and ownership work; player cars use the shared vehicle controller; Robotaxi uses the shared Aurum model; regression tests pass. |
+| UNI-017 | High | IN PROGRESS | Integrate Cybercab sports, SUV and police GLBs with the Bayside dealership and Robotaxi. | Three source GLBs load; dealership previews and ownership work; player cars use the shared vehicle controller; Robotaxi uses the shared Aurum model; regression tests and Playwright gameplay smoke test pass. |
 
 Do not mark an item DONE based only on documentation or a planned implementation. Update acceptance evidence when changing status.
 
-**Revision 0.3.0 note:** UNI-017 is now in progress on `integration/cybercab-player-vehicles`; code and automated test coverage are in place, while real-browser asset and handling verification remains open.
+**Revision 0.3.0 note:** UNI-017 is in progress on `integration/cybercab-player-vehicles`. Three Cybercab catalogue entries, shared GLB rendering, Robotaxi Aurum model, Cybercab audio mappings, 22 automated tests and a Playwright dealer/driving/Robotaxi smoke test are in place. Real-browser verification is pending.
 
 **Revision 0.1.0 note:** UNI-006..008 and UNI-010..015 now exist in the running game through the recovered Bayside runtime (`src/game/`). REVIEW means the Bayside side is present but not individually re-tested, and Cybercab-specific capabilities are still to be merged.
