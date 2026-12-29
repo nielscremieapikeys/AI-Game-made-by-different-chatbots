@@ -21,6 +21,7 @@ import {
 import { i7 } from './catalog.js';
 import { w7 } from '../economy/save.js';
 import { __bsBlob } from '../game/visualExtras.js';
+import { createCybercabModel, addPoliceLightbar } from './cybercabModel.js';
 export var T7 = class e extends BoxGeometry {
   constructor(e = 1, t = 1, n = 1, r = 2, i = 0.1) {
     let a = r * 2 + 1;
@@ -463,6 +464,32 @@ export var CarVisual = class {
       (this.body.position.y = u),
       this.root.add(this.body),
       this.buildWheels(i.wheels, i.tyres));
+
+    // Replace only the procedural exterior with the source GLB. The existing
+    // chassis, suspension, steering and animated wheel rig remain authoritative.
+    if (e.assetModel) {
+      const external = createCybercabModel(e.assetModel, {
+        width: e.shape.width,
+        height: e.shape.cabin.roof,
+        length: e.shape.length,
+      }, { hideWheelMeshes: true });
+
+      if (external) {
+        this.externalModel = external;
+        this.body.traverse((node) => {
+          if (node === this.glassMesh) {
+            node.visible = false;
+            return;
+          }
+          if (!node.isMesh) return;
+          const materials = Array.isArray(node.material) ? node.material : [node.material];
+          if (materials.includes(this.paint)) node.visible = false;
+        });
+        external.position.y = u;
+        this.root.add(external);
+        if (e.police) this.policeLightbar = addPoliceLightbar(this.root, e.shape.cabin.roof);
+      }
+    }
   }
   buildInterior(e) {
     let t = this.spec.shape,
@@ -582,7 +609,7 @@ export var CarVisual = class {
     return (c.position.set(i, a, o), this.add(c));
   }
   firstPerson(e, t = null) {
-    if (((this.glassMesh.visible = !e), e && t && !this.screen)) {
+    if (((this.glassMesh.visible = this.externalModel ? !1 : !e), e && t && !this.screen)) {
       let e = this.spec.shape.cabin;
       ((this.screen = new Mesh(new PlaneGeometry(0.4, 0.25), new MeshBasicMaterial({ map: t, toneMapped: !1 }))),
         this.screen.position.set(
