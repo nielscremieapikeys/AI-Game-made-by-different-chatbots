@@ -1,3 +1,23 @@
+## [0.6.1] - 2026-12-29
+
+### Added
+- Rendered all clear source palm and street-lamp placements in Vice Coast through InstancedMesh batches rather than dropping every second palm and two-thirds of lamps.
+- Mapped source palm species to the available tall, leaning and cluster palm visual variants while preserving source height and rotation.
+- Preserved per-axle front/rear Cybercab source suspension records for the sports, SUV and police presets and mapped their SI spring/damper rates into the active Rapier controller with a documented calibration scale.
+- Added regression coverage for exact source suspension-data preservation, effective Rapier spring/damping values, source palm species and full-density city placement assertions.
+
+### Verification
+- GitHub Actions run: https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52571065307
+- Verified commit: `4c857f584e1d703d92a8acc9244349fda0ce95f1`.
+- `npm test`: 54/54 passed.
+- `npm run build`: passed; Vite transformed 66 modules.
+- Full Playwright Chromium smoke: passed with `ready: true` and an empty console/network error list. It exercised Cybercab dealer previews and driving, player door entry/exit and cockpit steering hands, Robotaxi/Taxi Mode passenger journeys, police siren/lightbar, day/sunset/night, wet-road reflections, city lighting, 142 Vice Coast road/sidewalk segments, 60 signalised crossing approaches and all three interiors.
+
+### Remaining limitations
+- The active vehicle controller is still not the complete source Cybercab model: nonlinear B-C-E tyre forces, load sensitivity, relaxation length, anti-roll-bar forces, bump stops, load transfer, full powertrain and speed-sensitive steering still need integration.
+- Real-GPU visual review and performance profiling have not been performed.
+- The Vercel test deployment has not been redeployed from this commit.
+
 ## [0.5.9] - 2026-12-29
 
 ### Added
