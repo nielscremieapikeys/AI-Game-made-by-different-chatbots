@@ -152,6 +152,7 @@ module.exports = async (page, out) => {
   assert.equal(marinaLights.configuredLights, 6);
   assert.equal(marinaLights.activeLights, 6, 'all marina practical lights should be on at night');
   assert.ok(marinaLights.totalIntensity > 70, 'marina dock lights should illuminate the pier at night');
+  await page.evaluate(() => window.bayside.updateMarina(0));
   const marinaBefore = await page.evaluate(() => window.bayside.marinaDiagnostics().boatPositions[0]);
   assert.equal((await page.evaluate(() => window.bayside.marinaDiagnostics().animatedBoats)), 6);
   await page.evaluate(() => window.bayside.updateMarina(2.4));
