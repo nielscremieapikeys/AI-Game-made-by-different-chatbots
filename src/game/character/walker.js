@@ -98,9 +98,11 @@ export var Walker = class {
     this.limbs[3].rotation.x = -amount * 0.54;
     this.limbs[2].rotation.z = amount * 0.16;
     this.limbs[3].rotation.z = -amount * 0.16;
+    this.root.scale.set(1 - amount * 0.04, 1 - amount * 0.1, 1 - amount * 0.04);
   }
   resetPose() {
     this.limbs.forEach((limb) => limb.rotation.set(0, 0, 0));
+    this.root.scale.set(1, 1, 1);
   }
   hide() {
     (this.collider.setEnabled(!1), this.body.setTranslation({ x: 0, y: -50, z: 0 }, !0), (this.root.visible = !1));

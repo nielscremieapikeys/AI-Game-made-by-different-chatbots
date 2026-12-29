@@ -7,7 +7,7 @@
 - Added deterministic transition unit tests and Chromium gameplay smoke checks for repeated enter/exit and cockpit visibility.
 
 ### Verification
-- Pending GitHub Actions CI and deployed-browser verification.
+- Initial CI run: typecheck, unit tests and Vite build passed; player enter/exit/cockpit browser assertions passed. The overall browser run then exposed a Taxi Mode smoke-test timing edge with one 1/60-second simulation step remaining; the route assertion now allows 45 seconds. Re-run pending.
 
 # Changelog
 

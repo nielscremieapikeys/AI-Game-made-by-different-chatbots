@@ -567,7 +567,7 @@ export var CarVisual = class {
     let l = Math.min(o + 0.78, n.roof - 0.12);
     const driverX = t.width * 0.21;
     const wheelZ = i(n.frontBase) - 0.46;
-    this.driverSeat.set(driverX, Math.max(0.12, o + 0.16), s - 0.02);
+    this.driverSeat.set(driverX, 0.18, s - 0.02);
     (this.driverEye.set(driverX, l, s - 0.16), this.passengerEye.set(-driverX, l, s - 0.16));
     this.driverHands = new Group();
     this.driverHands.visible = false;

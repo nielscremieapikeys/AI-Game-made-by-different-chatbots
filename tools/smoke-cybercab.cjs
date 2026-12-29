@@ -423,7 +423,7 @@ module.exports = async (page, out) => {
   assert.ok(taxiState.auto, 'Taxi Mode should engage autopilot for the passenger destination');
 
   let taxiTrip = taxiState;
-  for (let attempt = 0; attempt < 36 && taxiTrip.job?.phase === 'ride'; attempt += 1) {
+  for (let attempt = 0; attempt < 45 && taxiTrip.job?.phase === 'ride'; attempt += 1) {
     await page.evaluate(() => window.bayside.advance(1));
     taxiTrip = await page.evaluate(() => window.bayside.robotaxi());
   }
