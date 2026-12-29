@@ -99,3 +99,15 @@ The first Vice Coast interiors (hotel lobby, nightclub, boutique) are separate r
 - This calibration is deliberately documented and tested separately from the exact source records. It must not be described as a source-faithful four-wheel physics port.
 - The full port still needs independent compression/droop behaviour, anti-roll forces, bump stops, load transfer, nonlinear tyre curves, relaxation length, source steering response and powertrain logic.
 
+
+## DEC-013 – Cybercab Robotaxi stops use source-authored bays and passenger waiting areas
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested for the ten dedicated Robotaxi route-stop records
+
+- The source and runtime both use metre coordinates with +Z forward and +Y up. Convert these stop positions into Vice Coast by applying the shared `VICE.ox` / `VICE.oz` world offset only; do not add an extra rotation.
+- Keep the source stop position as the user-facing destination coordinate and prefer its source `bayCenter` as the route planner's vehicle endpoint, falling back to the stop coordinate if the bay cannot be snapped to the lane graph.
+- Use the source `passengerWaitArea.center` for Taxi Mode passenger placement when present; legacy destinations keep their existing lane-side fallback.
+- Preserve the source bay dimensions, heading, beacon colour, zone type and served-place metadata for future stop rendering and parking behaviour.
+- The separate 12 curb pickup/drop-off zones in the broader source data are not interchangeable with these ten route stops and remain a separate integration task.
+

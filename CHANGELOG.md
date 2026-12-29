@@ -1,3 +1,26 @@
+## [0.6.2] - 2026-12-29
+
+### Added
+- Integrated all ten source-authored Cybercab Robotaxi stops as selectable destinations in the existing phone/Robotaxi destination list.
+- Transformed source coordinates into Vice Coast using the shared world offset while preserving source heading, zone type, bay dimensions, beacon colour, served building, and passenger waiting-area metadata.
+- Taxi Mode now places passengers at the source-authored waiting-area centre for these stops instead of using a generic roadside offset.
+- Robotaxi destination routing now prefers each source stop's bay centre, with a fallback to the stop coordinate when a bay cannot be snapped to a lane.
+- Added tests for all ten stop records, unique IDs, coordinate conversion, passenger waiting areas, bay geometry, preserved metadata, and route-target selection.
+- Added browser smoke assertions that all ten stops snap to the live Vice Coast road graph and three representative source routes complete.
+
+### Verification
+- GitHub Actions: https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52575223094
+- Verified runtime commit: `82e093fee7a2cf9bc975fa62d02f8d677cbc0a77`.
+- `npm test`: 59/59 passed.
+- `npm run build`: passed; Vite transformed 68 modules.
+- Full Playwright Chromium smoke passed with `ready: true` and no browser console/network errors. Existing Cybercab driving, entry/exit, cockpit hands, Robotaxi/Taxi Mode, police, weather/reflections, roads, signals and interiors remained covered.
+- Vercel preview: https://ai-game-made-by-different-chatbots-inzbln2od.vercel.app (READY, deployment `dpl_35P9fHNnjC6iGQR7vFzv5UYAQ4ET`); HTML, JavaScript and CSS returned HTTP 200. Existing production alias was not changed.
+
+### Remaining limitations
+- The source dataset also contains 12 separate curb pickup/drop-off zones that are not yet wired into runtime; this change integrates the ten dedicated Robotaxi route-stop records.
+- Stop beacon/shelter visuals still need a manual art pass.
+- Full source-faithful Cybercab tyre forces, load transfer, anti-roll bars, bump stops, powertrain/steering and real-GPU profiling remain open.
+
 ## [0.6.1] - 2026-12-29
 
 ### Added
