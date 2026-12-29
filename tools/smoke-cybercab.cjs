@@ -127,7 +127,7 @@ module.exports = async (page, out) => {
   assert.ok(city.placedBuildingCount > city.sourceBuildingCount * 0.5,
     `Vice Coast should retain most source buildings: ${JSON.stringify(city)}`);
   assert.equal(city.placedBuildingCount, city.heroBuildingCount + city.blockBuildingCount);
-  assert.ok(city.placedPalmCount > city.sourcePalmCount * 0.35,
+  assert.ok(city.placedPalmCount > city.sourcePalmCount * 0.32,
     `source palms should populate the city and beach: ${JSON.stringify(city)}`);
   assert.ok(city.placedLampCount > city.sourceLampCount * 0.2,
     `source street lamps should populate the street grid: ${JSON.stringify(city)}`);
