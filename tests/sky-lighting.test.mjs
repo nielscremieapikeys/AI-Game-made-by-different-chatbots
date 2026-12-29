@@ -66,3 +66,10 @@ test('cloud shaping uses a reduced octave budget for environment-map performance
   assert.ok(fO.includes('cloudWarpA = noise'));
   assert.ok(fO.includes('cloudWarpB = noise'));
 });
+
+test('environment-map sky rendering uses a low-cost cloud path', () => {
+  assert.ok(fO.includes('if (uDisc < 0.5)'));
+  assert.ok(fO.includes('float envCloud = smoothstep'));
+  assert.ok(fO.includes('sunRayNoise = noise'));
+  assert.ok(fO.includes('hazeVariation = 0.55 + 0.45 * noise'));
+});

@@ -792,15 +792,24 @@ void main() {
   vec3 sunUp = normalize(cross(uSunDir, sunRight));
   float sunAngle = acos(clamp(s, 0.0, 1.0));
   float sunAzimuth = atan(dot(d, sunUp), dot(d, sunRight));
-  float sunRayNoise = fbm(d.xz * 72.0 + vec2(uTime * 0.004, -uTime * 0.003));
+  float sunRayNoise = noise(d.xz * 72.0 + vec2(uTime * 0.004, -uTime * 0.003));
   float sunRayBands = pow(max(0.0, 0.5 + 0.5 * cos(sunAzimuth * 18.0 + sunRayNoise * 2.2)), 10.0);
   float sunRayFalloff = (1.0 - smoothstep(0.035, 0.68, sunAngle)) * smoothstep(0.035, 0.12, sunAngle);
   float sunShafts = sunRayBands * sunRayFalloff * smoothstep(0.015, 0.18, d.y) * smoothstep(0.06, 0.5, uCloud);
-  float hazeVariation = 0.55 + 0.45 * fbm(d.xz * 9.0 + vec2(uTime * 0.0015, -uTime * 0.001));
+  float hazeVariation = 0.55 + 0.45 * noise(d.xz * 9.0 + vec2(uTime * 0.0015, -uTime * 0.001));
   col += uSunColor * sunShafts * hazeVariation * (1.0 - uNight) * 0.26;
 
   col += uSunColor * smoothstep(0.99955, 0.9998, s) * 14.0 * uDisc;
   if (d.y > 0.0) {
+    // PMREM environment-map renders use uDisc = 0. Give reflections a cheap
+    // broad cloud layer; reserve the warped, multi-scale field for the player
+    // camera, where its detail is visible at full screen size.
+    if (uDisc < 0.5) {
+      vec2 envUv = d.xz / max(d.y + 0.24, 0.24) * 0.82;
+      float envCloud = smoothstep(uCloud - 0.1, uCloud + 0.2, noise(envUv));
+      vec3 envCloudCol = mix(uHorizon * 0.72 + uSunColor * 0.12, uZenith * 0.72 + uHorizon * 0.18, d.y);
+      col = mix(col, envCloudCol, envCloud * smoothstep(0.012, 0.22, d.y) * 0.55);
+    } else {
     // A warped, multi-scale cloud field makes rounded cumulus masses instead of
     // long stretched bands. The projection is clamped near the horizon to avoid
     // the hard, smeared edge that appears during heavy weather.
@@ -824,6 +833,7 @@ void main() {
     cloudLit += uSunColor * pow(s, 4.0) * 0.2 * (1.0 - uNight);
     vec3 cloudCol = mix(cloudUnderside, cloudLit, cloudTop);
     col = mix(col, cloudCol, cloudBody * cloudHorizonFade * cloudZenithFade * 0.92);
+    }
     vec3 q = floor(d * 560.0);
     float starSeed = hash(q.xy + q.z * 17.0);
     float star = step(0.99845, starSeed);
