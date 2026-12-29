@@ -10,7 +10,7 @@
 - Added GitHub Actions CI for npm tests and the Vite browser build on main and integration branches.
 
 ### Verification status
-- Automated test and production build results are pending the new GitHub Actions run.
+- GitHub Actions CI passed: `npm test` 21/21 and `npm run build` succeeded (62 modules transformed).
 - Real-browser review of GLB orientation, wheels, first-person visibility and Robotaxi animations remains open.
 
 ## [0.2.0] - 2026-12-29
