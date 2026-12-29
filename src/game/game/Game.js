@@ -1837,6 +1837,9 @@ var gameApp = new (class {
       key: (e) => {
         (this.input.press(e), this.interact(), this.input.endFrame());
       },
+      syncPoliceLights: () => {
+        this.model?.setPoliceLights(this.mode === `drive` && this.policeSirenActive, this.simTime);
+      },
       walk: (e, t) => {
         (this.world.terrain.update(e, t, 999),
           this.walker.show(e, this.world.ground.heightAt(e, t) + 0.15, t, 0),
