@@ -1,4 +1,5 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { VICE, VICE_LAND, onViceBeach, viceHeight, viceShore } from '../world/viceLayout.js';
 import { Ex, Tx, a5, i5, t5, wx } from '../audio/audioEngine.js';
 import { f7 } from '../world/layout.js';
 var hT = {
@@ -47,13 +48,17 @@ export function vT(e) {
     i = 130 * Math.exp(-((t / 0.28) ** 2));
   return 1430 + r * (1 - n) - i + Math.sin(e * 38) * 6;
 }
+const islandShore = (e, t) => vT(Math.atan2(t, e)) - Math.hypot(e, t);
+/** Signed distance to the nearest shore of either landmass (positive on land). */
 export function yT(e, t) {
-  return vT(Math.atan2(t, e)) - Math.hypot(e, t);
+  return Math.max(islandShore(e, t), viceShore(e, t));
 }
 export function bT(e, t) {
+  if (viceShore(e, t) > islandShore(e, t)) return onViceBeach(e, t) ? 1 : 0;
   return 1 - Ex(0.42, 0.62, Math.abs(t5(Math.atan2(t, e) - _T)));
 }
 export function xT(e, t) {
+  if (viceShore(e, t) > islandShore(e, t)) return viceHeight(e, t);
   let n = yT(e, t),
     r = bT(e, t);
   if (n <= 0) return Math.max(-22, n * Tx(0.2, 0.045, r));
@@ -90,7 +95,9 @@ export function drawIslandMap(e, t, n, r, i, a) {
       r = vT(n);
     e.lineTo(o(Math.cos(n) * r), s(Math.sin(n) * r));
   }
-  (e.fill(), (e.lineCap = e.lineJoin = `round`));
+  e.fill();
+  e.fillRect(o(VICE.ox + VICE_LAND.x0), s(VICE.oz + VICE_LAND.z0), (VICE_LAND.x1 - VICE_LAND.x0) * i.scale, (VICE_LAND.z1 - VICE_LAND.z0) * i.scale);
+  e.lineCap = e.lineJoin = `round`;
   let c = (t) => {
     (e.beginPath(), t.forEach(([t, n], r) => (r ? e.lineTo(o(t), s(n)) : e.moveTo(o(t), s(n)))), e.stroke());
   };

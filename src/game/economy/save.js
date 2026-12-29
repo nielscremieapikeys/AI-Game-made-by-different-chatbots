@@ -9,7 +9,7 @@ var b7 = (e) => (e && typeof e == `object` ? e : {});
 function x7(e, t) {
   let n = b7(e);
   return [n.x, n.y, n.z, n.heading].every((e) => typeof e == `number` && Number.isFinite(e))
-    ? { x: y7(n.x, 0, -1750, 1750), y: y7(n.y, 3, -2, 300), z: y7(n.z, 0, -1750, 1750), heading: y7(n.heading, 0) }
+    ? { x: y7(n.x, 0, -2750, 2750), y: y7(n.y, 3, -2, 300), z: y7(n.z, 0, -2750, 2750), heading: y7(n.heading, 0) }
     : { ...t };
 }
 export function validateSave(e) {

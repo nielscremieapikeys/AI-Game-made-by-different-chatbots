@@ -1,0 +1,362 @@
+{
+  "name": "Vice City Cybercab Audio Pack",
+  "version": "2.1.0",
+  "sampleRate": 48000,
+  "bitDepth": 16,
+  "channels": 2,
+  "formats": {
+    "primary": "ogg",
+    "fallback": "wav"
+  },
+  "generator": "scripts/generate_audio.py + scripts/generate_audio_v2.py + scripts/generate_audio_fase2.py",
+  "musicSync": {
+    "bpm": 120.0,
+    "bars": 8,
+    "duration": 16.0,
+    "samples": 768000,
+    "layers": [
+      "music_synthwave_cruise_loop",
+      "music_synthwave_pursuit_loop"
+    ]
+  },
+  "assets": [
+    {
+      "id": "ev_motor_hum_loop",
+      "category": "motor",
+      "loop": true,
+      "duration": 5.0,
+      "samples": 240000,
+      "defaultGain": 0.35,
+      "ogg": "ogg/ev_motor_hum_loop.ogg",
+      "wav": "wav/ev_motor_hum_loop.wav",
+      "description": "Authentic subtle Tesla permanent-magnet EV torque hum (clean low-mid sinusoidal, no sci-fi drone)."
+    },
+    {
+      "id": "ev_motor_whine_loop",
+      "category": "motor",
+      "loop": true,
+      "duration": 5.0,
+      "samples": 240000,
+      "defaultGain": 0.28,
+      "ogg": "ogg/ev_motor_whine_loop.ogg",
+      "wav": "wav/ev_motor_whine_loop.wav",
+      "description": "Delicate, silky Tesla SiC inverter & helical gear-reduction whine (~520-2080 Hz)."
+    },
+    {
+      "id": "tire_drift_loop",
+      "category": "sfx",
+      "loop": true,
+      "duration": 4.0,
+      "samples": 192000,
+      "defaultGain": 0.82,
+      "ogg": "ogg/tire_drift_loop.ogg",
+      "wav": "wav/tire_drift_loop.wav",
+      "description": "Natural rubber-on-asphalt scrub and organic tire chirp/squeal (high-slip cornering & drift only)."
+    },
+    {
+      "id": "ambience_vice_coast_loop",
+      "category": "ambience",
+      "loop": true,
+      "duration": 18.0,
+      "defaultGain": 0.7,
+      "ogg": "ogg/ambience_vice_coast_loop.ogg",
+      "wav": "wav/ambience_vice_coast_loop.wav",
+      "description": "Vice City coastal boulevard evening: stereo ocean surf swells, foam, warm breeze, distant city glow."
+    },
+    {
+      "id": "suspension_thump_light",
+      "category": "sfx",
+      "loop": false,
+      "duration": 0.38,
+      "defaultGain": 0.8,
+      "ogg": "ogg/suspension_thump_light.ogg",
+      "wav": "wav/suspension_thump_light.wav",
+      "description": "Light chassis/rubber thump for small bumps and curbs."
+    },
+    {
+      "id": "suspension_thump_heavy",
+      "category": "sfx",
+      "loop": false,
+      "duration": 0.5,
+      "defaultGain": 1.0,
+      "ogg": "ogg/suspension_thump_heavy.ogg",
+      "wav": "wav/suspension_thump_heavy.wav",
+      "description": "Heavy chassis thump for speed bumps, hard landings and big curbs."
+    },
+    {
+      "id": "fsd_engage",
+      "category": "ui",
+      "loop": false,
+      "duration": 0.8,
+      "defaultGain": 0.8,
+      "ogg": "ogg/fsd_engage.ogg",
+      "wav": "wav/fsd_engage.wav",
+      "description": "FSD on: ascending crystalline perfect-fifth chime with warm overtone and airy tail."
+    },
+    {
+      "id": "fsd_disengage",
+      "category": "ui",
+      "loop": false,
+      "duration": 0.7,
+      "defaultGain": 0.8,
+      "ogg": "ogg/fsd_disengage.ogg",
+      "wav": "wav/fsd_disengage.wav",
+      "description": "FSD off: gentle descending fifth chime."
+    },
+    {
+      "id": "ui_robotaxi_pickup",
+      "category": "ui",
+      "loop": false,
+      "duration": 0.9,
+      "defaultGain": 0.85,
+      "ogg": "ogg/ui_robotaxi_pickup.ogg",
+      "wav": "wav/ui_robotaxi_pickup.wav",
+      "description": "Robotaxi pickup confirmation: bright 3-note arpeggio with Vice City synth warmth."
+    },
+    {
+      "id": "ui_robotaxi_dropoff",
+      "category": "ui",
+      "loop": false,
+      "duration": 1.1,
+      "defaultGain": 0.9,
+      "ogg": "ogg/ui_robotaxi_dropoff.ogg",
+      "wav": "wav/ui_robotaxi_dropoff.wav",
+      "description": "Ride complete / dropoff: resolving A major chord flourish with reward sparkle."
+    },
+    {
+      "id": "police_siren_wail_loop",
+      "category": "sfx",
+      "loop": true,
+      "duration": 6.0,
+      "samples": 288000,
+      "defaultGain": 0.75,
+      "ogg": "ogg/police_siren_wail_loop.ogg",
+      "wav": "wav/police_siren_wail_loop.wav",
+      "description": "Classic US police wail sweep (~650-1550 Hz) with horn harmonics for Doppler pitch-shifting."
+    },
+    {
+      "id": "police_siren_yelp_loop",
+      "category": "sfx",
+      "loop": true,
+      "duration": 4.0,
+      "samples": 192000,
+      "defaultGain": 0.75,
+      "ogg": "ogg/police_siren_yelp_loop.ogg",
+      "wav": "wav/police_siren_yelp_loop.wav",
+      "description": "Rapid urgent US police yelp sweep for active pursuit."
+    },
+    {
+      "id": "traffic_passby_sports",
+      "category": "sfx",
+      "loop": false,
+      "duration": 2.2,
+      "samples": 105600,
+      "defaultGain": 0.85,
+      "ogg": "ogg/traffic_passby_sports.ogg",
+      "wav": "wav/traffic_passby_sports.wav",
+      "description": "Stereo L->R Doppler passby: Miami exotic sports car high-revving exhaust + quick whoosh."
+    },
+    {
+      "id": "traffic_passby_suv",
+      "category": "sfx",
+      "loop": false,
+      "duration": 2.4,
+      "samples": 115200,
+      "defaultGain": 0.85,
+      "ogg": "ogg/traffic_passby_suv.ogg",
+      "wav": "wav/traffic_passby_suv.wav",
+      "description": "Stereo L->R Doppler passby: deeper V6/V8 SUV rumble + broad air displacement."
+    },
+    {
+      "id": "traffic_passby_van",
+      "category": "sfx",
+      "loop": false,
+      "duration": 2.6,
+      "samples": 124800,
+      "defaultGain": 0.85,
+      "ogg": "ogg/traffic_passby_van.ogg",
+      "wav": "wav/traffic_passby_van.wav",
+      "description": "Stereo L->R Doppler passby: delivery van diesel hum + boxy wind rush."
+    },
+    {
+      "id": "weather_rain_light_loop",
+      "category": "ambience",
+      "loop": true,
+      "duration": 16.0,
+      "samples": 768000,
+      "defaultGain": 0.65,
+      "ogg": "ogg/weather_rain_light_loop.ogg",
+      "wav": "wav/weather_rain_light_loop.wav",
+      "description": "Gentle coastal drizzle and soft wet-asphalt raindrop patter."
+    },
+    {
+      "id": "weather_rain_tropical_loop",
+      "category": "ambience",
+      "loop": true,
+      "duration": 16.0,
+      "samples": 768000,
+      "defaultGain": 0.8,
+      "ogg": "ogg/weather_rain_tropical_loop.ogg",
+      "wav": "wav/weather_rain_tropical_loop.wav",
+      "description": "Intense Miami tropical downpour: dense rain curtain, pavement spray and coastal gusts."
+    },
+    {
+      "id": "weather_thunder_clap",
+      "category": "ambience",
+      "loop": false,
+      "duration": 2.8,
+      "samples": 134400,
+      "defaultGain": 0.95,
+      "ogg": "ogg/weather_thunder_clap.ogg",
+      "wav": "wav/weather_thunder_clap.wav",
+      "description": "Close lightning crack + booming initial shockwave."
+    },
+    {
+      "id": "weather_thunder_rumble",
+      "category": "ambience",
+      "loop": false,
+      "duration": 5.0,
+      "samples": 240000,
+      "defaultGain": 0.85,
+      "ogg": "ogg/weather_thunder_rumble.ogg",
+      "wav": "wav/weather_thunder_rumble.wav",
+      "description": "Deep rolling distant tropical thunder swell."
+    },
+    {
+      "id": "impact_metal_light",
+      "category": "sfx",
+      "loop": false,
+      "duration": 0.45,
+      "samples": 21600,
+      "defaultGain": 0.85,
+      "ogg": "ogg/impact_metal_light.ogg",
+      "wav": "wav/impact_metal_light.wav",
+      "description": "Crisp fender/prop scrape-crunch and metallic clank."
+    },
+    {
+      "id": "impact_metal_heavy",
+      "category": "sfx",
+      "loop": false,
+      "duration": 0.85,
+      "samples": 40800,
+      "defaultGain": 1.0,
+      "ogg": "ogg/impact_metal_heavy.ogg",
+      "wav": "wav/impact_metal_heavy.wav",
+      "description": "Heavy chassis crunch, sub-bass thud and resonant metal deformation."
+    },
+    {
+      "id": "impact_glass_shatter",
+      "category": "sfx",
+      "loop": false,
+      "duration": 0.95,
+      "samples": 45600,
+      "defaultGain": 0.9,
+      "ogg": "ogg/impact_glass_shatter.ogg",
+      "wav": "wav/impact_glass_shatter.wav",
+      "description": "Bright windshield/window shatter + cascading tinkling glass shards."
+    },
+    {
+      "id": "damage_flat_tire_scrape_loop",
+      "category": "sfx",
+      "loop": true,
+      "duration": 4.0,
+      "samples": 192000,
+      "defaultGain": 0.85,
+      "ogg": "ogg/damage_flat_tire_scrape_loop.ogg",
+      "wav": "wav/damage_flat_tire_scrape_loop.wav",
+      "description": "Rhythmic flat-rubber thwack layered with metallic rim-on-asphalt grinding scrape."
+    },
+    {
+      "id": "ambience_neon_buzz_loop",
+      "category": "ambience",
+      "loop": true,
+      "duration": 5.0,
+      "samples": 240000,
+      "defaultGain": 0.5,
+      "ogg": "ogg/ambience_neon_buzz_loop.ogg",
+      "wav": "wav/ambience_neon_buzz_loop.wav",
+      "description": "Art Deco neon transformer 60/120 Hz buzz + faint electrical filament crackle."
+    },
+    {
+      "id": "ambience_interior_lounge_loop",
+      "category": "ambience",
+      "loop": true,
+      "duration": 16.0,
+      "samples": 768000,
+      "defaultGain": 0.65,
+      "ogg": "ogg/ambience_interior_lounge_loop.ogg",
+      "wav": "wav/ambience_interior_lounge_loop.wav",
+      "description": "Warm Vice City hotel/lobby ambience: plush room tone, HVAC hush and subtle lounge pad."
+    },
+    {
+      "id": "music_synthwave_cruise_loop",
+      "category": "music",
+      "loop": true,
+      "duration": 16.0,
+      "samples": 768000,
+      "defaultGain": 0.65,
+      "ogg": "ogg/music_synthwave_cruise_loop.ogg",
+      "wav": "wav/music_synthwave_cruise_loop.wav",
+      "description": "120 BPM 8-bar (16.000s exact) Miami Vice neon sunset synthwave cruise layer.",
+      "bpm": 120.0,
+      "bars": 8
+    },
+    {
+      "id": "music_synthwave_pursuit_loop",
+      "category": "music",
+      "loop": true,
+      "duration": 16.0,
+      "samples": 768000,
+      "defaultGain": 0.72,
+      "ogg": "ogg/music_synthwave_pursuit_loop.ogg",
+      "wav": "wav/music_synthwave_pursuit_loop.wav",
+      "description": "120 BPM 8-bar (16.000s exact) phase-locked pursuit synthwave layer with 16th arp and 80s drums.",
+      "bpm": 120.0,
+      "bars": 8
+    },
+    {
+      "id": "ev_tire_roll_loop",
+      "category": "motor",
+      "loop": true,
+      "duration": 6.0,
+      "samples": 288000,
+      "defaultGain": 0.72,
+      "ogg": "ogg/ev_tire_roll_loop.ogg",
+      "wav": "wav/ev_tire_roll_loop.wav",
+      "description": "Realistic rubber tire-on-asphalt rolling noise: warm road contact rumble + fine asphalt texture."
+    },
+    {
+      "id": "ev_wind_rush_loop",
+      "category": "motor",
+      "loop": true,
+      "duration": 8.0,
+      "samples": 384000,
+      "defaultGain": 0.55,
+      "ogg": "ogg/ev_wind_rush_loop.ogg",
+      "wav": "wav/ev_wind_rush_loop.wav",
+      "description": "Smooth aerodynamic highway cabin wind rush around the Cybercab (>45 km/h)."
+    },
+    {
+      "id": "ev_regen_brake_loop",
+      "category": "motor",
+      "loop": true,
+      "duration": 4.0,
+      "samples": 192000,
+      "defaultGain": 0.32,
+      "ogg": "ogg/ev_regen_brake_loop.ogg",
+      "wav": "wav/ev_regen_brake_loop.wav",
+      "description": "Clean, soft regenerative braking inverter tone for smooth EV deceleration."
+    },
+    {
+      "id": "brake_friction_loop",
+      "category": "sfx",
+      "loop": true,
+      "duration": 4.0,
+      "samples": 192000,
+      "defaultGain": 0.45,
+      "ogg": "ogg/brake_friction_loop.ogg",
+      "wav": "wav/brake_friction_loop.wav",
+      "description": "Natural brake pad-on-rotor friction rub for moderate-to-hard braking (no harsh squeal)."
+    }
+  ]
+}

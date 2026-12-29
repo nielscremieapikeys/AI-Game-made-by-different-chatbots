@@ -1,6 +1,6 @@
 # Current project state
 
-**Project revision:** 0.1.0
+**Project revision:** 0.2.0
 **Updated:** 2026-12-29 (Claude)
 **Phase:** Playable browser game on the recovered Bayside runtime; Cybercab integration next
 
@@ -24,11 +24,16 @@ Verified 2026-12-29 (headless Chromium, software WebGL): boots without console e
 - `public/assets/bayside/` - textures, audio and `models.bin` extracted from the HTML.
 - `src/contracts`, `src/core`, `src/world/*.ts`, `src/index.ts` - earlier TypeScript vehicle/data foundation (ChatGPT). Tested, but **not used by the running game yet**.
 
+## Vice Coast (new in 0.2.0)
+`src/game/world/viceLayout.js` (land, roads, junctions, places) and `viceCity.js` (visuals, colliders). Adding roads/junctions there automatically feeds traffic, pedestrians, robotaxi, signals and maps.
+Verified: causeway crossing at 140 km/h, autopilot drives to a Vice destination, no console errors.
+Simplifications versus the Cybercab source: all streets are two-lane (source: up to four), the return street (x=-65.5) and the z=-370 street are omitted, every 2nd palm and 3rd lamp is placed, marina pier and interiors are not built yet.
+
 ## Not done yet
-No Cybercab content is in the running game yet (world data, GLB models, audio, weather/police/HUD extras). See TASKS.md.
+Cybercab vehicles (GLB models in `public/assets/cybercab/models/`, three tuning presets), Cybercab audio (`public/assets/cybercab/audio/`), police siren, weather sounds, venues/interiors, marina. See TASKS.md.
 
 ## Note on branch `integration/chatgpt-playable-foundation`
 Its blockout world and placeholder vehicle were not merged (superseded by the full Bayside runtime). Its extracted Cybercab datasets (`public/data/cybercab/source-datasets.json`) are useful input for the next step.
 
 ## Immediate next action
-Inventory the Cybercab runtime-only features, then bring its world (Ocean Drive / city data), GLB assets and audio into `src/game/` as a second district connected to the island by road.
+Add the Cybercab vehicles to the dealership/robotaxi, then wire the Cybercab audio into `AudioEngine`, then venues/interiors.

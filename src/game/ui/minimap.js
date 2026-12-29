@@ -2,6 +2,7 @@
 import { a7, h7, p7 } from '../world/layout.js';
 import { vT } from './mapDrawing.js';
 import { CO, wO } from './menus.js';
+import { VICE, VICE_LAND } from '../world/viceLayout.js';
 export var Minimap = class {
   canvas;
   base = document.createElement(`canvas`);
@@ -18,7 +19,9 @@ export var Minimap = class {
         n = vT(t);
       r.lineTo(i(Math.cos(t) * n), i(Math.sin(t) * n));
     }
-    (r.fill(), (r.lineCap = `round`), (r.lineJoin = `round`), (r.strokeStyle = `#d5dde2`));
+    (r.fill(),
+      r.fillRect(i(VICE.ox + VICE_LAND.x0), i(VICE.oz + VICE_LAND.z0), (VICE_LAND.x1 - VICE_LAND.x0) * CO, (VICE_LAND.z1 - VICE_LAND.z0) * CO),
+      (r.lineCap = `round`), (r.lineJoin = `round`), (r.strokeStyle = `#d5dde2`));
     for (let e of t.roads)
       ((r.lineWidth = e.halfTotal * 2 * CO),
         r.beginPath(),

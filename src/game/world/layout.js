@@ -1,7 +1,9 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
 import { e7 } from '../garage/parts.js';
 import { VEHICLES } from '../vehicles/catalog.js';
-export var a7 = 3600;
+import { VICE_DISCOVERIES, VICE_JUNCTIONS, VICE_ROADS, viceShore } from './viceLayout.js';
+export var a7 = 5600; // world edge length (m); covers the island and Vice Coast
+
 export var o7 = { x0: -420, x1: 420, z0: 1209, z1: 1235 };
 var s7 = [-240, -80, 80, 240];
 var c7 = [960, 1080, 1200];
@@ -31,11 +33,13 @@ var l7 = (function () {
       });
   return { roads: e, junctions: t };
 })();
-export var ROAD_GRID_NODES = l7.junctions;
+export var ROAD_GRID_NODES = [...l7.junctions, ...VICE_JUNCTIONS];
 export var d7 = [
   ...l7.roads,
+  ...VICE_ROADS,
   {
-    id: `ring`,
+    // the ring is split at the East Shore junction where the Vice Causeway starts
+    id: `ring_a`,
     name: `Island Ring Road`,
     sidewalk: !1,
     startHeight: 3,
@@ -54,7 +58,21 @@ export var d7 = [
       [200, -1100],
       [650, -950],
       [960, -600],
-      [1110, -100],
+      [1105, -230],
+      [1110, -160],
+      [1110, -109],
+    ],
+  },
+  {
+    id: `ring_b`,
+    name: `Island Ring Road`,
+    sidewalk: !1,
+    startHeight: 3,
+    endHeight: 3,
+    points: [
+      [1110, -91],
+      [1110, -40],
+      [1105, 60],
       [1080, 350],
       [900, 720],
       [700, 1020],
@@ -98,9 +116,11 @@ export var h7 = [
   { id: `viewpoint`, name: `Hillside Viewpoint`, x: -540, z: -450, radius: 30, reward: 3e3 },
   { id: `northcape`, name: `North Cape`, x: 200, z: -1100, radius: 40, reward: 2500 },
   { id: `eastroad`, name: `East Shore`, x: 1110, z: -100, radius: 40, reward: 2500 },
+  ...VICE_DISCOVERIES,
   { id: `westroad`, name: `West Cliffs`, x: -1120, z: -100, radius: 40, reward: 2500 },
 ];
 export function g7(e, t) {
+  if (viceShore(e, t) > -20 && e > 1400) return `Vice Coast`;
   return t > 880 && Math.abs(e) < 520
     ? t > 1090
       ? `Oceanfront`

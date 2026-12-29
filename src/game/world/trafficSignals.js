@@ -58,10 +58,10 @@ export var TrafficSignals = class {
         });
       };
       return (
-        r(`ring`, 6, !0, `limit70`),
-        r(`ring`, -7, !1, `limit70`),
-        r(`ring`, 3, !1, `limit50`),
-        r(`ring`, -4, !0, `limit50`),
+        r(`ring_a`, 6, !0, `limit70`),
+        r(`ring_b`, -7, !1, `limit70`),
+        r(`ring_a`, 3, !1, `limit50`),
+        r(`ring_b`, -4, !0, `limit50`),
         r(`hill`, 6, !0, `limit50`),
         t.push(
           { type: `limit50`, x: -247.2, z: 1209, heading: -Math.PI / 2 },

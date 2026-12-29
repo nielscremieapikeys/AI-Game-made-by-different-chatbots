@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0] - 2026-12-29
+
+### Added
+- **Vice Coast**, the Cybercab city, in the same world as Bayside Island: causeway from the East Shore, 80 junctions, ~140 road segments, 382 buildings (Art Deco models along Ocean Drive, neon, lit windows at night), palms, lamps, café terraces, beach and sea wall.
+- Traffic, pedestrians, signals, minimap, phone map, Robotaxi destinations and two discoveries cover Vice Coast automatically.
+- Cybercab models and audio copied to `public/assets/cybercab/`; `tools/build-vice-data.py` produces `vice.json`.
+
+### Changed
+- World enlarged from 3.6 km to 5.6 km; Island Ring Road split at the causeway junction.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

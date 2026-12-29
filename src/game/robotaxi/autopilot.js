@@ -1,4 +1,5 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { VICE_PLACES } from '../world/viceLayout.js';
 import { g7, p7 } from '../world/layout.js';
 import { EC, lw, sw } from '../traffic/laneNetwork.js';
 import { RoutePath, gw, hw, mw, planDrive } from '../traffic/driverModel.js';
@@ -98,6 +99,7 @@ export var PLACES = [
   ww(`northcape`, `North Cape`, 200, -1097, !1),
   ww(`eastshore`, `East Shore`, 1107, -100, !1),
   ww(`westcliffs`, `West Cliffs`, -1118, -100, !1),
+  ...VICE_PLACES.map((p) => ww(p.id, p.name, p.x, p.z)),
 ];
 var tT = (e, t, n = 1, r) => ({ pts: e, limit: t, dir: n, gate: r });
 var nT = { at: [Tw, 1190], watch: [Tw, 1199] };

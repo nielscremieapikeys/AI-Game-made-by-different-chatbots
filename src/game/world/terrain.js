@@ -13,6 +13,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { Ex, a5, i5, wx } from '../audio/audioEngine.js';
 import { mergeGeometries } from '../core/geometry.js';
 import { a7 } from './layout.js';
+import { inViceCity, onViceBeach } from './viceLayout.js';
 import { bT, yT } from '../ui/mapDrawing.js';
 import { yA } from '../vehicles/vehiclePhysics.js';
 export var ej = 0.13;
@@ -59,7 +60,8 @@ function gj(e, t, n, r, i) {
     s < 1 && i.lerp(i5(e * 0.08, t * 0.08) > 0 ? uj : dj, (1 - s) * (1 - Ex(14, 30, a + o * 22))),
     n < 0.75 && i.lerp(pj, (1 - Ex(0.15, 0.75, n)) * s),
     n < -0.6 && i.lerp(mj, Ex(0.6, 3, -n)),
-    yA(e, t) && i.copy(hj),
+    (yA(e, t) || inViceCity(e, t)) && i.copy(hj),
+    onViceBeach(e, t) && i.copy(fj),
     i.multiplyScalar(1 + i5(e * 0.21, t * 0.21) * 0.07));
 }
 export var TerrainStreamer = class {

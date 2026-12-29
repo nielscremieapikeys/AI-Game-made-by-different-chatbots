@@ -1,4 +1,5 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { buildViceCity } from '../world/viceCity.js';
 import {
   CanvasTexture,
   Color,
@@ -155,6 +156,7 @@ var gameApp = new (class {
       (this.sky = new DayNightSky(this.scene, this.renderer.gl)),
       (this.sky.time = this.save.time),
       (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`)),
+      (this.vice = buildViceCity(this.scene, this.physics, this.world.ground)),
       (this.weather = new Weather(this.scene, [
         p7.x - p7.width / 2,
         p7.z - p7.depth / 2,
@@ -1326,6 +1328,7 @@ var gameApp = new (class {
       (this.sky.flash = this.weather.flash),
       this.sky.update(u, l, s),
       this.world.setNight(this.sky.night),
+      this.vice.setNight(this.sky.night),
       this.world.ocean.update(l, this.scene.fog),
       this.world.garage.update(e, s.x, s.z, r.position.x, r.position.z),
       this.furniture.update(this.simTime),

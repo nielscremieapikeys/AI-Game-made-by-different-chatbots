@@ -1,9 +1,10 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { VICE_SIGNALS } from '../world/viceLayout.js';
 import { ROAD_GRID_NODES } from '../world/layout.js';
 export var environmentState = { wet: 0 };
 var _C = (e, t) => `${e},${t}`;
 var vC = new Set([_C(-80, 960), _C(80, 1080)]);
-var yC = new Set([_C(-80, 1080), _C(-80, 1200), _C(80, 1200), _C(-240, 1080)]);
+var yC = new Set([_C(-80, 1080), _C(-80, 1200), _C(80, 1200), _C(-240, 1080), ...VICE_SIGNALS]);
 var bC = { [_C(80, 960)]: [`s`], [_C(-240, 1200)]: [`n`], [_C(240, 1200)]: [`n`], [_C(240, 1080)]: [`w`] };
 export var xC = (e) => {
   let t = _C(ROAD_GRID_NODES[e].x, ROAD_GRID_NODES[e].z);
@@ -106,7 +107,7 @@ export var LaneNetwork = class {
       },
       n = [];
     for (let r of e.roads) {
-      let e = r.def.id === `ring` ? 19.4 : 13.9,
+      let e = r.def.id.startsWith(`ring`) || r.def.id === `causeway` ? 19.4 : 13.9,
         i = r.points.map((e) => [e.x - e.tz * 3, e.z + e.tx * 3]),
         a = r.points.map((e) => [e.x + e.tz * 3, e.z - e.tx * 3]).reverse();
       n.push({ fwd: t(r.def.id, i, e), back: t(r.def.id, a, e) });

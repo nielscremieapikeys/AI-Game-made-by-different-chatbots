@@ -1,4 +1,5 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { onViceBeach } from '../world/viceLayout.js';
 import { Quaternion, Vector3 } from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Ex, Tx, e5, wx } from '../audio/audioEngine.js';
@@ -294,6 +295,7 @@ export var vA = class {
   surfaceAt(e, t) {
     if (yA(e, t)) return `asphalt`;
     for (let [n, r] of this.near(e, t)) if (r.dist <= this.roads[n].halfTotal) return `asphalt`;
+    if (onViceBeach(e, t)) return `sand`;
     return xT(e, t) < -0.05 ? `water` : bT(e, t) > 0.5 && yT(e, t) < 64 ? `sand` : `grass`;
   }
 };

@@ -1,9 +1,10 @@
 import './styles/game.css';
 import { preloadModelPack } from './game/assets/modelBuffer.js';
+import { preloadViceAssets } from './game/world/viceData.js';
 
 // Binary model data must be in memory before any game module builds geometry.
 async function boot() {
-  await preloadModelPack();
+  await Promise.all([preloadModelPack(), preloadViceAssets()]);
   await import('./game/game/Game.js');
 }
 
