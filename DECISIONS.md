@@ -64,3 +64,18 @@ A system may expose interfaces to other systems, but two systems should not inde
 **Status:** Implemented
 
 Bayside is by far the most complete playable source and its bundle keeps property/method names, so it could be converted back into modules (only 63 library symbols to map). Cybercab features are ported into this runtime instead of rebuilding everything from a blockout. World convention stays three.js Y-up, metres. Recovered code stays JavaScript; new, clean systems may be TypeScript.
+
+
+## DEC-009 – Bound dynamic city street lights to the player vicinity
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested
+
+Streetlamp meshes remain instanced. Real-time point lights are limited to a small local pool (10 for Bayside and 12 for Vice Coast) and reposition to the nearest placed lamps around the current player focus. These lights do not cast shadows. This gives nearby streets real light falloff without creating hundreds of simultaneous dynamic lights. Source lamp placement datasets remain the placement authority.
+
+## DEC-010 – Police siren state belongs to the active police vehicle
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested
+
+The police siren is a player-controlled state available only while driving the Cybercab police interceptor. The audio engine owns playback of the two supplied siren loops; the vehicle visual owns alternating red/blue roof-light emissive state. The J-key toggles the authoritative gameplay state, and replacing the active vehicle resets it.
