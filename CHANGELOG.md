@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.4.0] - 2026-12-29
+
+### Added
+- Added directional atmospheric sun shafts, a richer twinkling night-star layer and cloud-aware ray attenuation to the sky shader.
+- Made bloom strength and threshold adapt to the day/night level.
+- Added bounded, shadowless dynamic street-light pools to Bayside and Vice Coast that track the nearest existing lamp placements.
+- Added Cybercab police siren audio mappings and a J-key toggle restricted to the police interceptor.
+- Added alternating red/blue emergency-light animation and a matching in-game controls hint.
+- Kept the Robotaxi's four original wheel assemblies animated around the shared Aurum GLB exterior.
+- Expanded the Playwright smoke test to cover the police purchase/siren toggle, day/sunset/night, bloom and both city lighting pools.
+
+### Verification
+- GitHub Actions CI passed: `npm test` 33/33 and `npm run build` succeeded (Vite transformed 62 modules).
+- Playwright headless Chromium passed: three Cybercab dealer models loaded; Aurum GT was bought and accelerated to ~15 m/s; Robotaxi Aurum GLB and four-wheel rig rendered; police interceptor was purchased after a real garage expansion and its siren/lightbar toggled on and off.
+- Day, sunset and night sky profiles, night-adaptive bloom and local street-light pools in both cities passed browser assertions.
+- Browser reported no console/network errors.
+- Manual hardware-accelerated visual review of GLB materials/orientation, first-person visibility, Robotaxi door animation and night lighting remains open.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added
