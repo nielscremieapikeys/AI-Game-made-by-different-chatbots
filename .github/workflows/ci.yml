@@ -33,3 +33,16 @@ jobs:
         run: npm test
       - name: Build browser game
         run: npm run build
+      - name: Install Playwright
+        run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Cybercab browser smoke test
+        run: SMOKE_SCRIPT=tools/smoke-cybercab.cjs node tools/smoke.cjs smoke-output
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cybercab-browser-smoke
+          path: smoke-output/
+          if-no-files-found: warn
