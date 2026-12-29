@@ -1,11 +1,15 @@
 # Shared contracts
 
-This directory may contain shared types, interfaces, events, commands, schemas, and data contracts used by multiple game systems.
+This directory contains canonical cross-system data contracts. Contracts may evolve as the unified game is integrated; update consumers and tests together when a shape changes.
 
-Use it when central definitions improve consistency between contributors and systems. Contracts are part of the implementation and may evolve during the integration.
+## Vehicle contract
 
-Contributors may add, rename, move, redesign, merge, or remove contracts when needed to build the unified game. Update dependent systems and documentation together when changing a shared definition.
+vehicle.ts is the current shared vehicle boundary. It defines:
+- Vehicle source provenance and categories.
+- Chassis dimensions and drivetrain layouts.
+- Source-specific Bayside handling records and Cybercab tuning references.
+- Common motion profiles, control input and simulation state.
 
-Document units, coordinate spaces, nullability, ownership, and serialization expectations where relevant. Keep one coherent definition for concepts that genuinely need to be shared.
+Source-specific values must remain identifiable. In particular, Bayside grip/drag fields must not be silently relabelled as measured tyre friction/aerodynamic coefficients. Use an explicit, documented adapter.
 
-No contract is frozen by the original 0.0.1 baseline.
+The vehicle simulator currently uses a first-pass bicycle/longitudinal approximation. The Cybercab four-wheel suspension, tyre-force, collision and damage model remains a required integration task.
