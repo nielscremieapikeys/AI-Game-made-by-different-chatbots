@@ -207,6 +207,7 @@ export function buildViceCity(scene, physics, ground) {
   const lightFocus = new Vector3(Infinity, 0, Infinity);
   let lightRefresh = 0;
   let activeLampIndices = [];
+  let activeLampDistances = [];
 
   const wall = [];
   for (let lz = VICE_LAND.z0 + 4; lz < VICE_LAND.z1; lz += 4) {
@@ -265,6 +266,7 @@ export function buildViceCity(scene, physics, ground) {
         .slice(0, streetLights.length);
 
       activeLampIndices = nearest.map(({ index }) => index);
+      activeLampDistances = nearest.map(({ distanceSq }) => Math.sqrt(distanceSq));
       streetLights.forEach((light, index) => {
         const lamp = lampPositions[nearest[index]?.index];
         if (!lamp) {
@@ -281,6 +283,7 @@ export function buildViceCity(scene, physics, ground) {
         activeLights: activeLampIndices.length,
         configuredLights: streetLights.length,
         totalIntensity: streetLights.reduce((sum, light) => sum + light.intensity, 0),
+        nearestLampDistance: activeLampDistances.length ? Math.min(...activeLampDistances) : null,
       };
     },
   };
