@@ -309,6 +309,58 @@ module.exports = async (page, out) => {
   assert.equal(police.policeSirenActive, false);
   assert.ok(police.policeLightbar.total < 1, 'inactive siren should dim the lightbar');
 
+  // Exercise Taxi Mode's automatic offer, pickup/boarding, passenger route,
+  // safe-driving stars, fare credit, statistics and ride-history lifecycle.
+  await page.evaluate(() => window.bayside.traffic('off'));
+  await page.evaluate(() => window.bayside.teleport(40, 1200, Math.PI / 2));
+  const taxiStatsBefore = await page.evaluate(() => window.bayside.robotaxi().stats);
+  const taxiStarted = await page.evaluate(() => window.bayside.offerTaxiRide());
+  assert.equal(taxiStarted, true, 'Taxi Mode should generate an automatic ride request');
+  let taxiState = await page.evaluate(() => window.bayside.robotaxi());
+  assert.equal(taxiState.taxiOn, true);
+  assert.equal(taxiState.job?.phase, 'pickup');
+  assert.ok(taxiState.auto, 'Taxi Mode should dispatch the shared autopilot to pickup');
+
+  const destinationAssigned = await page.evaluate(() => window.bayside.setTaxiTestDestination('depot'));
+  assert.equal(destinationAssigned, true, 'Taxi Mode should resolve a valid destination route');
+  taxiState = await page.evaluate(() => window.bayside.robotaxi());
+  assert.ok(taxiState.job.metres > 80 && taxiState.job.metres < 1200,
+    `test fare route should be long enough to exercise driving: ${JSON.stringify(taxiState.job)}`);
+  assert.ok(taxiState.job.fare >= 200, 'Taxi Mode should calculate a positive fare from route distance');
+
+  // Move the vehicle to the requested curb to exercise the real pickup state
+  // transition and pedestrian boarding logic without a long empty approach.
+  await page.evaluate(({ x, z, heading }) => window.bayside.teleport(x, z, heading), taxiState.job.person);
+  await page.evaluate(() => window.bayside.advance(0.2));
+  taxiState = await page.evaluate(() => window.bayside.robotaxi());
+  assert.equal(taxiState.job?.phase, 'boarding', 'arrival at pickup should enter passenger boarding');
+  await page.evaluate(() => window.bayside.advance(1.5));
+  taxiState = await page.evaluate(() => window.bayside.robotaxi());
+  assert.equal(taxiState.job?.phase, 'ride', 'passenger should board and begin the fare route');
+  assert.ok(taxiState.auto, 'Taxi Mode should engage autopilot for the passenger destination');
+
+  let taxiTrip = taxiState;
+  for (let attempt = 0; attempt < 36 && taxiTrip.job?.phase === 'ride'; attempt += 1) {
+    await page.evaluate(() => window.bayside.advance(1));
+    taxiTrip = await page.evaluate(() => window.bayside.robotaxi());
+  }
+  assert.equal(taxiTrip.job?.phase, 'alighting',
+    `Taxi Mode should arrive and start passenger alighting: ${JSON.stringify(taxiTrip.job)}`);
+  assert.equal(taxiTrip.stats.fares, taxiStatsBefore.fares + 1, 'completed fare should increment Taxi Mode fare statistics');
+  assert.ok(taxiTrip.stats.earned > taxiStatsBefore.earned, 'completed fare should increase earned income');
+  assert.ok(taxiTrip.stats.stars > taxiStatsBefore.stars, 'completed fare should record a passenger rating');
+  assert.equal(taxiTrip.history[0]?.kind, 'fare', 'completed Taxi Mode trip should be saved in ride history');
+  assert.ok(taxiTrip.history[0]?.money > 0, 'Taxi Mode ride history should record fare income');
+  assert.ok(taxiTrip.history[0]?.stars >= 1 && taxiTrip.history[0]?.stars <= 5,
+    'Taxi Mode passenger rating should stay within the one-to-five star range');
+
+  await page.evaluate(() => window.bayside.advance(5));
+  taxiTrip = await page.evaluate(() => window.bayside.robotaxi());
+  assert.equal(taxiTrip.job, null, 'passenger alighting should complete and clear the active job');
+  assert.equal(taxiTrip.taxiOn, true, 'Taxi Mode should remain enabled for subsequent requests');
+  await page.evaluate(() => window.bayside.taxi(false));
+  await page.evaluate(() => window.bayside.traffic('normal'));
+
   const roadInfrastructure = await page.evaluate(() => window.bayside.roadInfrastructureDiagnostics());
   assert.equal(roadInfrastructure.viceRoads, 142);
   assert.equal(roadInfrastructure.sidewalkRoads, 142);
