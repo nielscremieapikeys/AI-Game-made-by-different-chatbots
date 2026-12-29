@@ -213,10 +213,19 @@ module.exports = async (page, out) => {
   assert.ok(city.placedBuildingCount > city.sourceBuildingCount * 0.5,
     `Vice Coast should retain most source buildings: ${JSON.stringify(city)}`);
   assert.equal(city.placedBuildingCount, city.heroBuildingCount + city.blockBuildingCount);
-  assert.ok(city.placedPalmCount > city.sourcePalmCount * 0.32,
-    `source palms should populate the city and beach: ${JSON.stringify(city)}`);
-  assert.ok(city.placedLampCount > city.sourceLampCount * 0.2,
-    `source street lamps should populate the street grid: ${JSON.stringify(city)}`);
+  assert.ok(city.placedPalmCount > city.sourcePalmCount * 0.55,
+    `most clear source palm placements should render: ${JSON.stringify(city)}`);
+  assert.equal(
+    city.placedPalmCount,
+    Object.values(city.placedPalmSpecies).reduce((sum, count) => sum + count, 0),
+    'rendered palm diagnostics should account for every recognised source species',
+  );
+  assert.ok(city.palmColliderCount > 0 && city.palmColliderCount < city.placedPalmCount,
+    'palm collision sampling should stay bounded while all palms render');
+  assert.ok(city.placedLampCount > city.sourceLampCount * 0.5,
+    `most clear source street lamps should render: ${JSON.stringify(city)}`);
+  assert.ok(city.lampColliderCount > 0 && city.lampColliderCount < city.placedLampCount,
+    'lamp collision sampling should stay bounded while all lamps render');
   assert.ok(city.placedFurnitureCount > city.sourceFurnitureCount * 0.5,
     `source street furniture should populate sidewalks and plazas: ${JSON.stringify(city)}`);
 
