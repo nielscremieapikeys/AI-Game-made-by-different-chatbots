@@ -20,9 +20,9 @@ test('static world extractor reads JSON.parse string datasets without executing 
     "const ib = [{ id: 'connector_fixture' }];",
     "const sb = 'RHT';",
     "const ab = [{ id: 'pole_fixture' }];",
-    "const ob = JSON.parse('[{\\\"id\\\":\\\"curb_fixture\\\"},{\\\"id\\\":\\\"curb_fixture_2\\\"}]');",
+    `const ob = JSON.parse('[{"id":"curb_fixture"},{"id":"curb_fixture_2"}]');`,
     "throw new Error('The extractor must never execute the source bundle');",
-  ].join('\\n');
+  ].join(String.fromCharCode(10));
 
   try {
     writeFileSync(bundle, fixture, 'utf8');
