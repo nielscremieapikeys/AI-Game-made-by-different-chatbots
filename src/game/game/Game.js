@@ -1903,6 +1903,9 @@ var gameApp = new (class {
             assetName: this.cabModel?.externalModel?.userData?.assetName ?? null,
             hasExternalModel: !!this.cabModel?.externalModel,
             visible: !!this.cabModel?.root.visible,
+            wheelRigCount: this.cabModel?.wheels?.length ?? 0,
+            animatedWheelRigVisible: !!this.cabModel?.wheels?.length
+              && this.cabModel.wheels.every((wheel) => wheel.pivot.parent === this.cabModel.root && wheel.pivot.visible),
           },
           robotaxiActive: !!this.robotaxi?.cab,
         };
