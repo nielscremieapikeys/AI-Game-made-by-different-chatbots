@@ -37,3 +37,24 @@ test('renderer bloom adapts threshold and strength to night level', async () => 
   assert.match(source, /bloom\.strength = 0\.18 \+ this\.nightLevel \* 0\.13/);
   assert.match(source, /bloomDiagnostics\(\)/);
 });
+
+test('daytime sky uses rounded, domain-warped clouds with a soft horizon fade', () => {
+  assert.match(fO, /cloudWarpA/);
+  assert.match(fO, /cloudWarpB/);
+  assert.match(fO, /cloudPuffs/);
+  assert.match(fO, /cloudUnderside/);
+  assert.match(fO, /cloudHorizonFade/);
+  assert.match(fO, /cloudZenithFade/);
+});
+
+test('lighting uses soft filtered shadows, stronger sky fill and a restrained colour lift', async () => {
+  const fs = await import('node:fs/promises');
+  const post = await fs.readFile(new URL('../src/game/render/postprocessing.js', import.meta.url), 'utf8');
+  const day = await fs.readFile(new URL('../src/game/render/dayNight.js', import.meta.url), 'utf8');
+  assert.match(post, /this\\.gl\\.shadowMap\\.type = 2/);
+  assert.match(post, /sceneLuma/);
+  assert.match(post, /1\\.035/);
+  assert.match(day, /this\\.sun\\.shadow\\.radius = 3/);
+  assert.match(day, /1\\.08 \\+ 0\\.2 \\* f/);
+  assert.match(day, /Tx\\(0\\.8, 0\\.48, this\\.night\\)/);
+});

@@ -237,6 +237,10 @@ var aO = {
 		void main() {
 
 			gl_FragColor = texture2D( tDiffuse, vUv );
+			// A restrained saturation lift gives sunlit materials a little more colour
+			// without shifting the hue balance or flattening the filmic highlights.
+			float sceneLuma = dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+			gl_FragColor.rgb = mix( vec3( sceneLuma ), gl_FragColor.rgb, 1.035 );
 
 			// tone mapping
 
@@ -697,7 +701,7 @@ export var uO = class {
       (this.gl.toneMapping = 4),
       (this.gl.toneMappingExposure = 0.92),
       (this.gl.shadowMap.enabled = !0),
-      (this.gl.shadowMap.type = 1),
+      (this.gl.shadowMap.type = 2),
       addEventListener(`resize`, () => this.resize()),
       e.addEventListener(`webglcontextlost`, (e) => e.preventDefault()));
   }
@@ -796,11 +800,26 @@ void main() {
 
   col += uSunColor * smoothstep(0.99955, 0.9998, s) * 14.0 * uDisc;
   if (d.y > 0.0) {
-    vec2 p = d.xz / (d.y + 0.16) * 1.3 + vec2(uTime * 0.006, 0.0);
-    float c = smoothstep(uCloud, uCloud + 0.32, fbm(p * 1.4));
-    vec3 cloudCol = mix(uHorizon * 1.05 + uSunColor * 0.25, uHorizon * 0.6 + uZenith * 0.3, fbm(p * 3.1));
-    cloudCol += uSunColor * pow(s, 6.0) * 0.35;
-    col = mix(col, cloudCol, c * smoothstep(0.02, 0.22, d.y) * 0.9);
+    // A warped, multi-scale cloud field makes rounded cumulus masses instead of
+    // long stretched bands. The projection is clamped near the horizon to avoid
+    // the hard, smeared edge that appears during heavy weather.
+    vec2 cloudUv = d.xz / max(d.y + 0.24, 0.24);
+    cloudUv = cloudUv * 1.18 + vec2(uTime * 0.0025, -uTime * 0.0007);
+    float cloudWarpA = fbm(cloudUv * 0.44 + vec2(4.3, 1.7));
+    float cloudWarpB = fbm(cloudUv * 0.44 + vec2(-2.8, 8.1));
+    vec2 cloudP = cloudUv + (vec2(cloudWarpA, cloudWarpB) - 0.5) * 0.72;
+    float cloudMass = fbm(cloudP * 1.28);
+    float cloudPuffs = fbm(cloudP * 2.55 + vec2(uTime * 0.0015, -uTime * 0.002));
+    float cloudShape = cloudMass * 0.72 + cloudPuffs * 0.28;
+    float cloudBody = smoothstep(uCloud - 0.13, uCloud + 0.16, cloudShape);
+    float cloudHorizonFade = smoothstep(0.012, 0.22, d.y);
+    float cloudZenithFade = 1.0 - smoothstep(0.88, 0.995, d.y) * 0.24;
+    float cloudTop = smoothstep(0.36, 0.76, cloudPuffs * 0.56 + cloudMass * 0.44);
+    vec3 cloudUnderside = mix(uHorizon * 0.52 + uZenith * 0.07, uHorizon * 0.38 + uZenith * 0.22, uNight);
+    vec3 cloudLit = mix(vec3(0.82, 0.88, 0.96), uHorizon * 0.65 + uSunColor * 0.7, uNight);
+    cloudLit += uSunColor * pow(s, 4.0) * 0.2 * (1.0 - uNight);
+    vec3 cloudCol = mix(cloudUnderside, cloudLit, cloudTop);
+    col = mix(col, cloudCol, cloudBody * cloudHorizonFade * cloudZenithFade * 0.92);
     vec3 q = floor(d * 560.0);
     float starSeed = hash(q.xy + q.z * 17.0);
     float star = step(0.99845, starSeed);

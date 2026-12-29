@@ -93,12 +93,17 @@ function block(width, height, depth, x, y, z, rotationY, color) {
 }
 
 /** One InstancedMesh per primitive of a loaded model; `placements` are world matrices. */
-function instanceModel(group, model, placements, castShadow = true) {
+function instanceModel(group, model, placements, castShadow = true, transformMaterial = null) {
   if (!model || !placements.length) return;
   model.updateMatrixWorld(true);
   model.traverse((node) => {
     if (!node.isMesh) return;
-    const mesh = new InstancedMesh(node.geometry, node.material, placements.length);
+    const material = transformMaterial
+      ? Array.isArray(node.material)
+        ? node.material.map(transformMaterial)
+        : transformMaterial(node.material)
+      : node.material;
+    const mesh = new InstancedMesh(node.geometry, material, placements.length);
     const m = new Matrix4();
     placements.forEach((p, i) => mesh.setMatrixAt(i, m.multiplyMatrices(p, node.matrixWorld)));
     mesh.castShadow = castShadow;
@@ -245,7 +250,18 @@ export function buildViceCity(scene, physics, ground) {
       lampColliderCount++;
     }
   });
-  instanceModel(group, models.get('streetlamp_artdeco'), lamps, false);
+  // The source GLB has a KHR_materials_emissive_strength lamp core (14x).
+  // Clone only that material so the bulbs can follow the shared day/night cycle
+  // without mutating the cached source model or affecting other GLB instances.
+  const lampGlowMaterials = [];
+  instanceModel(group, models.get('streetlamp_artdeco'), lamps, false, (sourceMaterial) => {
+    if (sourceMaterial.name !== 'M_Lamp_Glow') return sourceMaterial;
+    const material = sourceMaterial.clone();
+    material.userData.dayNightBaseEmissiveIntensity = material.emissiveIntensity;
+    material.emissiveIntensity = 0;
+    lampGlowMaterials.push(material);
+    return material;
+  });
 
   // A small pool of warm point lights follows the nearest street lamps.
   // This avoids hundreds of expensive lights while keeping the street around
@@ -338,12 +354,18 @@ export function buildViceCity(scene, physics, ground) {
         placedRobotaxiStopTotemCount,
         chunks: chunks.size,
         configuredStreetLights: streetLights.length,
+        lampGlowMaterialCount: lampGlowMaterials.length,
+        lampGlowIntensity: lampGlowMaterials[0]?.emissiveIntensity ?? 0,
       };
     },
     setNight(night, focus = null) {
-      walls.emissiveIntensity = night * 0.75;
-      neonMaterial.emissiveIntensity = 0.2 + night * 2.4;
-      for (const light of streetLights) light.intensity = night * 18;
+      const nightLevel = Math.max(0, Math.min(1, Number(night) || 0));
+      walls.emissiveIntensity = nightLevel * 0.75;
+      neonMaterial.emissiveIntensity = 0.2 + nightLevel * 2.4;
+      for (const material of lampGlowMaterials) {
+        material.emissiveIntensity = material.userData.dayNightBaseEmissiveIntensity * nightLevel;
+      }
+      for (const light of streetLights) light.intensity = nightLevel * 18;
 
       if (!focus || !lampPositions.length) return;
       const now = performance.now();

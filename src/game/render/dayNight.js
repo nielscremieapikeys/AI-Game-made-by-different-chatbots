@@ -58,6 +58,7 @@ export var DayNightSky = class {
       (this.sun.castShadow = !0),
       (this.sun.shadow.bias = -4e-4),
       (this.sun.shadow.normalBias = 0.05),
+      (this.sun.shadow.radius = 3),
       this.setShadowQuality(2048),
       e.add(this.sun, this.sun.target, this.hemi),
       (e.fog = new FogExp2(0xbfd8ee, 3e-4)));
@@ -109,7 +110,7 @@ export var DayNightSky = class {
       _ = Math.round(n.z / h) * h;
     (this.sun.target.position.set(g, n.y, _),
       this.sun.position.set(g, n.y, _).addScaledVector(m, 200),
-      (this.hemi.intensity = Tx(s.hemi, c.hemi, l) * (1 + 0.2 * f) + this.flash * 2.6),
+      (this.hemi.intensity = Tx(s.hemi, c.hemi, l) * (1.08 + 0.2 * f) + this.flash * 2.6),
       this.hemi.color.copy(d.uZenith.value).lerp(new Color(`#ffffff`), 0.55));
     let v = this.scene.fog;
     if (
@@ -126,7 +127,7 @@ export var DayNightSky = class {
         (this.scene.environment = this.envTarget.texture),
         e?.dispose());
     }
-    this.scene.environmentIntensity = Tx(0.75, 0.45, this.night);
+    this.scene.environmentIntensity = Tx(0.8, 0.48, this.night);
   }
 };
 export var hO = `bayside-island-garage`;

@@ -29,3 +29,18 @@ test('Vice Coast marina practical lights follow the shared day-night cycle', asy
   assert.match(marina, /lightingDiagnostics\(\)/);
   assert.match(game, /this\.viceMarina\.setNight\(this\.sky\.night\)/);
 });
+
+test('Vice Coast GLB lamp emissive core is disabled in daylight and follows night level', async () => {
+  const source = await readFile(new URL('../src/game/world/viceCity.js', import.meta.url), 'utf8');
+  const asset = await readFile(new URL('../public/assets/cybercab/models/streetlamp_artdeco.glb', import.meta.url));
+  assert.equal(asset.toString('utf8', 0, 4), 'glTF');
+  const jsonLength = asset.readUInt32LE(12);
+  const gltf = JSON.parse(asset.toString('utf8', 20, 20 + jsonLength));
+  const glow = gltf.materials.find((material) => material.name === 'M_Lamp_Glow');
+  assert.equal(glow.extensions.KHR_materials_emissive_strength.emissiveStrength, 14);
+  assert.match(source, /sourceMaterial\\.name !== 'M_Lamp_Glow'/);
+  assert.match(source, /material\\.userData\\.dayNightBaseEmissiveIntensity = material\\.emissiveIntensity/);
+  assert.match(source, /material\\.emissiveIntensity = 0/);
+  assert.match(source, /dayNightBaseEmissiveIntensity \\* nightLevel/);
+  assert.match(source, /lampGlowMaterialCount: lampGlowMaterials\\.length/);
+});
