@@ -9,7 +9,6 @@ import {
   Vector3,
 } from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { VICE, VICE_PLACES } from './viceLayout.js';
 
 const FLOOR_Y = 3;
 const ROOM_WIDTH = 24;
