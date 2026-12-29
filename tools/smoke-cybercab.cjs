@@ -188,6 +188,17 @@ module.exports = async (page, out) => {
   assert.equal(police.policeSirenActive, false);
   assert.ok(police.policeLightbar.total < 1, 'inactive siren should dim the lightbar');
 
+  const roadInfrastructure = await page.evaluate(() => window.bayside.roadInfrastructureDiagnostics());
+  assert.equal(roadInfrastructure.viceRoads, 142);
+  assert.equal(roadInfrastructure.sidewalkRoads, 142);
+
+  const trafficInfrastructure = await page.evaluate(() => window.bayside.trafficInfrastructureDiagnostics());
+  assert.equal(trafficInfrastructure.viceSignalJunctions, 16);
+  assert.equal(trafficInfrastructure.viceSignalHeads, 56);
+  assert.equal(trafficInfrastructure.mappedSupplementalPoles, 4);
+  assert.equal(trafficInfrastructure.viceCrosswalkApproaches, 56);
+  assert.equal(trafficInfrastructure.viceCrosswalkStripes, 336);
+
   const interiorDiagnostics = await page.evaluate(() => window.bayside.interiorDiagnostics());
   assert.equal(interiorDiagnostics.rooms.length, 3);
   assert.equal(interiorDiagnostics.entrances.length, 3);
@@ -218,5 +229,7 @@ module.exports = async (page, out) => {
     policeSiren: police.policeSirenActive,
     policeLightbar: police.policeLightbar,
     interiors: interiorDiagnostics.rooms.map((room) => room.id),
+    roadInfrastructure,
+    trafficInfrastructure,
   });
 };
