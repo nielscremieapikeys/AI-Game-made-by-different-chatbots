@@ -153,8 +153,18 @@ module.exports = async (page, out) => {
   await page.evaluate(() => window.bayside.input({ steer: 0.8 }));
   await page.evaluate(() => window.bayside.advance(0.45));
   interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
+  assert.ok(Math.abs(interaction.debugSteerInput) > 0.1,
+    'debug driving input should reach the vehicle controller');
+  assert.ok(Math.abs(interaction.controllerSteerAngle) > 0.1,
+    'vehicle controller should produce a non-zero steering angle');
+  assert.ok(Math.abs(interaction.frontWheelSteer) > 0.1,
+    'front wheels should receive the controller steering angle');
+  await page.evaluate(() => new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve)),
+  ));
+  interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
   assert.ok(Math.abs(interaction.steeringWheelAngle) > 0.1,
-    'steering wheel should rotate in response to player steering');
+    'steering wheel should rotate in the rendered frame after player steering');
   assert.ok(Math.abs(interaction.driverHandsSteer) > 0.05,
     'driver hands should follow the steering wheel');
   assert.ok(

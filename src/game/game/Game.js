@@ -2079,6 +2079,9 @@ var gameApp = new (class {
         driverHandsVisible: !!this.model?.driverHands?.visible,
         steeringWheelAngle: this.model?.steering?.rotation?.z ?? null,
         driverHandsSteer: this.model?.driverHands?.rotation?.z ?? null,
+        frontWheelSteer: this.car?.wheels?.[0]?.steer ?? null,
+        controllerSteerAngle: this.car?.steerAngle ?? null,
+        debugSteerInput: this.debugInput?.steer ?? null,
         externalModelVisible: !!this.model?.externalModel?.visible,
       }),
       interiorDiagnostics: () => ({

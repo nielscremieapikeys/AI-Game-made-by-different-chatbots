@@ -1,7 +1,7 @@
 ## [0.5.9] - 2026-12-29
 
 ### Added
-- Added pivot-linked driver hands which rotate with the steering wheel in first-person; Chromium asserts the steering response and hand-to-wheel synchronization.
+- Added pivot-linked driver hands which rotate with the steering wheel in first-person; Chromium asserts the controller wheel angle, rendered steering wheel response and hand-to-wheel synchronization.
 - Added timed player-car entry and exit animations with obstacle-aware door-side selection, animated door panels, and smooth avatar movement between the door and driver seat.
 - Added a procedural alternating walk gait that blends into the seated limb pose, plus visible driver arms/hands around the steering wheel in the existing first-person cockpit view.
 - Reused the existing third-person and first-person camera modes; first-person hides the exterior GLB shell so the cockpit remains visible.
