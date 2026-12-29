@@ -111,9 +111,9 @@ module.exports = async (page, out) => {
   const skyReadings = [];
   for (const [label, hour] of [['day', 12], ['sunset', 18], ['night', 23]]) {
     await page.evaluate((value) => window.bayside.time(value), hour);
-    // DayNightSky updates in the real render loop, not in the fixed physics
-    // step exposed by advance(). Allow a few animation frames to run.
-    await page.waitForTimeout(350);
+    // Invoke the same sky update method used by the renderer to make this
+    // state check deterministic even on throttled background/headless tabs.
+    await page.evaluate(() => window.bayside.renderSky());
     const sky = await page.evaluate(() => window.bayside.skyDiagnostics());
     skyReadings.push({ label, ...sky });
   }
@@ -122,8 +122,8 @@ module.exports = async (page, out) => {
   assert.ok(skyReadings[2].night > 0.95, 'late night should use the night sky profile');
 
   // Move to an actual Vice Coast junction so the bounded pool selects nearby lamps.
-  await page.evaluate(() => window.bayside.teleport(2125, -100, 0));
-  await page.waitForTimeout(600);
+  await page.evaluate(() => window.bayside.walk(2125, -100));
+  await page.evaluate(() => window.bayside.renderSky());
   const nightLights = await page.evaluate(() => window.bayside.nightLightingDiagnostics());
   assert.equal(nightLights.configuredLights, 12);
   assert.ok(nightLights.availableLampPositions >= 12, 'Vice Coast must contain enough street lamps');
