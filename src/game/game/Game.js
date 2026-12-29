@@ -1869,6 +1869,7 @@ var gameApp = new (class {
       perceive: () => this.perceive(),
       sounds: () => this.audio.loaded,
       openGarage: () => this.openGarage(),
+      renderRobotaxi: () => this.presentCab(0, 1),
       vehicleDiagnostics: () => {
         const describe = (visual) => visual ? {
           id: visual.spec?.id ?? null,
