@@ -12,8 +12,9 @@
 - Added GitHub Actions CI for npm tests and the Vite browser build on main and integration branches.
 
 ### Verification status
-- GitHub Actions CI passed: `npm test` 21/21 and `npm run build` succeeded (62 modules transformed).
-- Real-browser review of GLB orientation, wheels, first-person visibility and Robotaxi animations remains open.
+- GitHub Actions CI passed: `npm test` 23/23 and `npm run build` succeeded (Vite transformed 62 modules).
+- Playwright headless Chromium passed: all three Cybercab dealer previews load, Aurum GT purchase succeeds, player vehicle accelerates to ~15 m/s on Marine Drive, and the autonomous Robotaxi renders the shared Aurum GLB. No console or network errors were reported.
+- Manual visual review of GLB orientation, wheel/door animations, first-person visibility and police lightbar day/night presentation remains open.
 
 ## [0.2.0] - 2026-12-29
 
