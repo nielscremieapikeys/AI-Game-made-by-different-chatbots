@@ -117,8 +117,10 @@ export var VehiclePhysics = class {
       const reboundDamping = axleTune
         ? axleTune.reboundDampingNspm / d
         : Math.sqrt(this.tuned.stiffness);
+      // Rapier exposes one symmetric travel limit; use the larger source-side
+      // excursion rather than summing compression and droop into extra travel.
       const maxTravel = t.sourceSuspension
-        ? t.sourceSuspension.maxCompressionM + t.sourceSuspension.maxDroopM
+        ? Math.max(t.sourceSuspension.maxCompressionM, t.sourceSuspension.maxDroopM)
         : t.travel;
       (this.vc.addWheel({ x: e, y, z: n }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, _, t.wheelRadius),
         this.vc.setWheelSuspensionRestLength(r, _),
