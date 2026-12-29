@@ -111,7 +111,9 @@ module.exports = async (page, out) => {
   const skyReadings = [];
   for (const [label, hour] of [['day', 12], ['sunset', 18], ['night', 23]]) {
     await page.evaluate((value) => window.bayside.time(value), hour);
-    await page.evaluate(() => window.bayside.advance(0.25));
+    // DayNightSky updates in the real render loop, not in the fixed physics
+    // step exposed by advance(). Allow a few animation frames to run.
+    await page.waitForTimeout(350);
     const sky = await page.evaluate(() => window.bayside.skyDiagnostics());
     skyReadings.push({ label, ...sky });
   }
