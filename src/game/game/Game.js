@@ -2033,6 +2033,19 @@ var gameApp = new (class {
       }),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
       viceCityDiagnostics: () => this.vice.cityDiagnostics(),
+      surfaceMaterialDiagnostics: () => {
+        const materials = this.world.kit.materials;
+        return Object.fromEntries(['road', 'asphalt', 'paver', 'concrete'].map((name) => {
+          const material = materials[name];
+          return [name, {
+            roughness: material.roughness,
+            hasRoughnessMap: !!material.roughnessMap,
+            roughnessColorSpace: material.roughnessMap?.colorSpace ?? null,
+            roughnessRepeat: material.roughnessMap?.repeat?.toArray?.() ?? null,
+            hasNormalMap: !!material.normalMap,
+          }];
+        }));
+      },
       marinaDiagnostics: () => this.viceMarina.diagnostics(),
       updateMarina: (time) => this.viceMarina.update(time),
       play: () => this.play(),

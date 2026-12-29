@@ -97,6 +97,30 @@ export async function buildWorld(e, t, n, r) {
         },
         n = { polygonOffset: !0, polygonOffsetFactor: -2, polygonOffsetUnits: -2 },
         r = (e, t, n) => ({ normalMap: loadTexture(e, t), normalScale: new Vector2(n, n) }),
+        q = (seed, base, spread, count = 2800) =>
+          S5(
+            canvasTexture(256, 256, seed, (ctx, width, height, random) => {
+              ctx.fillStyle = `rgb(${base},${base},${base})`;
+              ctx.fillRect(0, 0, width, height);
+              for (let index = 0; index < 180; index++) {
+                const x = random() * width;
+                const y = random() * height;
+                const radius = 3 + random() * 18;
+                const value = Math.max(0, Math.min(255, base + (random() - 0.5) * spread * 2));
+                const alpha = 0.035 + random() * 0.09;
+                ctx.fillStyle = `rgba(${value},${value},${value},${alpha})`;
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              for (let index = 0; index < count; index++) {
+                const value = Math.max(0, Math.min(255, base + (random() - 0.5) * spread * 2));
+                ctx.fillStyle = `rgba(${value},${value},${value},${0.12 + random() * 0.26})`;
+                ctx.fillRect(random() * width, random() * height, 0.6 + random() * 1.8, 0.6 + random() * 1.8);
+              }
+            }),
+            !1,
+          ),
         i = S5(
           canvasTexture(128, 128, 1, (e) => {
             let t = e.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -152,7 +176,8 @@ export async function buildWorld(e, t, n, r) {
                 }),
               );
             })(`#bdb5a6`, `#8d867a`, 51),
-            roughness: 0.9,
+            roughness: 0.94,
+            roughnessMap: q(52, 228, 34, 3600),
             ...n,
             ...r(`sidewalkNormal`, 1, 0.55),
           }),
@@ -171,7 +196,8 @@ export async function buildWorld(e, t, n, r) {
                   C5(e, t, n, r, 2500, [`rgba(60,60,64,0.6)`]));
               }),
             ),
-            roughness: 0.84,
+            roughness: 0.9,
+            roughnessMap: loadTexture(`asphaltRoughness`, 4),
             ...n,
             ...r(`asphaltNormal`, 4, 0.4),
           }),
@@ -183,7 +209,8 @@ export async function buildWorld(e, t, n, r) {
                   C5(e, t, n, r, 8e3, [`#2b2c2f`, `#46474b`, `#515256`, `#333438`]));
               }),
             ),
-            roughness: 0.86,
+            roughness: 0.92,
+            roughnessMap: loadTexture(`asphaltRoughness`, 4),
             ...n,
             ...r(`asphaltNormal`, 4, 0.4),
           }),
@@ -207,7 +234,8 @@ export async function buildWorld(e, t, n, r) {
                   e.strokeRect(0, 0, t, n));
               }),
             ),
-            roughness: 0.75,
+            roughness: 0.88,
+            roughnessMap: q(53, 214, 42, 2400),
             ...r(`concreteNormal`, 1.5, 0.5),
           }),
           lamp: e({ roughness: 0.4, emissive: 0xffd9a0, emissiveIntensity: 0.05 }),

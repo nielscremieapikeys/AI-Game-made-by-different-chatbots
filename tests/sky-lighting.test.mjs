@@ -81,3 +81,15 @@ test('cloud coverage is shared by day clouds and night-star visibility', () => {
   assert.ok(fO.includes('(1.0 - cloudCover)'));
   assert.ok(!fO.includes('(1.0 - c) * smoothstep(0.04, 0.28, d.y)'));
 });
+
+test('road, sidewalk and concrete surfaces use linear-space roughness variation', async () => {
+  const source = await (await import('node:fs/promises')).readFile(
+    new URL('../src/game/world/buildWorld.js', import.meta.url),
+    'utf8',
+  );
+  assert.ok(source.includes('roughnessMap: loadTexture(`asphaltRoughness`, 4)'));
+  assert.ok(source.includes('roughnessMap: q(52, 228, 34, 3600)'));
+  assert.ok(source.includes('roughnessMap: q(53, 214, 42, 2400)'));
+  assert.ok(source.includes('S5(\n            canvasTexture(256, 256, seed'));
+  assert.ok(source.includes('normalScale: new Vector2(n, n)'));
+});

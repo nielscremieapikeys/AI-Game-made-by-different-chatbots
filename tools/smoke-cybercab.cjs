@@ -38,6 +38,15 @@ module.exports = async (page, out) => {
   await page.waitForFunction(() => window.bayside.state().mode === 'drive');
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
 
+  const surfaceMaterials = await page.evaluate(() => window.bayside.surfaceMaterialDiagnostics());
+  for (const name of ['road', 'asphalt', 'paver', 'concrete']) {
+    assert.equal(surfaceMaterials[name].hasRoughnessMap, true, `${name} should use a roughness map`);
+    assert.equal(surfaceMaterials[name].hasNormalMap, true, `${name} should retain its normal map`);
+    assert.equal(surfaceMaterials[name].roughnessColorSpace, '', `${name} roughness data must not be sRGB colour data`);
+  }
+  assert.deepEqual(surfaceMaterials.road.roughnessRepeat, [4, 4]);
+  assert.deepEqual(surfaceMaterials.asphalt.roughnessRepeat, [4, 4]);
+
   const cybercabStops = await page.evaluate(() => window.bayside.cybercabStopDiagnostics());
   assert.equal(cybercabStops.count, 10, 'all source Cybercab Robotaxi stops should be selectable');
   assert.equal(cybercabStops.totemCount, 10,
