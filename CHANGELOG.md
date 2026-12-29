@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.0] - 2026-12-29
+
+### Added
+- Added three accessible Vice Coast interiors: Oceanfront Hotel Lobby, Neon Club and Ocean Drive Boutique.
+- Added separate furnished interior scenes with marble/wood/velvet materials, counters, seating, display racks, dance floor details and local lighting.
+- Added Rapier floor and wall colliders plus a deliberately open doorway in each room.
+- Added visible exterior neon portal frames; E enters and exits, restoring the exact saved exterior player position.
+- Kept exterior terrain streaming, road traffic and world discoveries anchored to the outside world while the player explores an interior.
+
+### Verification
+- GitHub Actions CI passed: `npm test` 36/36 and `npm run build` succeeded.
+- Playwright headless Chromium entered and exited all three interiors and confirmed each room visibility/active state and exterior return position.
+- Existing Cybercab dealership, driving, Robotaxi, police siren, day/night, bloom and city lighting checks also passed.
+- Browser reported no console/network errors.
+- Interior art direction and portal placement still need manual review on a hardware-accelerated device.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added
