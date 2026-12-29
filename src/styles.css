@@ -1,0 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  color-scheme: dark;
+  font-family: 'Manrope', system-ui, sans-serif;
+  background: #101923;
+  color: #eef4f7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+html, body, #game-root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { min-width: 320px; }
+#game-canvas { display: block; width: 100%; height: 100%; outline: none; }
+#hud { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 22px; pointer-events: none; }
+.hud-top, .hud-bottom { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.brand-panel, .speed-panel, .control-panel, .status-panel {
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 13px;
+  background: rgba(8, 17, 26, .76);
+  box-shadow: 0 12px 34px rgba(0,0,0,.18);
+  backdrop-filter: blur(14px);
+}
+.brand-panel { display: flex; flex-direction: column; gap: 3px; min-width: 220px; padding: 13px 16px; }
+.eyebrow { color: #9dc8d9; font: 500 10px 'DM Mono', monospace; letter-spacing: .18em; }
+.brand-panel strong { font-size: 19px; letter-spacing: -.03em; }
+.subtle { color: #9eacb5; font-size: 11px; }
+.speed-panel { min-width: 160px; padding: 12px 17px; text-align: right; }
+.speed-panel div { display: flex; align-items: baseline; justify-content: flex-end; gap: 5px; }
+.speed-panel div strong { font: 400 43px 'DM Mono', monospace; letter-spacing: -.08em; }
+.speed-panel div span { color: #afbdc5; font-size: 11px; }
+.gear { color: #e6d2a3; font: 500 13px 'DM Mono', monospace; }
+.hud-bottom { align-items: flex-end; }
+.control-panel { display: flex; flex-direction: column; gap: 7px; padding: 12px 15px; color: #c4d0d5; font-size: 11px; }
+.control-panel strong { color: #9dc8d9; font: 500 10px 'DM Mono', monospace; letter-spacing: .16em; }
+kbd { display: inline-block; min-width: 22px; padding: 2px 5px; border: 1px solid #71808a; border-bottom-width: 2px; border-radius: 4px; color: #f0f3f5; font: 10px 'DM Mono', monospace; text-align: center; }
+.status-panel { max-width: 330px; padding: 10px 13px; color: #c2d0d5; font-size: 11px; text-align: right; }
+#fatal-error { position: fixed; inset: auto 16px 16px; padding: 16px; border: 1px solid #a34a4a; border-radius: 10px; background: #351919; color: #ffe4e4; font-size: 13px; }
+@media (max-width: 640px) {
+  #hud { padding: 12px; }
+  .brand-panel { min-width: 0; padding: 10px; }
+  .brand-panel strong { font-size: 15px; }
+  .speed-panel { min-width: 116px; padding: 9px 10px; }
+  .speed-panel div strong { font-size: 34px; }
+  .control-panel { max-width: 230px; padding: 10px; font-size: 10px; }
+  .status-panel { max-width: 140px; font-size: 10px; }
+}

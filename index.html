@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101923" />
+    <meta name="description" content="Unified open-world driving game development build." />
+    <title>Unified Game — Development Build</title>
+  </head>
+  <body>
+    <main id="game-root">
+      <canvas id="game-canvas" aria-label="3D gamewereld"></canvas>
+      <section id="hud" aria-live="polite">
+        <div class="hud-top">
+          <div class="brand-panel">
+            <span class="eyebrow">UNIFIED GAME</span>
+            <strong id="district-name">Central District</strong>
+            <span class="subtle">Development build · Island blockout</span>
+          </div>
+          <div class="speed-panel">
+            <span class="eyebrow">SPEED</span>
+            <div><strong id="speed-value">0</strong><span> km/h</span></div>
+            <span id="gear-value" class="gear">P</span>
+          </div>
+        </div>
+        <div class="hud-bottom">
+          <div class="control-panel">
+            <strong>RIJCONTROLES</strong>
+            <span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> sturen en rijden</span>
+            <span><kbd>SPATIE</kbd> handrem · <kbd>R</kbd> reset</span>
+          </div>
+          <div id="status-message" class="status-panel">Physics initialiseren…</div>
+        </div>
+      </section>
+      <div id="fatal-error" role="alert" hidden></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

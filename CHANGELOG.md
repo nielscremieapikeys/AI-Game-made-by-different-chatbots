@@ -1,33 +1,31 @@
 # Changelog
 
-Notable changes to the shared game project are recorded here.
+## [0.1.0] - 2026-12-29
+
+### Added
+- First Vite + TypeScript application shell.
+- Three.js scene renderer with shadows, tone mapping, fog and follow camera.
+- Rapier 3D physics world and initial rigid-body vehicle controller.
+- Initial circular island blockout, five district zones, road network and placeholder buildings.
+- Basic driving HUD and ZQSD input handling.
+- AI contributor guide, current-state report, development backlog and decision records.
+- Initial source-evidence integration matrix. The matrix explicitly records that the two Cybercab ZIP files have not yet been extracted.
+
+### Known limitations
+- The source matrix is incomplete.
+- Vehicle dynamics are an initial arcade rigid-body controller, not a fully tuned raycast-wheel/suspension model.
+- World geometry and assets are placeholders, not source-prototype parity.
+- Garage, robotaxi, NPC traffic, pedestrians, phone apps, missions, economy, audio and save/load are not yet integrated.
+- Dependencies have not been installed and the project has not yet been built or run in a browser in the authoring environment.
 
 ## [0.0.2] - 2026-12-29
 
 ### Changed
-- Superseded the documentation-only 0.0.1 scope with the owner's explicit authorization to build one unified game from all three archived prototypes.
-- Replaced legacy architecture restrictions with broad authority to refactor the repository, redesign architecture, change interfaces, and implement gameplay.
-- Replaced the reference-only archive policy with a source-material policy that permits inspection, extraction, reuse, adaptation, and integration of prototype code and assets.
-- Updated the project specification to require a complete feature inventory and an integration disposition for every relevant feature from every source.
-- Clarified that overlapping systems must preserve the union of useful capabilities rather than dropping functionality simply because it appears more than once.
-- Clarified that the existing folder layout, stack, coordinate convention, names, and contracts are not permanent constraints.
-
-### Current source projects
-- `archive/Bayside Island Garage Edition.html`
-- `archive/Cybercab-Robotaxi-Fase3-Polished-Playable.zip`
-- `archive/Cybercab-Robotaxi-v0.54.0-production.zip`
-
-### Scope
-- Gameplay implementation and full architecture changes are authorized.
-- The objective is one integrated, playable game, not three disconnected prototypes behind one menu.
+- Authorised full integration and architecture reset for the three source prototypes.
+- Removed the former documentation-only scope and archive reference-only restrictions.
+- Allowed prototype code and assets to be inspected, extracted, adapted and integrated.
 
 ## [0.0.1] - 2026-12-29
 
 ### Added
-- Created the initial documentation baseline for a game developed by multiple AI assistants.
-- Added the original architecture, specification, and changelog.
-- Added the initial `src/core/`, `src/world/`, `src/render/`, and `src/contracts/` directory structure.
-- Added the original repository guidance and archive documentation.
-
-### Historical context
-- Version 0.0.1 was a documentation-only baseline. Its restrictions are superseded by version 0.0.2.
+- Initial documentation and source directory scaffold.

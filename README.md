@@ -1,73 +1,35 @@
 # AI Game Made by Different Chatbots
 
-A single game project developed collaboratively by multiple AI assistants. GitHub is the shared source of truth so any assistant can continue from the latest committed project state without relying on another assistant's chat history.
+One shared 3D open-world driving game developed by multiple AI assistants. GitHub is the shared source of truth.
 
-## Main objective
+## Current direction
 
-Combine the functionality, gameplay, systems, code, and useful assets from **all three original game prototypes** into one coherent, playable game.
+Build one integrated game from all three original sources in `archive/`. The current branch contains the first runnable application foundation: Three.js rendering, Rapier physics setup, an initial arcade rigid-body vehicle controller, a simple island blockout and a driving HUD.
 
-The goal is one integrated game, not three separate games placed behind one launcher. When prototypes contain overlapping systems, consolidate them while retaining the full set of useful capabilities and options.
+The foundation is not yet a full prototype merge. The two Cybercab ZIP archives still require complete extraction and source-level inspection.
 
-## Owner authorization
+## Development setup
 
-**The project owner has authorized a full integration and architecture reset (2026-12-29).**
+Requirements: Node.js 22.12+ and npm.
 
-Earlier documentation-only limits and legacy restrictions are superseded. AI contributors working on this integration may freely inspect, extract, reuse, adapt, merge, rewrite, move, rename, replace, add, or remove project files and interfaces as technically needed to build the unified game. Gameplay implementation is authorized.
+- Install: `npm install`
+- Run locally: `npm run dev`
+- Type check: `npm run typecheck`
+- Production build: `npm run build`
 
-There is no blanket prohibition on using code or assets from `archive/`. Choose the soundest integration method and document important decisions.
+Controls use physical keyboard codes for AZERTY: ZQSD (WASD positions), Space for handbrake and R to reset the vehicle.
 
-## Original game sources
+## Project files
 
-All three source prototypes currently stored in `archive/` must be examined:
+- `ARCHITECTURE.md` — integration architecture and owner authorization.
+- `SPEC.md` — unified-game specification.
+- `AGENTS.md` — instructions for AI contributors.
+- `CURRENT_STATE.md` — evidence-backed implementation status.
+- `TASKS.md` — prioritized development backlog.
+- `DECISIONS.md` — technical decision records.
+- `docs/integration/UNIFIED_GAME_INTEGRATION_MATRIX.md` — source inventory and integration mapping.
+- `archive/` — original prototype sources.
 
-1. `archive/Bayside Island Garage Edition.html`
-2. `archive/Cybercab-Robotaxi-Fase3-Polished-Playable.zip`
-3. `archive/Cybercab-Robotaxi-v0.54.0-production.zip`
+## Important status note
 
-Inspect ZIP contents fully. Do not assume the filenames describe every system inside them. Build an inventory that maps every relevant feature from every source to the unified game.
-
-## Working principles
-
-- Preserve the union of useful functionality from all three prototypes.
-- Do not discard a feature merely because another prototype has a feature with a similar name.
-- Where systems overlap, consolidate implementation while keeping distinct capabilities, behaviours, settings, and player-facing options.
-- Choose and evolve the architecture based on what the integrated game actually needs.
-- Existing folder boundaries, names, interfaces, stack choices, and documents are starting material, not permanent constraints.
-- Keep the project buildable and testable as it grows.
-- Record current status, decisions, known issues, and next actions so another AI can continue.
-
-## Current repository layout
-
-The source layout may evolve during integration:
-
-```text
-.
-├── ARCHITECTURE.md
-├── CHANGELOG.md
-├── README.md
-├── SPEC.md
-├── archive/
-│   ├── Bayside Island Garage Edition.html
-│   ├── Cybercab-Robotaxi-Fase3-Polished-Playable.zip
-│   ├── Cybercab-Robotaxi-v0.54.0-production.zip
-│   └── README.md
-└── src/
-    ├── contracts/
-    ├── core/
-    ├── render/
-    └── world/
-```
-
-## Current technical direction
-
-Three.js + TypeScript is a candidate direction, not a mandatory lock. Inspect the prototypes and choose the stack and architecture that best support a unified, maintainable, performant game. The existing Y-up / metre-scale convention is also open to revision if integration work demonstrates a better consistent choice.
-
-## Start here
-
-1. Read `SPEC.md` for the unified-game objective.
-2. Read `ARCHITECTURE.md` for the current integration direction and collaboration expectations.
-3. Inspect all three source prototypes.
-4. Check the latest GitHub state before making changes.
-5. Update project status and handoff information as work progresses.
-
-The human owner defines the product goal. AI contributors have broad technical autonomy to implement that goal.
+A file in the backlog is not implemented just because it has been planned. A system is complete only after code exists and its required checks have passed.
