@@ -286,11 +286,15 @@ export var RobotaxiModel = class {
     legacy.visible = false;
     this.root.add(legacy);
 
+    // Reparent the original four animated wheel assemblies out of the hidden
+    // procedural body group. RobotaxiModel.roll() continues to animate them.
+    for (const wheel of this.wheels) this.root.add(wheel.pivot);
+
     const external = createCybercabModel('aurum_cab', {
       width: 1.95,
       height: 1.22,
       length: 4.5,
-    });
+    }, { hideWheelMeshes: true });
     if (external) {
       this.externalModel = external;
       this.root.add(external);
