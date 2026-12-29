@@ -3,6 +3,11 @@ const assert = require('node:assert/strict');
 module.exports = async (page, out) => {
   const diagnostics = () => page.evaluate(() => window.bayside.vehicleDiagnostics());
   const state = () => page.evaluate(() => window.bayside.state());
+  const capture = async (name) => {
+    if (process.env.CAPTURE_SMOKE_SCREENSHOTS === '1') {
+      await page.screenshot({ path: `${out}/${name}.png`, timeout: 90000 });
+    }
+  };
 
   await page.evaluate(() => {
     window.bayside.play();
@@ -34,7 +39,7 @@ module.exports = async (page, out) => {
     assert.equal(preview.hasExternalModel, true);
     assert.equal(preview.policeLightbar, police);
     await page.waitForTimeout(1200);
-    await page.screenshot({ path: `${out}/${id}-dealer.png` });
+    await capture(`${id}-dealer`);
   }
 
   // Buy the affordable sports preset with the default fresh-save balance.
@@ -60,7 +65,7 @@ module.exports = async (page, out) => {
   await page.evaluate(() => window.bayside.input(null));
   const moving = await state();
   assert.ok(Math.abs(moving.speed) > 3, `Cybercab did not accelerate: ${moving.speed}`);
-  await page.screenshot({ path: `${out}/cybercab-sport-driving.png` });
+  await capture('cybercab-sport-driving');
 
   // Exercise the same Aurum GLB on the autonomous Robotaxi rendering path.
   await page.evaluate(() => window.bayside.walk(-40, 1203));
@@ -76,7 +81,7 @@ module.exports = async (page, out) => {
     null,
     { timeout: 15000 },
   );
-  await page.screenshot({ path: `${out}/robotaxi-aurum.png` });
+  await capture('robotaxi-aurum');
 
   const finalDiagnostics = await diagnostics();
   assert.equal(finalDiagnostics.robotaxi.assetName, 'aurum_cab');
