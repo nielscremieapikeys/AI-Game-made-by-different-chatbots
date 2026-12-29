@@ -59,7 +59,7 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
         spec,
         { ...DEFAULT_SETUP, parts: { ...DEFAULT_SETUP.parts } },
         0,
-        0.05, // Floor-aligned body origin for this flat-world physics fixture.
+        0, // Static equilibrium pose on the fixture floor for the source spring rates.
         0,
         0,
         () => 'asphalt',
