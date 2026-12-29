@@ -1,8 +1,8 @@
 # Current project state
 
-**Project revision:** 0.2.0
-**Updated:** 2026-12-29 (Claude)
-**Phase:** Playable browser game on the recovered Bayside runtime; Cybercab integration next
+**Project revision:** 0.3.0
+**Updated:** 2026-12-29 (ChatGPT integration branch)
+**Phase:** Playable Bayside runtime; Cybercab GLB vehicle integration in progress on `integration/cybercab-player-vehicles`
 
 ## Run it
 ```
@@ -29,11 +29,23 @@ Verified 2026-12-29 (headless Chromium, software WebGL): boots without console e
 Verified: causeway crossing at 140 km/h, autopilot drives to a Vice destination, no console errors.
 Simplifications versus the Cybercab source: all streets are two-lane (source: up to four), the return street (x=-65.5) and the z=-370 street are omitted, every 2nd palm and 3rd lamp is placed, marina pier and interiors are not built yet.
 
+## Cybercab vehicle integration (0.3.0 work branch)
+
+Implemented on `integration/cybercab-player-vehicles`:
+- Preloads the Aurum cab, Miami sedan and coastal SUV GLB assets through the existing Vice Coast asset pipeline.
+- Adds three dealership catalogue entries: Aurum GT, Coastal Cyber SUV and Miami Police Interceptor.
+- Adapts the source GLB axis basis and fits each model to the chassis dimensions before display.
+- Reuses the existing Bayside/Rapier vehicle controller and animated wheel rig for player-owned Cybercab vehicles.
+- Uses the same Aurum GLB asset for the autonomous Robotaxi visual.
+- Adds automated tests for axis conversion, model fitting, wheel-mesh isolation and catalogue mappings.
+
+Not yet verified in a real browser session: visual orientation/scale of each GLB, showroom previews, first-person visibility, wheel alignment while driving, Robotaxi door/wheel animation and the police lightbar under day/night lighting. The Robotaxi keeps its previous interaction rig hidden for compatibility; the Aurum exterior is the new visible model.
+
 ## Not done yet
-Cybercab vehicles (GLB models in `public/assets/cybercab/models/`, three tuning presets), Cybercab audio (`public/assets/cybercab/audio/`), police siren, weather sounds, venues/interiors, marina. See TASKS.md.
+Cybercab audio (`public/assets/cybercab/audio/`), police siren, weather sounds, venues/interiors, marina; browser verification and refinement of the new Cybercab GLB integration are still pending. See TASKS.md.
 
 ## Note on branch `integration/chatgpt-playable-foundation`
 Its blockout world and placeholder vehicle were not merged (superseded by the full Bayside runtime). Its extracted Cybercab datasets (`public/data/cybercab/source-datasets.json`) are useful input for the next step.
 
 ## Immediate next action
-Add the Cybercab vehicles to the dealership/robotaxi, then wire the Cybercab audio into `AudioEngine`, then venues/interiors.
+Run CI and a browser playtest for the three Cybercab vehicles, correct visual/animation issues, then wire the Cybercab audio into `AudioEngine` and continue with venues/interiors.
