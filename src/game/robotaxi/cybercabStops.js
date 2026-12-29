@@ -103,7 +103,11 @@ export const nearestCybercabCurbPlace = (x, z, maxDistance = 32) => {
   for (const zone of CYBERCAB_CURB_ZONES) {
     for (let i = 1; i < zone.curbPoints.length; i++) {
       const projection = projectOnSegment(x, z, zone.curbPoints[i - 1], zone.curbPoints[i]);
-      if (best && projection.distance >= best.distance) continue;
+      const equalDistance = best && Math.abs(projection.distance - best.distance) < 1e-6;
+      if (best && (
+        projection.distance > best.distance + 1e-6 ||
+        (equalDistance && zone.lengthMeters >= best.zone.lengthMeters)
+      )) continue;
       const sidewalkA = zone.sidewalkPoints[i - 1];
       const sidewalkB = zone.sidewalkPoints[i];
       const sidewalk = {
