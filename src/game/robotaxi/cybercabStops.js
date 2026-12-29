@@ -38,3 +38,20 @@ const toWorldStop = (source) => ({
  * +Y up, so only the city placement offset is applied.
  */
 export const CYBERCAB_ROBOTAXI_STOPS = sourceStops.map(toWorldStop);
+
+/**
+ * Place a Taxi Mode passenger at the source-authored waiting area when the
+ * destination has one. Non-source destinations keep the existing lane-side
+ * fallback pose.
+ */
+export const taxiPassengerSpawn = (place, laneSidePose) => {
+  const waitArea = place?.passengerWaitArea;
+  if (!waitArea?.center) return laneSidePose;
+  return {
+    x: waitArea.center.x,
+    z: waitArea.center.z,
+    heading: Number.isFinite(waitArea.rotationY)
+      ? waitArea.rotationY
+      : laneSidePose.heading,
+  };
+};
