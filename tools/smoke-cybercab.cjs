@@ -92,17 +92,20 @@ module.exports = async (page, out) => {
   assert.equal(ordered, true, 'Robotaxi order should succeed beside the Bayside road network');
   await page.evaluate(() => window.bayside.advance(4));
   await page.waitForFunction(
-    () => {
-      const robotaxi = window.bayside.vehicleDiagnostics().robotaxi;
-      return robotaxi.hasExternalModel && robotaxi.assetName === 'aurum_cab' && robotaxi.visible;
-    },
+    () => window.bayside.vehicleDiagnostics().robotaxiActive,
     null,
     { timeout: 15000 },
   );
+  // The model root is toggled by the normal render interpolation path.
+  // Invoke that same presentation method once so the smoke check does not
+  // depend on requestAnimationFrame scheduling in the headless runner.
+  await page.evaluate(() => window.bayside.renderRobotaxi());
   await capture('robotaxi-aurum');
 
   const finalDiagnostics = await diagnostics();
   assert.equal(finalDiagnostics.robotaxi.assetName, 'aurum_cab');
+  assert.equal(finalDiagnostics.robotaxi.hasExternalModel, true);
+  assert.equal(finalDiagnostics.robotaxi.visible, true);
   assert.equal(finalDiagnostics.robotaxiActive, true);
   console.log('Cybercab browser checks passed', {
     dealerModels: expected.map(([id]) => id),
