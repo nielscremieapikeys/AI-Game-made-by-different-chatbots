@@ -121,11 +121,22 @@ module.exports = async (page, out) => {
   assert.ok(skyReadings[1].night > 0.1 && skyReadings[1].night < 0.95, 'sunset should blend day and night');
   assert.ok(skyReadings[2].night > 0.95, 'late night should use the night sky profile');
 
+  // Move to an actual Vice Coast junction so the bounded pool selects nearby lamps.
+  await page.evaluate(() => window.bayside.teleport(2125, -100, 0));
+  await page.waitForTimeout(600);
+  const nightLights = await page.evaluate(() => window.bayside.nightLightingDiagnostics());
+  assert.equal(nightLights.configuredLights, 12);
+  assert.ok(nightLights.availableLampPositions >= 12, 'Vice Coast must contain enough street lamps');
+  assert.ok(nightLights.activeLights > 0, 'nearby street lamps should be selected');
+  assert.ok(nightLights.nearestLampDistance < 90, 'a real street lamp should be near the active player');
+  assert.ok(nightLights.totalIntensity > 0, 'street lights should emit light at night');
+
   console.log('Cybercab browser checks passed', {
     dealerModels: expected.map(([id]) => id),
     playerVehicle: finalDiagnostics.player,
     robotaxi: finalDiagnostics.robotaxi,
     speed: moving.speed,
     skyReadings,
+    nightLights,
   });
 };
