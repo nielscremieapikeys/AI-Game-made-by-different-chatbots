@@ -51,6 +51,17 @@ module.exports = async (page, out) => {
     assert.ok(route?.routeable && route.metres > 0,
       `representative source Robotaxi route ${stopId} should be connected: ${JSON.stringify(route)}`);
   }
+  const cybercabCurbs = await page.evaluate(() => window.bayside.cybercabCurbDiagnostics());
+  assert.equal(cybercabCurbs.count, 12, 'all source curb pickup/drop-off zones should be imported');
+  assert.ok(
+    cybercabCurbs.zones.every((zone) => zone.laneAccess && zone.laneDistance <= 2),
+    `all source curb zones should connect to the shared road graph: ${JSON.stringify(cybercabCurbs)}`,
+  );
+  for (const zoneId of ['od_curb_neon_club_dropoff', 'od_curb_bayside_diner', 'ret_curb_nb_01', 'ret_curb_sb_01']) {
+    const route = await page.evaluate((id) => window.bayside.cybercabCurbDiagnostics(id).route, zoneId);
+    assert.ok(route?.routeable && route.metres > 0 && route.selectedZoneId === zoneId,
+      `source curb route ${zoneId} should reach its dedicated zone: ${JSON.stringify(route)}`);
+  }
 
   await page.evaluate(() => window.bayside.openGarage());
   const garageOpened = await page.evaluate(() => ({
@@ -512,8 +523,8 @@ module.exports = async (page, out) => {
   await page.evaluate(() => window.bayside.traffic('normal'));
 
   const roadInfrastructure = await page.evaluate(() => window.bayside.roadInfrastructureDiagnostics());
-  assert.equal(roadInfrastructure.viceRoads, 142);
-  assert.equal(roadInfrastructure.sidewalkRoads, 142);
+  assert.equal(roadInfrastructure.viceRoads, 145);
+  assert.equal(roadInfrastructure.sidewalkRoads, 145);
 
   const trafficInfrastructure = await page.evaluate(() => window.bayside.trafficInfrastructureDiagnostics());
   assert.equal(trafficInfrastructure.viceSignalJunctions, 16);

@@ -60,37 +60,29 @@ export var RobotaxiService = class {
       : (this.host.toast(`The autopilot cannot reach the road from here.`), !1);
   }
   summon() {
-    let e = this.host.foot();
-    if (!e) return (this.host.toast(`Summon works when you are on foot. In the car, pick a destination.`), !1);
-    if (!this.net.places(t.x, t.z, 60)[0]) return (this.host.toast(`Walk closer to a road, then summon again.`), !1);
-    const sourceCurb = nearestCybercabCurbPlace(e.x, e.z, 42);
-    let t = sourceCurb ?? { id: `me`, name: `You`, x: e.x, z: e.z, kind: `curb` },
-      n = this.host.car(),
-      r = Math.hypot(n.position.x - t.x, n.position.z - t.z) < 250 ? cT(this.net, this.ownPose(), t) : null;
-    if (!r || r.metres > 500) {
-      let e = uT(this.net, t, this.random);
-      if (!e) return (this.host.toast(`No route to you from the road network.`), !1);
-      (this.host.relocate(e.x, e.z, e.heading),
-        this.host.toast(`Your car was far away, so it starts from a nearby street.`),
-        (r = cT(this.net, e, t)));
+    const foot = this.host.foot();
+    if (!foot) return (this.host.toast(`Summon works when you are on foot. In the car, pick a destination.`), !1);
+
+    const sourceCurb = nearestCybercabCurbPlace(foot.x, foot.z, 42);
+    const target = sourceCurb ?? { id: `me`, name: `You`, x: foot.x, z: foot.z, kind: `curb` };
+    if (!this.net.places(target.x, target.z, 60)[0]) {
+      return (this.host.toast(`Walk closer to a road, then summon again.`), !1);
     }
-    return r
-      ? (this.begin(`summon`, t, r), this.host.toast(`Your car is on its way: ${Math.round(r.metres)} m.`), !0)
+
+    const car = this.host.car();
+    let route = Math.hypot(car.position.x - target.x, car.position.z - target.z) < 250
+      ? cT(this.net, this.ownPose(), target)
+      : null;
+    if (!route || route.metres > 500) {
+      const nearby = uT(this.net, target, this.random);
+      if (!nearby) return (this.host.toast(`No route to you from the road network.`), !1);
+      this.host.relocate(nearby.x, nearby.z, nearby.heading);
+      this.host.toast(`Your car was far away, so it starts from a nearby street.`);
+      route = cT(this.net, nearby, target);
+    }
+    return route
+      ? (this.begin(`summon`, target, route), this.host.toast(`Your car is on its way: ${Math.round(route.metres)} m.`), !0)
       : !1;
-  }
-  park() {
-    if (!this.host.driving()) return (this.host.toast(`Get into your car first.`), !1);
-    let e = this.ownPose(),
-      t = PLACES.find((e) => e.kind === `bay`);
-    if (Math.hypot(e.x - t.x, e.z - t.z) < 140) return this.driveTo(t, `park`);
-    let n = lT(this.net, e);
-    if (!n) return (this.host.toast(`No road to park beside.`), !1);
-    let r = n.route.at(n.route.length);
-    return (
-      this.begin(`park`, { id: `kerb`, name: `Kerbside`, x: r.x, z: r.z, kind: `curb` }, n),
-      this.host.toast(`Pulling over to park.`),
-      !0
-    );
   }
   order(e) {
     let t = this.host.foot();

@@ -52,6 +52,7 @@ import { Hud } from '../ui/hud.js';
 import { Menus } from '../ui/menus.js';
 import { Minimap } from '../ui/minimap.js';
 import { RobotaxiModel, fA } from '../vehicles/robotaxiModel.js';
+import { CYBERCAB_CURB_ZONES, nearestCybercabCurbPlace } from '../robotaxi/cybercabStops.js';
 import { VehiclePhysics } from '../vehicles/vehiclePhysics.js';
 import { buildWorld } from '../world/buildWorld.js';
 import { Weather } from '../render/weather.js';
@@ -2166,6 +2167,40 @@ var gameApp = new (class {
           stops: laneChecks,
           route: selected
             ? { id: selected.sourceStopId, routeable: !!route, metres: route?.metres ?? null }
+            : null,
+        };
+      },
+      cybercabCurbDiagnostics: (zoneId = null) => {
+        const zones = CYBERCAB_CURB_ZONES.map((zone) => {
+          const point = zone.curbPoints[Math.floor(zone.curbPoints.length / 2)];
+          const lane = this.net.places(point.x, point.z, 12)[0] ?? null;
+          const destination = nearestCybercabCurbPlace(point.x, point.z, 4);
+          return {
+            id: zone.id,
+            roadId: zone.roadId,
+            laneAccess: !!lane,
+            laneDistance: lane?.dist ?? null,
+            selectedZoneId: destination?.curbPickupZoneId ?? null,
+            curbPoint: point,
+            sidewalkPoint: destination?.sidewalkPosition ?? null,
+          };
+        });
+        const selected = zoneId ? CYBERCAB_CURB_ZONES.find((zone) => zone.id === zoneId) : null;
+        const point = selected?.curbPoints[Math.floor(selected.curbPoints.length / 2)];
+        const destination = point ? nearestCybercabCurbPlace(point.x, point.z, 4) : null;
+        const origin = PLACES.find((place) => place.id === 'vc_ocean_s');
+        const pose = origin ? { x: origin.x, z: origin.z, heading: 0 } : this.robotaxi.ownPose();
+        const route = destination ? cT(this.net, pose, destination) : null;
+        return {
+          count: CYBERCAB_CURB_ZONES.length,
+          zones,
+          route: selected
+            ? {
+                id: selected.id,
+                selectedZoneId: destination?.curbPickupZoneId ?? null,
+                routeable: !!route,
+                metres: route?.metres ?? null,
+              }
             : null,
         };
       },

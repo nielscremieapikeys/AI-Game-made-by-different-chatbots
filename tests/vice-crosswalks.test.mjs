@@ -21,7 +21,7 @@ test('all Cybercab signal junctions are real lane-network controls', () => {
 
 test('Vice Coast arterial roads have sidewalk geometry on every city street', () => {
   const streets = VICE_ROADS.filter((road) => road.id.startsWith('vc_'));
-  assert.equal(streets.length, 142);
+  assert.equal(streets.length, 145);
   assert.ok(streets.every((road) => road.sidewalk === true));
 });
 
