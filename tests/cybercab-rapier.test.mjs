@@ -117,10 +117,14 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
         suspensionForce: vehicle.vc.wheelSuspensionForce(index),
         maxSuspensionForce: vehicle.vc.wheelMaxSuspensionForce(index),
         forwardImpulse: vehicle.vc.wheelForwardImpulse(index),
+        sideImpulse: vehicle.vc.wheelSideImpulse(index),
+        hardPoint: (() => { const p = vehicle.vc.wheelHardPoint(index); return [p.x, p.y, p.z]; })(),
+        contactPoint: (() => { const p = vehicle.vc.wheelContactPoint(index); return [p.x, p.y, p.z]; })(),
+        contactNormal: (() => { const p = vehicle.vc.wheelContactNormal(index); return [p.x, p.y, p.z]; })(),
       }));
       assert.ok(
         vehicle.speed > 1,
-        `${id} did not accelerate under throttle (speed=${vehicle.speed}, chassisY=${vehicle.position.y}, wheels=${JSON.stringify(wheelDiagnostics)})`,
+        `${id} did not accelerate under throttle (speed=${vehicle.speed}, chassisY=${vehicle.position.y}, bodyMass=${vehicle.body.mass()}, wheels=${JSON.stringify(wheelDiagnostics)})`,
       );
     } finally {
       vehicle?.dispose();
