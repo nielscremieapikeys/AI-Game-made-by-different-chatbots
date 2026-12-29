@@ -17,7 +17,7 @@ export class VehicleSimulation {
   private lastSteering = 0;
 
   constructor(
-    private readonly physicsWorld: PhysicsWorld,
+    physicsWorld: PhysicsWorld,
     spawnPosition: THREE.Vector3,
     specification: VehicleSpecification = DEFAULT_VEHICLE_SPEC
   ) {
@@ -55,42 +55,52 @@ export class VehicleSimulation {
     const planarVelocity = new THREE.Vector3(velocity.x, 0, velocity.z);
     const forwardSpeed = planarVelocity.dot(forward);
     const lateralSpeed = planarVelocity.dot(right);
-    const isReversingUnderMotion = input.brake > 0 && forwardSpeed > 1.2;
-    const throttle = isReversingUnderMotion ? 0 : input.throttle;
 
-    if (throttle > 0) {
-      const engineImpulse = throttle * this.specification.engineForceN * dt;
-      this.body.applyImpulse({
-        x: forward.x * engineImpulse,
-        y: 0,
-        z: forward.z * engineImpulse
-      }, true);
-    } else if (input.brake > 0 && !isReversingUnderMotion && forwardSpeed > -0.5) {
-      const reverseImpulse = input.brake * this.specification.engineForceN * 0.48 * dt;
-      this.body.applyImpulse({
-        x: -forward.x * reverseImpulse,
-        y: 0,
-        z: -forward.z * reverseImpulse
-      }, true);
+    // S brakes while moving in either direction and becomes reverse near a standstill.
+    // Throttle first brakes reverse motion before accelerating forward.
+    if (input.brake > 0) {
+      if (Math.abs(forwardSpeed) > 0.3) {
+        const brakingImpulse = Math.min(
+          Math.abs(forwardSpeed) * this.specification.massKg,
+          this.specification.brakeForceN * input.brake * dt
+        );
+        const brakingDirection = -Math.sign(forwardSpeed);
+        this.body.applyImpulse({
+          x: forward.x * brakingImpulse * brakingDirection,
+          y: 0,
+          z: forward.z * brakingImpulse * brakingDirection
+        }, true);
+      } else {
+        const reverseImpulse = input.brake * this.specification.engineForceN * 0.48 * dt;
+        this.body.applyImpulse({
+          x: -forward.x * reverseImpulse,
+          y: 0,
+          z: -forward.z * reverseImpulse
+        }, true);
+      }
+    } else if (input.throttle > 0) {
+      if (forwardSpeed < -0.3) {
+        const brakingImpulse = Math.min(
+          Math.abs(forwardSpeed) * this.specification.massKg,
+          this.specification.brakeForceN * input.throttle * dt
+        );
+        this.body.applyImpulse({
+          x: forward.x * brakingImpulse,
+          y: 0,
+          z: forward.z * brakingImpulse
+        }, true);
+      } else {
+        const engineImpulse = input.throttle * this.specification.engineForceN * dt;
+        this.body.applyImpulse({
+          x: forward.x * engineImpulse,
+          y: 0,
+          z: forward.z * engineImpulse
+        }, true);
+      }
     }
 
-    if (input.brake > 0 && (isReversingUnderMotion || forwardSpeed < -0.5)) {
-      const brakingImpulse = Math.min(
-        Math.abs(forwardSpeed) * this.specification.massKg,
-        this.specification.brakeForceN * input.brake * dt
-      );
-      const direction = -Math.sign(forwardSpeed);
-      this.body.applyImpulse({
-        x: forward.x * brakingImpulse * direction,
-        y: 0,
-        z: forward.z * brakingImpulse * direction
-      }, true);
-    }
-
-    const dragImpulse = Math.sign(forwardSpeed) * Math.min(
-      Math.abs(forwardSpeed) * this.specification.massKg,
-      forwardSpeed * forwardSpeed * 0.38 * dt
-    );
+    // Quadratic aerodynamic drag, applied along the vehicle's forward axis.
+    const dragImpulse = 0.38 * forwardSpeed * Math.abs(forwardSpeed) * dt;
     this.body.applyImpulse({
       x: -forward.x * dragImpulse,
       y: 0,

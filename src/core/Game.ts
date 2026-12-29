@@ -39,7 +39,7 @@ export class Game {
     this.world = new DrivingWorld(this.renderer.scene, this.physics);
     this.vehicle = new VehicleSimulation(
       this.physics,
-      new THREE.Vector3(0, 0.78, 115)
+      new THREE.Vector3(0, 0.46, 115)
     );
     this.vehicleView = new VehicleView(this.renderer.scene);
 
