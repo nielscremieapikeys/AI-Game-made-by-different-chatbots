@@ -24,6 +24,6 @@ Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE.
 
 Do not mark an item DONE based only on documentation or a planned implementation. Update acceptance evidence when changing status.
 
-**Revision 0.3.0 note:** UNI-017 is in progress on `integration/cybercab-player-vehicles`. Three Cybercab catalogue entries, shared GLB rendering, Robotaxi Aurum model, Cybercab audio mappings, 22 automated tests and a Playwright dealer/driving/Robotaxi smoke test are in place. Real-browser verification is pending.
+**Revision 0.3.0 note:** UNI-017 remains in progress on `integration/cybercab-player-vehicles`. Three Cybercab catalogue entries, shared GLB rendering, Robotaxi Aurum model, Cybercab audio mappings and 23 automated tests are in place. GitHub Actions passed 23/23 tests, Vite production build and Playwright headless Chromium checks for dealer previews, purchase, player driving and Robotaxi GLB rendering. Manual visual review (GLB alignment, wheel/door animation, lightbar) remains open.
 
 **Revision 0.1.0 note:** UNI-006..008 and UNI-010..015 now exist in the running game through the recovered Bayside runtime (`src/game/`). REVIEW means the Bayside side is present but not individually re-tested, and Cybercab-specific capabilities are still to be merged.
