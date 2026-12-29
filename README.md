@@ -55,4 +55,4 @@ The playable runtime currently includes Bayside Island, Vice Coast, driving, gar
 
 ## Remaining work
 
-Remaining work includes the full Cybercab nonlinear tyre/suspension and powertrain model, source curb-stop/road/district/building/venue parity, deeper NPC and pedestrian behaviour checks, hardware-accelerated art review and real-GPU performance profiling. The public Vercel URL has not yet been redeployed from the 0.6.1 branch head. Do not treat source-presence or a successful build as proof that every original feature is complete.
+Remaining work includes the full Cybercab nonlinear tyre/suspension and powertrain model, source curb-stop/road/district/building/venue parity, deeper NPC and pedestrian behaviour checks, hardware-accelerated art review and real-GPU performance profiling. Latest branch preview (READY): https://ai-game-made-by-different-chatbots-fm7vtcsp1.vercel.app. It was built from `integration/cybercab-player-vehicles` at `e268e6fcf56b364faf3560997230606ab21cf294`; the existing production alias was left unchanged. Do not treat source-presence or a successful build as proof that every original feature is complete.
