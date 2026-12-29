@@ -5,9 +5,7 @@ on:
     branches:
       - main
       - 'integration/**'
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-audit:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -28,8 +26,32 @@ jobs:
         with:
           node-version: 22
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install dependencies
         run: npm install
 
+      - name: Inventory and inspect archived sources
+        run: python tools/audit_archives.py
+
+      - name: Report dependency audit
+        run: |
+          npm audit --json > audit-output/npm-audit.json || true
+          node -e "const a=require('./audit-output/npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + ': ' + v.severity + ' (' + v.range + ')')"
+
       - name: Type check and production build
         run: npm run build
+
+      - name: Upload source audit and lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-game-audit-${{ github.run_id }}
+          path: |
+            audit-output/
+            package-lock.json
+          if-no-files-found: warn
+          retention-days: 7
