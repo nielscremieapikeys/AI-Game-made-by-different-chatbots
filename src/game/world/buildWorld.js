@@ -958,9 +958,16 @@ export async function buildWorld(e, t, n, r) {
       terrain: u,
       ocean: new TA(e, n),
       garage: d,
-      setNight(e) {
+      setNight(e, focus = null) {
         o.setNight(e);
+        l.streetLighting?.(e, focus);
         for (let t of c) t.emissiveIntensity = 0.1 + e * 0.9;
+      },
+      lightingDiagnostics() {
+        return l.streetLightingDiagnostics?.() ?? {
+          availableLampPositions: 0, activeLights: 0, configuredLights: 0,
+          totalIntensity: 0, nearestLampDistance: null,
+        };
       },
     }
   );
