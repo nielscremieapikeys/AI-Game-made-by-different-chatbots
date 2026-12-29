@@ -1,135 +1,139 @@
 # SPEC.md
 
-## 1. Document status
+## 1. Project status
 
-- **Specification version:** 0.0.1
-- **Baseline date:** 2026-12-29
-- **Status:** Initial draft; project defaults below are provisional.
-- **Owner:** Human repository owner.
+- **Project:** AI Game Made by Different Chatbots
+- **Specification revision:** 0.0.2
+- **Revision date:** 2026-12-29
+- **Phase:** Unified-game integration authorized
+- **Product owner:** Human repository owner
 
-This file is the canonical product-level specification. An AI assistant must not treat a provisional default as final approval.
+This specification supersedes the limited, documentation-only scope of version 0.0.1.
 
-## 2. Game overview
+## 2. Main objective
 
-**Working description:** A 3D open-world driving and city simulation.
+Create one new, coherent, standalone, playable game by combining the functionality and useful content of all three original game prototypes stored in `archive/`.
 
-The intended experience is a navigable 3D environment in which the player can drive through a connected world. The exact setting, progression, vehicle roster, economy, missions, pedestrians, traffic simulation, and city-building scope have not yet been approved in this baseline.
+The result must be one integrated game, not three independent games that happen to share a launcher or menu.
 
-This description is a starting point for aligning contributors, not permission to implement gameplay.
+The unified game must preserve the complete set of useful features found across all source projects. The work includes functionality, systems, gameplay, code, and assets where appropriate.
 
-## 3. Genre and camera
+## 3. Source projects
 
-| Field | Current default | Status |
-|---|---|---|
-| Primary genre | 3D open-world driving / city simulation | Provisional |
-| World | Connected 3D environment | Provisional |
-| Camera | Third-person driving camera as an initial target | Provisional |
-| Player focus | Driving and exploring | Provisional |
-| Platforms | Desktop browser as a possible first target | Unconfirmed |
-| Multiplayer | Not specified | Undecided |
+All three source projects must be inspected in full:
 
-## 4. Technology
+1. `archive/Bayside Island Garage Edition.html`
+2. `archive/Cybercab-Robotaxi-Fase3-Polished-Playable.zip`
+3. `archive/Cybercab-Robotaxi-v0.54.0-production.zip`
 
-| Area | Current default | Status |
-|---|---|---|
-| Language | TypeScript | Provisional |
-| 3D engine | Three.js | Provisional |
-| Module system | ES modules | Provisional |
-| Build tool | Not selected | Undecided |
-| Physics engine | Not selected | Undecided |
-| Input library | Not selected | Undecided |
-| UI framework | Not selected | Undecided |
-| Persistence | Not selected | Undecided |
-| Networking | Not selected | Undecided |
-| Automated testing | Not configured | Undecided |
+For each source:
+- Inspect all code, assets, configuration, documentation, and internal archive contents.
+- Identify every user-facing feature and important technical system.
+- Record how each feature is implemented and what it depends on.
+- Map each relevant feature to its destination in the unified game.
 
-Do not install or introduce a dependency merely because it is common in similar projects. Wait for a task or owner decision.
+Do not infer the contents of a ZIP from its filename. Inspect it.
 
-## 5. Coordinate system and units
+## 4. Functional completeness and duplication
 
-The following convention is the provisional canonical coordinate system:
+### Preserve the union of capabilities
 
-- **Handedness:** right-handed.
-- **Up axis:** +Y.
-- **East:** +X.
-- **North:** -Z.
-- **World scale:** 1 unit = 1 metre.
-- **Vehicle-local forward:** -Z.
-- **Vehicle-local right:** +X.
-- **Vehicle-local up:** +Y.
-- **Length:** metres.
-- **Time:** seconds.
-- **Mass:** kilograms.
-- **Angles:** radians in code and contracts.
+Every meaningful capability from each prototype must be accounted for. The unified game should contain the union of useful functionality across all three sources.
 
-The coordinate convention must be used consistently by world data, rendering adapters, physics integrations, imported assets, and tools. Convert external asset conventions at the boundary; do not silently change the project's world convention.
+### Handle overlaps without losing features
 
-If a future physics implementation requires gravity, the expected Earth-like default is a downward acceleration along -Y. The actual physics engine and value remain unselected.
+If two or three prototypes contain overlapping systems, do not discard one merely because a similar system exists.
 
-## 6. Architectural constraints
+Compare their behaviour and preserve the useful capabilities of each. Consolidate them into one coherent implementation where practical. The final system may offer selectable modes, configurations, behaviours, or options when the sources provide meaningful alternatives.
 
-1. `src/contracts/` defines approved shared interfaces and data shapes.
-2. `src/core/` contains foundational, renderer-independent code.
-3. `src/world/` owns authoritative world and simulation state.
-4. `src/render/` presents the world and must not own authoritative gameplay state.
-5. `archive/` is reference-only and must never be imported or loaded by runtime code.
-6. No circular dependencies between source layers.
-7. Do not introduce gameplay code until the owner requests a specific implementation task.
-8. Do not change established public names or interfaces without explicit owner approval.
+For example, overlapping vehicle, garage, phone, NPC, traffic, navigation, world, rendering, or UI systems should be examined for differences before integration.
 
-See `ARCHITECTURE.md` for the detailed dependency rules and AI handoff protocol.
+Keep an integration inventory with a disposition for every discovered feature:
+- Integrated.
+- Integrated with adaptation.
+- Combined with another feature.
+- Reimplemented.
+- Blocked or unresolved, with a reason.
 
-## 7. Prototype policy
+A feature is not complete merely because a similarly named feature exists.
 
-Existing standalone prototypes may be added under `archive/` for inspection and historical reference only.
+## 5. Game direction
 
-- Prototypes are not part of the new application.
-- They must not be imported, bundled, executed, or loaded by `src/`.
-- Their folder structure and implementation do not define the new architecture.
-- Reuse is not automatic. Any desired behaviour must be specified and implemented deliberately in the new source structure after owner approval.
-- Never overwrite the canonical implementation with an archived prototype.
+The current working direction is a 3D open-world driving and city simulation with the combined experiences and systems discovered in the three prototypes.
 
-## 8. Scope of version 0.0.1
+The exact final genre description, world design, player progression, game modes, and feature priorities should be derived from a thorough inspection of the source projects and then documented as integration decisions.
 
-Included:
-- Repository documentation.
-- Initial directory boundaries.
-- AI collaboration and handoff rules.
-- Provisional game, stack, and coordinate defaults.
+## 6. Technology and architecture
 
-Not included:
-- Gameplay code.
-- Player controller or vehicle physics.
-- World generation or city content.
-- Rendering implementation.
-- AI agents, NPCs, or traffic.
-- UI, menus, missions, economy, or save systems.
-- Build configuration, runtime entry point, or test suite.
-- Prototype imports or prototype-derived runtime code.
+There is no mandatory legacy technology stack or folder layout.
 
-## 9. Definition of done for the initial baseline
+Three.js + TypeScript is a candidate, not an absolute requirement. The implementation team may select, retain, or change:
+- Engine and rendering technology.
+- Programming language.
+- Build system and package manager.
+- Physics and vehicle simulation.
+- Input and camera systems.
+- UI framework.
+- Asset and world pipelines.
+- Persistence, networking, and tooling.
 
-The 0.0.1 baseline is acceptable when:
-- The required directories exist in version control.
-- The architecture, specification, and changelog are committed.
-- The mandatory AI handoff rule is visible at the top of `ARCHITECTURE.md`.
-- The archive policy explicitly prohibits imports and runtime dependencies.
-- No gameplay implementation has been introduced.
+Choose technology based on the combined game's needs, the source projects, compatibility, performance, maintainability, and the ability for multiple AI contributors to continue development.
 
-## 10. Open decisions
+The existing source folders are scaffolding only. Reorganize or replace them when useful.
 
-The following require explicit owner decisions before they become fixed requirements:
-- Final game title and precise genre boundaries.
-- Whether city-building is a core mechanic or only environmental context.
-- Target platforms and minimum hardware.
-- Final engine and language confirmation.
-- Build tool and package manager.
-- Physics engine and simulation requirements.
-- Input, camera, UI, audio, save, and networking approaches.
-- Multiplayer requirements, if any.
-- World dimensions, streaming strategy, and content pipeline.
-- Visual quality and performance targets.
+## 7. Prototype reuse and assets
 
-## 11. Change policy
+The archived prototypes are source material for the new game.
 
-Update this file when the owner approves a product-level decision. Record meaningful changes in `CHANGELOG.md`. AI contributors must not resolve an open decision by silently choosing an implementation.
+There is no blanket prohibition on:
+- Inspecting or extracting archive contents.
+- Reusing, importing, copying, modifying, or porting prototype code.
+- Reusing or converting prototype assets.
+- Reorganizing source code into the new architecture.
+- Replacing prototype systems with integrated implementations.
+
+Use sound engineering judgment when deciding whether to reuse code directly or rewrite it. Track provenance and licensing considerations for external assets and dependencies. Keep the final game self-contained and reproducible.
+
+## 8. Unified-game requirements
+
+The final result must:
+- Start as one game.
+- Present one coherent player experience.
+- Use one coordinated world and shared game state.
+- Integrate the relevant systems from all three sources.
+- Retain distinct functionality from overlapping systems.
+- Avoid disconnected prototype silos.
+- Be buildable and playable from the documented setup.
+- Have a documented architecture that future AI contributors can understand.
+
+## 9. Multi-AI development
+
+Multiple AI chatbots will develop the same game at different times. GitHub is the shared source of truth.
+
+Every contributor should be able to inspect the repository and continue from its actual state without access to earlier conversations.
+
+Maintain:
+- Current project status.
+- Feature integration inventory.
+- Task list and progress.
+- Architecture and technical decisions.
+- Known bugs and incomplete work.
+- Reproducible setup, build, and test instructions.
+- A concrete next action for the next contributor.
+
+Contributors have broad technical autonomy to modify the repository in service of this specification.
+
+## 10. Completion criteria
+
+The unified-game integration is complete when:
+- All three prototypes have been inspected.
+- All relevant functionality has been inventoried.
+- Every inventoried feature has a documented disposition.
+- Unique functionality from all sources is represented in the unified game.
+- Overlapping systems retain the union of useful capabilities.
+- The result is one playable, integrated game.
+- Build and runtime checks have been performed and reported.
+- Documentation accurately describes the implemented game.
+- Another AI can continue development from GitHub alone.
+
+Do not report incomplete, untested, or merely planned functionality as complete.
