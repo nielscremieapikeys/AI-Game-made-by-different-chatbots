@@ -55,3 +55,8 @@ export const taxiPassengerSpawn = (place, laneSidePose) => {
       : laneSidePose.heading,
   };
 };
+
+/** Prefer the source-defined bay centre for the vehicle route endpoint. */
+export const robotaxiRouteTarget = (place) => place?.bayCenter
+  ? { x: place.bayCenter.x, z: place.bayCenter.z }
+  : { x: place.x, z: place.z };
