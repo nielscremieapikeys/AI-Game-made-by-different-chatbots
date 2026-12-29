@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0] - 2026-12-29
+
+### Added
+- Added three Cybercab catalogue vehicles backed by the Aurum cab, Miami sedan and coastal SUV GLB assets.
+- Added a shared GLB adapter for the Cybercab-to-Bayside model-axis conversion, ground alignment and chassis-size fitting.
+- Reused the Aurum GLB for the autonomous Robotaxi visual while retaining the existing Robotaxi route/interaction state machine.
+- Added a police interceptor roof lightbar and automated tests for model normalization and catalogue mappings.
+- Added GitHub Actions CI for npm tests and the Vite browser build on main and integration branches.
+
+### Verification status
+- Automated test and production build results are pending the new GitHub Actions run.
+- Real-browser review of GLB orientation, wheels, first-person visibility and Robotaxi animations remains open.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
