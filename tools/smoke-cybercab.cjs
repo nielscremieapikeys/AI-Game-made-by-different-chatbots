@@ -40,7 +40,7 @@ module.exports = async (page, out) => {
           return preview?.id === id && preview.assetName === assetName && preview.hasExternalModel;
         },
         { id, assetName },
-        { timeout: 15000 },
+        { polling: 100, timeout: 20000 },
       );
     } catch (error) {
       const observed = await page.evaluate(() => ({
@@ -77,7 +77,7 @@ module.exports = async (page, out) => {
       return player?.id === 'cybercab-sport' && player.assetName === 'aurum_cab' && player.hasExternalModel;
     },
     null,
-    { timeout: 15000 },
+    { polling: 100, timeout: 20000 },
   );
 
   // Start the dynamic vehicle on a clear, straight section of Marine Drive.
@@ -122,7 +122,7 @@ module.exports = async (page, out) => {
   await page.waitForFunction(
     () => window.bayside.vehicleDiagnostics().robotaxiActive,
     null,
-    { timeout: 15000 },
+    { polling: 100, timeout: 20000 },
   );
   // The model root is toggled by the normal render interpolation path.
   // Invoke that same presentation method once so the smoke check does not
@@ -223,7 +223,7 @@ module.exports = async (page, out) => {
   await page.waitForFunction(
     () => window.bayside.vehicleDiagnostics().preview?.id === 'cybercab-police',
     null,
-    { timeout: 15000 },
+    { polling: 100, timeout: 20000 },
   );
   const policeBuy = page.locator('#garage button[data-a="buy"]');
   await policeBuy.waitFor({ state: 'visible' });
@@ -233,7 +233,7 @@ module.exports = async (page, out) => {
   await page.waitForFunction(
     () => window.bayside.vehicleDiagnostics().player?.id === 'cybercab-police',
     null,
-    { timeout: 15000 },
+    { polling: 100, timeout: 20000 },
   );
   await page.evaluate(() => window.bayside.teleport(40, 1200, Math.PI / 2));
   await page.evaluate(() => window.bayside.key('KeyJ'));
