@@ -107,10 +107,23 @@ module.exports = async (page, out) => {
   assert.equal(finalDiagnostics.robotaxi.hasExternalModel, true);
   assert.equal(finalDiagnostics.robotaxi.visible, true);
   assert.equal(finalDiagnostics.robotaxiActive, true);
+
+  const skyReadings = [];
+  for (const [label, hour] of [['day', 12], ['sunset', 18], ['night', 23]]) {
+    await page.evaluate((value) => window.bayside.time(value), hour);
+    await page.evaluate(() => window.bayside.advance(0.25));
+    const sky = await page.evaluate(() => window.bayside.skyDiagnostics());
+    skyReadings.push({ label, ...sky });
+  }
+  assert.ok(skyReadings[0].night < 0.05, 'midday should use the day sky profile');
+  assert.ok(skyReadings[1].night > 0.1 && skyReadings[1].night < 0.95, 'sunset should blend day and night');
+  assert.ok(skyReadings[2].night > 0.95, 'late night should use the night sky profile');
+
   console.log('Cybercab browser checks passed', {
     dealerModels: expected.map(([id]) => id),
     playerVehicle: finalDiagnostics.player,
     robotaxi: finalDiagnostics.robotaxi,
     speed: moving.speed,
+    skyReadings,
   });
 };
