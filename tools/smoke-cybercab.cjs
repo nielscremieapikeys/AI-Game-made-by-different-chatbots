@@ -96,6 +96,23 @@ module.exports = async (page, out) => {
   assert.ok(Math.abs(moving.speed) > 3, `Cybercab did not accelerate: ${moving.speed}`);
   await capture('cybercab-sport-driving');
 
+  // Exercise the actual player autopilot over the Bayside-to-Vice Coast causeway.
+  await page.evaluate(() => window.bayside.teleport(40, 1200, Math.PI / 2));
+  const autopilotStarted = await page.evaluate(() => window.bayside.drive('vc_ocean_s'));
+  assert.equal(autopilotStarted, true, 'autopilot should route from Bayside to Vice Coast');
+  const routeStart = await page.evaluate(() => window.bayside.robotaxi());
+  assert.ok(routeStart.auto?.length > 500, 'cross-city autopilot should create a substantial route');
+  for (let segment = 0; segment < 8; segment += 1) {
+    await page.evaluate(() => window.bayside.advance(0.5));
+  }
+  const routeProgress = await page.evaluate(() => window.bayside.robotaxi());
+  assert.ok(routeProgress.auto, 'autopilot should remain engaged during the first route segment');
+  assert.ok(routeProgress.auto.s > routeStart.auto.s + 1, 'autopilot route progress should advance');
+  assert.ok(routeProgress.auto.error < 6, 'autopilot should remain close to the route corridor');
+  await page.evaluate(() => window.bayside.cancelAutopilot());
+  const routeCancelled = await page.evaluate(() => window.bayside.robotaxi());
+  assert.equal(routeCancelled.auto, null, 'autopilot cancellation should release the route cleanly');
+
   // Exercise the same Aurum GLB on the autonomous Robotaxi rendering path.
   await page.evaluate(() => window.bayside.walk(-40, 1203));
   await page.evaluate(() => window.bayside.advance(0.5));
