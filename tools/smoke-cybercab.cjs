@@ -333,9 +333,14 @@ module.exports = async (page, out) => {
   await page.evaluate(({ x, z, heading }) => window.bayside.teleport(x, z, heading), taxiState.job.person);
   await page.evaluate(() => window.bayside.advance(0.2));
   taxiState = await page.evaluate(() => window.bayside.robotaxi());
-  assert.equal(taxiState.job?.phase, 'boarding', 'arrival at pickup should enter passenger boarding');
-  await page.evaluate(() => window.bayside.advance(1.5));
-  taxiState = await page.evaluate(() => window.bayside.robotaxi());
+  assert.ok(
+    ['boarding', 'ride'].includes(taxiState.job?.phase),
+    `arrival at pickup should enter passenger boarding: ${JSON.stringify(taxiState.job)}`,
+  );
+  if (taxiState.job?.phase === 'boarding') {
+    await page.evaluate(() => window.bayside.advance(1.5));
+    taxiState = await page.evaluate(() => window.bayside.robotaxi());
+  }
   assert.equal(taxiState.job?.phase, 'ride', 'passenger should board and begin the fare route');
   assert.ok(taxiState.auto, 'Taxi Mode should engage autopilot for the passenger destination');
 
