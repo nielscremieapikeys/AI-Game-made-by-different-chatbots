@@ -23,7 +23,7 @@ module.exports = async (page, out) => {
     window.bayside.openGarage();
   });
   await page.waitForSelector('#garage:not([hidden])');
-  await page.locator('#garage button[data-a="tab"][data-v="dealer"]').click();
+  await page.locator('#garage button[data-a="tab"][data-v="dealer"]').evaluate((element) => element.click());
 
   const expected = [
     ['cybercab-sport', 'aurum_cab', false],
@@ -157,7 +157,7 @@ module.exports = async (page, out) => {
   const expandGarage = page.locator('#garage button[data-a="expand"]');
   await expandGarage.waitFor({ state: 'visible' });
   await expandGarage.evaluate((element) => element.click());
-  await page.locator('#garage button[data-a="tab"][data-v="dealer"]').click();
+  await page.locator('#garage button[data-a="tab"][data-v="dealer"]').evaluate((element) => element.click());
   await clickDealerRow('cybercab-police');
   await page.waitForFunction(
     () => window.bayside.vehicleDiagnostics().preview?.id === 'cybercab-police',
