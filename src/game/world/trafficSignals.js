@@ -156,7 +156,6 @@ export var TrafficSignals = class {
           .translate(e.x + n * 0.17, base + mountHeight + 0.35 - index * 0.34, e.z + r * 0.17);
         (f.get(key) ?? f.set(key, []).get(key)).push(geometry);
       });
-      if (e.sourcePoleId) this.mappedSupplementalPoles++;
     }
     for (let [t, n] of f) {
       let r = new MeshStandardMaterial({
