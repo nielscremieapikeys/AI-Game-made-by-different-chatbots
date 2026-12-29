@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.0.4] - 2026-12-29
+
+### Added
+- Added a static TypeScript-AST extractor for six Cybercab JavaScript-literal world schema values; the source application bundle is not executed.
+- Preserved the Cybercab main road layout, 10 Robotaxi route stops, five expansion sockets, five connectors, traffic-rule token and four supplemental traffic-light poles as source JSON data.
+- Added a world-data manifest and repeatable extraction instructions.
+- Added six automated tests for extracted source-world data and reference integrity.
+- Updated the source audit, feature matrix, task board and project handoff state.
+
+### Verification
+- npm test: passed, 16/16 tests.
+
 ## [0.0.3] - 2026-12-29
 
 ### Added

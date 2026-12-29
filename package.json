@@ -1,13 +1,14 @@
 {
   "name": "unified-open-world-game",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "type": "module",
   "description": "Unified game project integrating the Bayside and Cybercab source projects.",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test tests/*.test.mjs"
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "extract:cybercab-world": "node tools/extract-cybercab-world.mjs"
   },
   "devDependencies": {
     "typescript": "5.8.3"

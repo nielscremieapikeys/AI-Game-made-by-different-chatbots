@@ -99,7 +99,24 @@ The bundle embeds an oceanDriveLayout dataset, version 1.1.0, with source metada
 | Curb pickup/drop-off zones | 12 |
 | Base building definitions | 14 |
 
-Some related schema fields (including roads and traffic rules in certain bundle locations) are ordinary JavaScript object/array literals rather than JSON strings. They remain to be extracted with a parser that understands the source representation. They must not be silently treated as empty arrays.
+The six remaining schema-bound JavaScript literals were subsequently extracted without executing the application bundle. They are preserved under `src/world/data/cybercab/` using `tools/extract-cybercab-world.mjs` and the TypeScript compiler AST. This includes the main road layout, Robotaxi route stops, expansion sockets/connectors, traffic-rule token and supplemental signal poles.
+
+### Additional JavaScript-literal extraction
+
+The initial JSON.parse pass did not cover six schema-bound values because they are literal JavaScript declarations in the bundle. They have now been extracted statically:
+
+| Bundle variable | Output file | Extracted records/keys |
+|---|---|---:|
+| `Vm` | `src/world/data/cybercab/main-road-layout.json` | 11 root keys, including centerline, lanes and markings |
+| `eb` | `src/world/data/cybercab/robotaxi-stops.json` | 10 stops |
+| `rb` | `src/world/data/cybercab/expansion-sockets.json` | 5 sockets |
+| `ib` | `src/world/data/cybercab/expansion-connectors.json` | 5 connectors |
+| `sb` | `src/world/data/cybercab/traffic-rule.json` | `RHT` token |
+| `ab` | `src/world/data/cybercab/expansion-traffic-light-poles.json` | 4 supplemental signal poles |
+
+`tools/extract-cybercab-world.mjs` uses the TypeScript AST to read static literal syntax (objects, arrays, strings, numbers, booleans and null). It rejects unsupported expressions rather than evaluating code. The source bundle is never executed by this extraction tool. Each output is accompanied by `manifest.json`; the data folder README documents the repeatable extraction command.
+
+The 10 extracted Robotaxi route stops supplement the 12 curb pickup/drop-off zones extracted from the JSON.parse dataset. The four supplemental signal poles belong to two expansion intersections and supplement the larger signal-placement set.
 
 ### Models, textures and audio
 

@@ -8,7 +8,7 @@ Integrate the useful functionality of the Bayside Island Garage Edition and the 
 
 ## Current revision
 
-**Project revision:** 0.0.3  
+**Project revision:** 0.0.4  
 **Status:** Source audit published; initial TypeScript vehicle foundation implemented and tested. The browser game runtime is not yet complete or playable.
 
 ## Source documentation
@@ -28,6 +28,7 @@ Integrate the useful functionality of the Bayside Island Garage Edition and the 
 - src/contracts/vehicle.ts: shared vehicle/input/motion contracts.
 - src/world/vehicle-catalog.ts: eight Bayside cars and three Cybercab tuning variants.
 - src/world/cybercab-presets.ts: source-extracted Cybercab tuning data.
+- src/world/data/cybercab/: source-preserved road layout, Robotaxi waypoint, expansion and signal placement literals.
 - src/core/vehicles/vehicle-simulator.ts: first-pass fixed-step vehicle motion foundation.
 
 This early simulator is not the final Cybercab four-wheel/tire/suspension model. See DEC-004 and the integration matrix for remaining work.
@@ -44,5 +45,6 @@ This early simulator is not the final Cybercab four-wheel/tire/suspension model.
     npm run typecheck
     npm test
     npm run build
+    npm run extract:cybercab-world -- --bundle <path-to-extracted-index-bundle.js>
 
 The current build compiles the engine-independent TypeScript foundation. A browser renderer, asset loader, complete world, garage, NPCs and Robotaxi game loop are still under development.

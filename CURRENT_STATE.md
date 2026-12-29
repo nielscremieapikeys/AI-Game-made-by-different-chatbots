@@ -1,8 +1,8 @@
 # Current project state
 
-**Project revision:** 0.0.3  
+**Project revision:** 0.0.4  
 **Updated:** 2026-12-29  
-**Phase:** Source integration + vehicle foundation
+**Phase:** Source integration + vehicle foundation + static world-data extraction
 
 ## Product goal
 
@@ -14,12 +14,12 @@ One coherent, standalone 3D open-world driving/city game integrating all useful 
 - Both Cybercab ZIP inventories statically inspected and compared. All 105 shared normalised files have matching CRC32 values. Fase-3 additionally contains START_GAME.bat and START_GAME.ps1.
 - Cybercab bundle tuning presets sportsCar, suv and policeInterceptor extracted into the active source tree.
 - Cybercab world data includes 27 roads, 79 districts, 79 intersections, 368 building records, 10 interior templates, 312 signal heads/poles, 316 crosswalks, 312 sidewalk segments, 928 furniture placements, 1,347 foliage placements, 995 streetlamps and 12 curb pickup/drop-off zones.
-- Some source world schema values are JavaScript object/array literals and have not yet been parsed into standalone data files.
+- Six additional JavaScript-literal world schema values have been statically extracted to `src/world/data/cybercab/` with a repeatable AST-based script. The runtime world graph has not yet been assembled.
 - Original scripts have not been executed during the static audit. Full browser regression of the original games and combined runtime remains outstanding.
 
 See docs/integration/SOURCE_AUDIT.md and docs/integration/UNIFIED_GAME_INTEGRATION_MATRIX.md.
 
-## Implemented in revision 0.0.3
+## Implemented in revision 0.0.4
 
 - Strict TypeScript project configuration and npm scripts.
 - Shared vehicle/source/input/motion contracts.
@@ -27,12 +27,13 @@ See docs/integration/SOURCE_AUDIT.md and docs/integration/UNIFIED_GAME_INTEGRATI
 - Three Cybercab tuning-preset variants, preserving the embedded Three.js tuning objects.
 - A first-pass deterministic bicycle/longitudinal vehicle simulator.
 - A fixed-step runner using the Cybercab source cadence (120 Hz, 0.1 s frame-delta cap, 12 max substeps).
-- Ten Node tests covering catalogue contents, source presets, acceleration, braking, reverse, steering, input sanitisation, fixed-step bounds and invalid delta rejection.
+- A static TypeScript-AST extractor and six source JSON datasets for the Cybercab main road layout, 10 Robotaxi stops, five expansion sockets, five connectors, traffic-rule token and four supplemental signal poles.
+- Ten vehicle tests plus six world-data tests covering the main road layout, Robotaxi waypoints, expansion references, traffic-rule token, supplemental signal poles and extraction manifest.
 
 ## Verification performed locally
 
 - tsc --noEmit -p tsconfig.json: passed.
-- npm test: passed, 10 tests.
+- npm test: passed, 16 tests (10 vehicle + 6 world-data tests).
 - TypeScript 5.8.3 is pinned in package.json. The package lock could not be generated in this environment because npm registry access was unavailable.
 
 No Three.js browser renderer or playable browser application has been added yet. No full 4-wheel simulation, suspension/tyre force solver, damage integration, NPC traffic, Robotaxi route controller, garage UI or combined world runtime is claimed as complete.
@@ -46,4 +47,4 @@ No Three.js browser renderer or playable browser application has been added yet.
 
 ## Immediate next action
 
-Parse the remaining Cybercab world-schema JS literals, create source-preserving world data files, and add transform tests. Then extend the vehicle simulator toward the original 4-wheel suspension/tyre/collision model before connecting garage, traffic and Robotaxi systems.
+Define and test explicit coordinate transforms between the Cybercab world-data basis, Cybercab GLB model-local axes and the unified game's chosen world basis. Then assemble the extracted roads, lanes, intersections, sidewalks, districts, buildings and curb stops into one connected world graph. Continue extending the vehicle simulator toward the original 4-wheel suspension/tyre/collision model before connecting garage, traffic and Robotaxi systems.

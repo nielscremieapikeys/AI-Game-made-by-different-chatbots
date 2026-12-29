@@ -1,6 +1,6 @@
 # Unified-game integration matrix
 
-**Revision:** 0.3.0  
+**Revision:** 0.4.0  
 **Audit basis:** static source audit dated 2026-12-29  
 **Goal:** one integrated game containing the useful capabilities from Bayside and the single shared Cybercab runtime payload.
 
@@ -31,9 +31,9 @@
 | INT-014 | Customisation | Paint finishes, wheels, tyres, spoiler, kit, tint, lights, interior, engine, brakes, suspension | Vehicle/paint/material and in-car UI hooks | Same | Future garage customisation + renderer material adapter | Garage owns installed parts/finish data; rendering only presents it; physics consumes validated upgrades. | Source confirmed; integration pending |
 | INT-015 | Robotaxi/FSD | Aurora Cab, FSD start action, navigation target and curb-stop selection code | FSD input source, FSD audio cues, Robotaxi pick-up/drop-off sounds/UI/data | Same | Future src/gameplay/robotaxi/ | Preserve summon, autonomous control, passenger pickup/drop-off and route task flow as one subsystem. | Source confirmed; end-to-end behaviour pending |
 | INT-016 | Taxi Mode / fares | Taxi Mode named in HTML metadata and mission/economy logic | Pickup/drop-off locations, phone and cash UI | Same | Future src/gameplay/taxi/ + economy | Keep fare/job progression and integrate with one wallet and one navigation service. | Source confirmed; full loop pending |
-| INT-017 | Navigation / route graph | Island route and navigation target references | 27 roads, 79 districts, 79 intersections, route/curb data | Same | Future src/world/roads/ and src/world/navigation/ | Merge road graphs and connect world regions. Preserve lane counts, speed limits, directions and intersection links. | Data partly extracted; remaining JS literals pending |
-| INT-018 | Curb pickup/drop-off | Curb stop selection code | 12 curb pickup/drop-off zones | Same | Future src/world/transport-stops/ + Robotaxi | Keep explicit legal stopping zones and link them to roads/sidewalks. | Source confirmed; integration pending |
-| INT-019 | Traffic signals | Traffic/signal references | 79 signalised intersections, 312 poles/heads and phase timings | Same | World placement + gameplay signal-state service + renderer | World owns placement, gameplay owns phase state, renderer owns visuals. | Source confirmed; integration pending |
+| INT-017 | Navigation / route graph | Island route and navigation target references | 27 road definitions, 79 districts, 79 intersections plus main-road centerline/lane/marking layout and expansion links | Same | Future src/world/roads/ and src/world/navigation/ | Merge road graphs and connect world regions. Preserve lane counts, speed limits, directions and intersection links. | Source datasets extracted; joined runtime graph pending |
+| INT-018 | Curb pickup/drop-off | Curb stop selection code | 12 curb pickup/drop-off zones plus 10 Robotaxi route waypoint/stop records | Same | Future src/world/transport-stops/ + Robotaxi | Keep explicit legal stopping zones and route waypoints; link them to roads, frontage and passenger wait areas. | Source data extracted; runtime linking pending |
+| INT-019 | Traffic signals | Traffic/signal references | 79 signalised intersections, 312 main poles/heads and 4 supplemental expansion signal poles | Same | World placement + gameplay signal-state service + renderer | World owns placement, gameplay owns phase state, renderer owns visuals. | Source data extracted; signal-state runtime pending |
 | INT-020 | Crosswalks / sidewalks | Pedestrian/road references | 316 crosswalks, 312 sidewalk segments | Same | Future src/world/pedestrian-infrastructure/ | Preserve geometry and road associations for NPC pathing and player navigation. | Data extracted; integration pending |
 | INT-021 | Traffic vehicles | Traffic-system references | Sedan/SUV GLBs and vehicle simulation/collision systems | Same | Future src/gameplay/traffic/ and vehicle systems | NPC traffic vehicles should use the shared vehicle model with AI control profiles. | Source confirmed; behaviour pending |
 | INT-022 | Pedestrians / player avatar | Pedestrian references | Player avatar GLB and pedestrian code references | Same | Future src/gameplay/pedestrians/ | Preserve on-foot presentation and pedestrian population; validate actual AI/animation states. | Source confirmed; behaviour pending |
@@ -56,6 +56,10 @@
 | INT-039 | Save / persistence | Save/load references in source | No complete save contract verified in current static audit | Same | Future src/gameplay/persistence/ | Inspect actual source behaviours and implement one unified save schema. | Needs deeper source/runtime verification |
 | INT-040 | World coordinate systems | Earlier project scaffold proposed Y-up / forward -Z; source-specific behaviour needs testing | World dataset +Z forward; GLB model metadata +X forward, +Y up, +Z right; UE export axes differ | Same | Future src/contracts/coordinates.ts or engine adapter | Establish one canonical world basis and explicit transforms for each source/world/model/export convention. | Conflict identified; conversion tests pending |
 
+## Static JS-literal source data now preserved
+
+Six world schema values that are JavaScript object/array literals (not JSON.parse strings) are extracted under `src/world/data/cybercab/`. The extraction is reproducible with `tools/extract-cybercab-world.mjs`; it parses the bundle and never executes it. Outputs include `main-road-layout.json`, `robotaxi-stops.json`, `expansion-sockets.json`, `expansion-connectors.json`, `traffic-rule.json`, `expansion-traffic-light-poles.json` and a source manifest.
+
 ## First implementation baseline
 
 The current source tree adds:
@@ -65,11 +69,11 @@ The current source tree adds:
 - src/core/vehicles/vehicle-simulator.ts: deterministic first-pass bicycle/longitudinal simulator and fixed-step runner.
 - Tests for catalogue contents, motion direction, throttle, braking, steering, input sanitisation and fixed-step bounds.
 
-This simulator is deliberately not described as a completed port of Cybercab's four-wheel suspension, nonlinear tyre model, damage solver, collision system or autonomous driving. Those features remain separate integration work.
+This simulator is deliberately not described as a completed port of Cybercab's four-wheel suspension, nonlinear tyre model, damage solver, collision system or autonomous driving. Those features remain separate integration work. Six additional static Cybercab world literals are now preserved and covered by tests; the game still needs to join these with the previously extracted JSON datasets.
 
 ## Next implementation order
 
-1. Extract the remaining Cybercab JavaScript-literal world datasets and verify all coordinate transforms.
+1. Define and test explicit coordinate transforms for Cybercab source world data and GLB model-local axes, then assemble the extracted datasets into one connected world graph.
 2. Complete the shared vehicle model: four-wheel suspension, tyre forces, load transfer, friction circles, braking, regen, handbrake, collision and damage.
 3. Port the Bayside garage catalogue/ownership/customisation and connect its upgrades to vehicle physics/material data.
 4. Build the joined world graph (roads, lanes, intersections, sidewalks, districts, building footprints and curb stops).

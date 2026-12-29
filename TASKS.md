@@ -6,9 +6,9 @@ Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE.
 |---|---|---|---|---|
 | UNI-001 | Critical | DONE | Audit all three archive entries and compare the two Cybercab builds. | Static inventory, source comparison and audit report published. |
 | UNI-002 | Critical | DONE | Extract Bayside vehicle catalogue and Cybercab tuning preset data. | Eight Bayside definitions and three Cybercab presets represented in source. |
-| UNI-003 | High | DONE | Create initial shared vehicle contracts and fixed-step motion foundation. | Strict TypeScript check and 10 tests pass. |
-| UNI-004 | Critical | IN PROGRESS | Parse remaining Cybercab world JavaScript-literal datasets. | Preserve source data, record coordinate convention, validate IDs/counts. |
-| UNI-005 | Critical | TODO | Define canonical world axes and implement/test source-to-world/model transforms. | Tests for Cybercab world data, GLB local axes and project world basis. |
+| UNI-003 | High | DONE | Create initial shared vehicle contracts and fixed-step motion foundation. | Strict TypeScript check and 10 vehicle tests pass. |
+| UNI-004 | Critical | DONE | Parse the six remaining Cybercab world JavaScript-literal schema values. | Static AST extractor writes road layout, Robotaxi waypoints, expansion sockets/connectors, traffic-rule token and supplemental signal poles; 6 tests pass. |
+| UNI-005 | Critical | IN PROGRESS | Define canonical world axes and implement/test source-to-world/model transforms. | Tests for Cybercab world data, GLB local axes and project world basis. |
 | UNI-006 | Critical | TODO | Extend vehicle motion into four-wheel suspension and nonlinear tyre-force simulation. | Port chassis, load transfer, suspension, tyre curves, steering, braking and surface response. |
 | UNI-007 | High | TODO | Integrate collision, damage and breakable world props. | Separate vehicle damage ownership from world prop state; add regression tests. |
 | UNI-008 | High | TODO | Implement garage catalogue, ownership, dealership, customisation and repair. | Preserve Bayside slots/finishes/upgrades; route transactions through one wallet service. |
