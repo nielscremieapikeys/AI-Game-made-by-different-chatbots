@@ -79,6 +79,7 @@ var bO = [
   [`<kbd>P</kbd>`, `Robotaxi app`],
   [`<kbd>V</kbd>`, `Reality View`],
   [`<kbd>H</kbd>`, `Headlights`],
+  [`<kbd>J</kbd>`, `Police siren (Interceptor only)`],
   [`<kbd>R</kbd>`, `Recover car to the road`],
   [`<kbd>T</kbd>`, `Skip forward two hours`],
   [`<kbd>G</kbd>`, `Rain on / off`],
