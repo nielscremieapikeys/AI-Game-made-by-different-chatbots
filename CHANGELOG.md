@@ -16,7 +16,7 @@
 ### Remaining limitations
 - The active vehicle controller is still not the complete source Cybercab model: nonlinear B-C-E tyre forces, load sensitivity, relaxation length, anti-roll-bar forces, bump stops, load transfer, full powertrain and speed-sensitive steering still need integration.
 - Real-GPU visual review and performance profiling have not been performed.
-- The Vercel test deployment has not been redeployed from this commit.
+- A READY Vercel preview was deployed from the integration branch head; the existing production alias was left unchanged.
 
 ## [0.5.9] - 2026-12-29
 
