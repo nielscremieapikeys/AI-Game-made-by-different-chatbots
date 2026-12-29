@@ -1,15 +1,15 @@
 # Current project state
 
-**Project revision:** 0.5.1
+**Project revision:** 0.5.2
 **Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside/Vice Coast runtime; Cybercab vehicles, Robotaxi, police siren, night graphics, both-city street lighting and three walkable Vice Coast interiors verified in headless browser on `integration/cybercab-player-vehicles`; manual visual review and full source-world/performance integration remain open
+**Phase:** Playable Bayside/Vice Coast runtime; Cybercab vehicles, Robotaxi, police siren, night graphics, both-city street lighting, marina practical lighting, denser near-field ocean tessellation and three walkable Vice Coast interiors verified in headless browser on `integration/cybercab-player-vehicles`; manual visual review and full source-world/performance integration remain open
 
 ## Run it
 ```
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (40)
+npm test               # TypeScript core + data and Cybercab tests (42)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 
@@ -41,7 +41,7 @@ Implemented on `integration/cybercab-player-vehicles`:
 - Adds a J-key police siren toggle for the police interceptor; the siren uses the source wail/yelp loops and drives an alternating red/blue roof lightbar.
 - Adds automated tests for axis conversion, model fitting, wheel-mesh isolation, catalogue mappings, 28 audio files, the police lightbar and real Rapier vehicle updates.
 
-Verified by GitHub Actions on 2026-12-29: 36/36 automated tests pass; Vite production build passes (62 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase/driving reaches ~15 m/s on Marine Drive, the Robotaxi renders the shared Aurum GLB with four visible animated wheel assemblies, and the police interceptor can be bought after expanding the garage, driven and toggled with J. The police siren and alternating red/blue lightbar switch off correctly. The same browser run checks day/sunset/night sky profiles, night-adaptive bloom, bounded streetlight pools in both cities, six warm marina practical lights, and entry/exit in all three interiors (hotel lobby, nightclub and boutique). No console/network errors were reported. Manual hardware-accelerated visual review of GLB orientation/scale, first-person visibility, Robotaxi door animation and room art direction remains open. Screenshots are optional in CI because SwiftShader readback can stall.
+Verified by GitHub Actions on 2026-12-29: 36/36 automated tests pass; Vite production build passes (62 modules); Playwright headless Chromium confirms all three dealer GLBs load, Aurum GT purchase/driving reaches ~15 m/s on Marine Drive, the Robotaxi renders the shared Aurum GLB with four visible animated wheel assemblies, and the police interceptor can be bought after expanding the garage, driven and toggled with J. The police siren and alternating red/blue lightbar switch off correctly. The same browser run checks day/sunset/night sky profiles, night-adaptive bloom, bounded streetlight pools in both cities, six warm marina practical lights, dense near-field ocean mesh, and entry/exit in all three interiors (hotel lobby, nightclub and boutique). No console/network errors were reported. Manual hardware-accelerated visual review of GLB orientation/scale, first-person visibility, Robotaxi door animation and room art direction remains open. Screenshots are optional in CI because SwiftShader readback can stall.
 
 ## Not done yet
 Manual visual review/refinement of Cybercab GLB orientation, materials, wheel alignment, first-person visibility and Robotaxi door animation; deeper Cybercab sidewalk/crosswalk/signal/curb-stop integration; additional source-faithful venues and marina/coastal features; full traffic/pedestrian/Robotaxi end-to-end regression; and measured GPU performance. See TASKS.md.
