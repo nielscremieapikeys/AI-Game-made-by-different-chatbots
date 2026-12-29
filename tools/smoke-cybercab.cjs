@@ -152,6 +152,12 @@ module.exports = async (page, out) => {
   assert.equal(marinaLights.configuredLights, 6);
   assert.equal(marinaLights.activeLights, 6, 'all marina practical lights should be on at night');
   assert.ok(marinaLights.totalIntensity > 70, 'marina dock lights should illuminate the pier at night');
+  const marinaBefore = await page.evaluate(() => window.bayside.marinaDiagnostics().boatPositions[0]);
+  assert.equal((await page.evaluate(() => window.bayside.marinaDiagnostics().animatedBoats)), 6);
+  await page.evaluate(() => window.bayside.updateMarina(2.4));
+  const marinaAfter = await page.evaluate(() => window.bayside.marinaDiagnostics().boatPositions[0]);
+  assert.notEqual(marinaBefore.y, marinaAfter.y, 'moored boats should respond to the ocean swell');
+  assert.ok(Math.abs(marinaAfter.roll) <= 0.009 && Math.abs(marinaAfter.pitch) <= 0.006);
 
   // Purchase and drive the police interceptor, then test the real KeyJ siren toggle.
   await page.evaluate(() => window.bayside.funds(220000));
