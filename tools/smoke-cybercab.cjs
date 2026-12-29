@@ -89,6 +89,63 @@ module.exports = async (page, out) => {
     'Aurum GT player model',
   );
 
+  // Exercise the real on-foot -> vehicle -> on-foot -> vehicle animation flow.
+  await page.evaluate(() => window.bayside.teleport(40, 1200, Math.PI / 2));
+  assert.equal(
+    await page.evaluate(() => window.bayside.prepareVehicleInteraction()),
+    true,
+    'a clear player-car door should be available for the interaction test',
+  );
+  await page.evaluate(() => window.bayside.key('KeyF'));
+  let interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
+  assert.equal(interaction.mode, 'entering');
+  assert.equal(interaction.transition?.kind, 'enter');
+  assert.equal(interaction.personVisible, true);
+  assert.equal(interaction.doorRigCount, 2);
+  await page.evaluate(() => window.bayside.advance(0.55));
+  interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
+  assert.ok(interaction.driverDoor > 0.75, 'driver door should open during entry');
+  await capture('cybercab-entering');
+  await page.evaluate(() => window.bayside.advance(1.6));
+  interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
+  assert.equal(interaction.mode, 'drive', 'entry should finish in driving mode');
+  assert.equal(interaction.personVisible, false, 'player avatar should move into the cabin');
+  assert.ok(interaction.driverDoor < 0.01, 'driver door should close after entry');
+
+  await page.evaluate(() => window.bayside.key('KeyF'));
+  interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
+  assert.equal(interaction.mode, 'exiting');
+  assert.equal(interaction.transition?.kind, 'exit');
+  assert.equal(interaction.personVisible, true, 'avatar should appear seated during exit');
+  await page.evaluate(() => window.bayside.advance(0.55));
+  interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
+  assert.ok(interaction.driverDoor > 0.75, 'driver door should open during exit');
+  await capture('cybercab-exiting');
+  await page.evaluate(() => window.bayside.advance(1.5));
+  interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
+  assert.equal(interaction.mode, 'foot', 'exit should finish in walking mode');
+  assert.equal(interaction.personVisible, true, 'player should be outside the car after exit');
+  assert.ok(interaction.driverDoor < 0.01, 'driver door should close after exit');
+
+  assert.equal(
+    await page.evaluate(() => window.bayside.prepareVehicleInteraction()),
+    true,
+    'player should be able to return to the driver door',
+  );
+  await page.evaluate(() => window.bayside.key('KeyF'));
+  await page.evaluate(() => window.bayside.advance(2.1));
+  assert.equal((await page.evaluate(() => window.bayside.state())).mode, 'drive',
+    'player should be able to enter the car again after exiting');
+
+  // Verify that the existing camera cycle exposes the driver cockpit and both hands.
+  await page.evaluate(() => window.bayside.setting({ camera: 3 }));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
+  interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
+  assert.equal(interaction.driverHandsVisible, true, 'first-person should show the driver arms and hands');
+  assert.equal(interaction.externalModelVisible, false, 'first-person should reveal the cockpit rather than the exterior shell');
+  await capture('cybercab-first-person');
+  await page.evaluate(() => window.bayside.setting({ camera: 1 }));
+
   // Start the dynamic vehicle on a clear, straight section of Marine Drive.
   // This separates the player-car physics from garage door/wall colliders.
   await page.evaluate(() => window.bayside.teleport(40, 1200, Math.PI / 2));

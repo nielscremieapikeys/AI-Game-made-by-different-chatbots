@@ -1,3 +1,14 @@
+## [0.5.9] - 2026-12-29
+
+### Added
+- Added timed player-car entry and exit animations with obstacle-aware door-side selection, animated door panels, and smooth avatar movement between the door and driver seat.
+- Added seated limb posing and visible driver arms/hands around the steering wheel in the existing first-person cockpit view.
+- Reused the existing third-person and first-person camera modes; first-person hides the exterior GLB shell so the cockpit remains visible.
+- Added deterministic transition unit tests and Chromium gameplay smoke checks for repeated enter/exit and cockpit visibility.
+
+### Verification
+- Pending GitHub Actions CI and deployed-browser verification.
+
 # Changelog
 
 ## [0.5.0] - 2026-12-29

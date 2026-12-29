@@ -146,12 +146,19 @@ export var CarVisual = class {
   headlightAnchor;
   driverEye = new Vector3();
   passengerEye = new Vector3();
+  driverSeat = new Vector3(0.35, 0.2, 0);
+  driverHands = null;
+  doorPivots = { driver: null, passenger: null };
+  doorOpenAmount = { driver: 0, passenger: 0 };
   glassMesh;
   steering = null;
   screen = null;
   low;
   constructor(e, t, n = `full`) {
     ((this.spec = e), (this.low = n === `low`));
+    this.driverEye.set(e.shape.width * 0.21, e.shape.cabin.roof * 0.76, e.shape.length * 0.12);
+    this.passengerEye.set(-e.shape.width * 0.21, e.shape.cabin.roof * 0.76, e.shape.length * 0.12);
+    this.driverSeat.set(e.shape.width * 0.21, 0.2, 0);
     let r = this.low ? 26 : E7,
       i = t.parts;
     this.paint = (function (e, t) {
@@ -490,6 +497,39 @@ export var CarVisual = class {
         if (e.police) this.policeLightbar = addPoliceLightbar(this.root, e.shape.cabin.roof);
       }
     }
+    this.buildDoorRig();
+  }
+  buildDoorRig() {
+    const shape = this.spec.shape;
+    const width = shape.width;
+    const doorHeight = Math.min(0.78, Math.max(0.62, shape.cabin.roof * 0.58));
+    const doorLength = Math.min(1.02, Math.max(0.76, shape.length * 0.25));
+    const hingeZ = shape.length * 0.16;
+    const doorY = Math.max(0.48, shape.sill + doorHeight * 0.48);
+    for (const side of [-1, 1]) {
+      const pivot = new Group();
+      pivot.position.set(side * (width * 0.5 - 0.025), doorY, hingeZ);
+      const panel = new Mesh(
+        this.low ? new BoxGeometry(0.065, doorHeight, doorLength) : new T7(0.065, doorHeight, doorLength, 2, 0.025),
+        this.paint,
+      );
+      panel.position.set(side * 0.028, -0.015, -doorLength * 0.5);
+      pivot.add(panel);
+      const trim = new Mesh(new BoxGeometry(0.018, 0.035, doorLength * 0.74), n9);
+      trim.position.set(side * 0.062, doorHeight * 0.31, -doorLength * 0.5);
+      pivot.add(trim);
+      pivot.userData.side = side;
+      this.root.add(pivot);
+      if (side > 0) this.doorPivots.driver = pivot;
+      else this.doorPivots.passenger = pivot;
+    }
+  }
+  setDoorOpen(side, amount = 0) {
+    const key = side > 0 ? 'driver' : 'passenger';
+    const pivot = this.doorPivots[key];
+    const open = Math.max(0, Math.min(1, Number(amount) || 0));
+    this.doorOpenAmount[key] = open;
+    if (pivot) pivot.rotation.y = -Math.sign(side) * 1.05 * open;
   }
   buildInterior(e) {
     let t = this.spec.shape,
@@ -525,7 +565,36 @@ export var CarVisual = class {
       this.body.add(c),
       (this.steering = c));
     let l = Math.min(o + 0.78, n.roof - 0.12);
-    (this.driverEye.set(t.width * 0.21, l, s - 0.16), this.passengerEye.set(-t.width * 0.21, l, s - 0.16));
+    const driverX = t.width * 0.21;
+    const wheelZ = i(n.frontBase) - 0.46;
+    this.driverSeat.set(driverX, Math.max(0.12, o + 0.16), s - 0.02);
+    (this.driverEye.set(driverX, l, s - 0.16), this.passengerEye.set(-driverX, l, s - 0.16));
+    this.driverHands = new Group();
+    this.driverHands.visible = false;
+    const sleeve = new MeshStandardMaterial({ color: 0x263344, roughness: 0.82 });
+    const glove = new MeshStandardMaterial({ color: 0x8c624b, roughness: 0.9 });
+    const addArm = (from, to) => {
+      const start = new Vector3(...from);
+      const end = new Vector3(...to);
+      const axis = new Vector3().subVectors(end, start);
+      const length = axis.length();
+      const arm = new Mesh(new CylinderGeometry(0.052, 0.068, length, 8), sleeve);
+      arm.position.copy(start).addScaledVector(axis, 0.5);
+      arm.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), axis.normalize());
+      this.driverHands.add(arm);
+      const hand = new Mesh(new SphereGeometry(0.068, 10, 8), glove);
+      hand.position.copy(end);
+      this.driverHands.add(hand);
+    };
+    addArm(
+      [driverX - 0.2, o + 0.5, s + 0.14],
+      [driverX - 0.13, a - 0.08, wheelZ - 0.02],
+    );
+    addArm(
+      [driverX + 0.2, o + 0.5, s + 0.14],
+      [driverX + 0.13, a - 0.08, wheelZ - 0.02],
+    );
+    this.body.add(this.driverHands);
   }
   buildWheels(e, t) {
     let n = this.spec.wheelRadius,
@@ -609,7 +678,12 @@ export var CarVisual = class {
     return (c.position.set(i, a, o), this.add(c));
   }
   firstPerson(e, t = null) {
-    if (((this.glassMesh.visible = this.externalModel ? !1 : !e), e && t && !this.screen)) {
+    if (((this.glassMesh.visible = this.externalModel ? !1 : !e),
+      this.driverHands && (this.driverHands.visible = e),
+      this.externalModel && (this.externalModel.visible = !e),
+      this.doorPivots.driver && (this.doorPivots.driver.visible = !e),
+      this.doorPivots.passenger && (this.doorPivots.passenger.visible = !e),
+      e && t && !this.screen)) {
       let e = this.spec.shape.cabin;
       ((this.screen = new Mesh(new PlaneGeometry(0.4, 0.25), new MeshBasicMaterial({ map: t, toneMapped: !1 }))),
         this.screen.position.set(

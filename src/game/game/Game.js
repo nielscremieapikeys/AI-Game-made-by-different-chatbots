@@ -55,6 +55,7 @@ import { RobotaxiModel, fA } from '../vehicles/robotaxiModel.js';
 import { VehiclePhysics } from '../vehicles/vehiclePhysics.js';
 import { buildWorld } from '../world/buildWorld.js';
 import { Weather } from '../render/weather.js';
+import { VEHICLE_ENTRY_DURATION, VEHICLE_EXIT_DURATION, vehicleTransitionFrame } from '../vehicles/vehicleInteraction.js';
 import { __bsFsd } from './visualExtras.js';
 var Ej = 1 / 60;
 var eM = { stop: `STOP`, limit50: `50`, limit70: `70`, roundabout: `RBT`, crossing: `XING` };
@@ -112,6 +113,7 @@ var gameApp = new (class {
   cabBody;
   cabSteer = 0;
   doorOpen = [0, 0, 0];
+  vehicleTransition = null;
   cabSpin = 0;
   simTime = 0;
   actors = [];
@@ -793,7 +795,7 @@ var gameApp = new (class {
   focusPoint() {
     return this.mode === `ride` && this.robotaxi.cab
       ? this.robotaxi.cab
-      : this.mode === `foot`
+      : this.mode === `foot` || this.mode === `entering` || this.mode === `exiting`
         ? this.walker.position
         : this.car.position;
   }
@@ -1026,6 +1028,7 @@ var gameApp = new (class {
         this.simTime,
         this.actors.filter((e) => e.kind === `vehicle` || e.id === `walker`),
       ),
+      this.updateVehicleTransition(e),
       this.physics.step(),
       !a)
     )
@@ -1137,6 +1140,7 @@ var gameApp = new (class {
   interact() {
     let e = this.input;
     this.prompt = ``;
+    if (this.vehicleTransition) return;
     let t = Math.abs(this.car.speed) < 1.5;
     if (
       (e.take(`KeyH`) && (this.lightsForced = !this.lightsForced),
@@ -1275,55 +1279,165 @@ var gameApp = new (class {
       this.input.clear(),
       this.persist());
   }
-  exitCar() {
-    this.robotaxi.cancel(`Autopilot off.`);
-    let e = this.car,
-      t = e.spec.shape.width / 2,
-      n = new Vector3(1, 0, 0).applyQuaternion(e.rotation).setY(0).normalize(),
-      r = e.position.clone().add(new Vector3(0, 0.9, 0));
-    for (let i of [1, -1]) {
-      let a = n.clone().multiplyScalar(i);
-      if (
-        this.physics.castRay(
-          new RAPIER.Ray(r, a),
-          t + 1.1,
-          !0,
-          RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
-          void 0,
-          void 0,
-          e.body,
-        )
-      )
-        continue;
-      let o = r.clone().addScaledVector(a, t + 0.7),
-        s = this.physics.castRay(
-          new RAPIER.Ray({ x: o.x, y: o.y + 0.6, z: o.z }, { x: 0, y: -1, z: 0 }),
-          6,
-          !0,
-          RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
-          void 0,
-          void 0,
-          e.body,
-        );
-      if (s) {
-        (this.walker.show(o.x, o.y + 0.6 - s.timeOfImpact, o.z, e.heading),
-          this.footPrev.copy(this.walker.position),
-          (this.mode = `foot`),
-          this.chase.snap(e.heading),
-          this.input.clear());
-        return;
-      }
+  findVehicleDoorway() {
+    const car = this.car;
+    const halfWidth = car.spec.shape.width / 2;
+    const right = new Vector3(1, 0, 0).applyQuaternion(car.rotation).setY(0).normalize();
+    const forward = new Vector3(0, 0, 1).applyQuaternion(car.rotation).setY(0).normalize();
+    const origin = car.position.clone().add(new Vector3(0, 0.9, 0));
+
+    for (const side of [1, -1]) {
+      const direction = right.clone().multiplyScalar(side);
+      if (this.physics.castRay(
+        new RAPIER.Ray(origin, direction),
+        halfWidth + 1.1,
+        true,
+        RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+        undefined,
+        undefined,
+        car.body,
+      )) continue;
+
+      const groundPoint = car.position.clone()
+        .addScaledVector(forward, 0.12)
+        .addScaledVector(right, side * (halfWidth + 0.72));
+      const floorHit = this.physics.castRay(
+        new RAPIER.Ray(
+          { x: groundPoint.x, y: groundPoint.y + 3, z: groundPoint.z },
+          { x: 0, y: -1, z: 0 },
+        ),
+        8,
+        true,
+        RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+        undefined,
+        undefined,
+        car.body,
+      );
+      const floorY = floorHit
+        ? groundPoint.y + 3 - floorHit.timeOfImpact
+        : this.world.ground.heightAt(groundPoint.x, groundPoint.z);
+      const outside = new Vector3(groundPoint.x, floorY + 0.15, groundPoint.z);
+      const doorway = outside.clone().addScaledVector(direction, -0.12);
+      const seatOffset = this.model.driverSeat?.clone() ?? new Vector3(halfWidth * 0.42, 0.2, 0);
+      const seat = seatOffset.applyQuaternion(car.rotation).add(car.position);
+      seat.y = Math.max(seat.y, floorY + 0.12);
+      return {
+        side,
+        outside,
+        doorway,
+        seat,
+        heading: car.heading,
+        outsideHeading: car.heading + side * Math.PI / 2,
+      };
     }
-    this.hud.toast(`No room to open the door here.`);
+    return null;
+  }
+  beginVehicleTransition(kind, doorway) {
+    if (this.vehicleTransition || !doorway) return false;
+    const entering = kind === `enter`;
+    const start = entering ? this.walker.position.clone() : doorway.seat.clone();
+    const end = entering ? doorway.seat.clone() : doorway.outside.clone();
+    this.robotaxi.cancel(entering ? `Summon ended: you are at the wheel.` : `Autopilot off.`);
+    this.car.body.setEnabled(true);
+    this.car.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    this.car.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.car.speed = 0;
+    this.model.setDoorOpen(doorway.side, 0);
+    this.vehicleTransition = {
+      kind,
+      side: doorway.side,
+      elapsed: 0,
+      duration: entering ? VEHICLE_ENTRY_DURATION : VEHICLE_EXIT_DURATION,
+      start,
+      doorway: doorway.doorway.clone(),
+      end,
+      startHeading: entering ? this.walker.heading : doorway.heading,
+      endHeading: entering ? doorway.heading : doorway.outsideHeading,
+      position: new Vector3(),
+    };
+    this.mode = entering ? `entering` : `exiting`;
+    if (entering) {
+      this.walker.resetPose();
+      this.footPrev.copy(this.walker.position);
+    } else {
+      this.walker.show(start.x, start.y, start.z, doorway.heading);
+      this.walker.poseSeat(1);
+      this.footPrev.copy(this.walker.position);
+    }
+    this.input.clear();
+    return true;
+  }
+  updateVehicleTransition(delta) {
+    const transition = this.vehicleTransition;
+    if (!transition) return;
+    transition.elapsed = Math.min(transition.duration, transition.elapsed + delta);
+    const frame = vehicleTransitionFrame(transition.kind, transition.elapsed);
+    const path = frame.pathProgress;
+    const firstHalf = path <= 0.5;
+    const from = firstHalf ? transition.start : transition.doorway;
+    const to = firstHalf ? transition.doorway : transition.end;
+    const segmentProgress = firstHalf ? path * 2 : (path - 0.5) * 2;
+    transition.position.lerpVectors(from, to, segmentProgress);
+    transition.position.y += Math.sin(path * Math.PI) * 0.075;
+    const headingDelta = Math.atan2(
+      Math.sin(transition.endHeading - transition.startHeading),
+      Math.cos(transition.endHeading - transition.startHeading),
+    );
+    const heading = transition.startHeading + headingDelta * path;
+    this.footPrev.copy(this.walker.position);
+    this.walker.moveTo(
+      transition.position.x,
+      transition.position.y,
+      transition.position.z,
+      heading,
+    );
+    this.walker.poseSeat(frame.seatProgress);
+    this.walker.root.visible = frame.visible;
+    this.model.setDoorOpen(transition.side, frame.doorOpen);
+
+    if (!frame.done) return;
+    if (transition.kind === `enter`) {
+      this.walker.hide();
+      this.mode = `drive`;
+      this.chase.snap(this.car.heading);
+      this.lookYaw = this.lookPitch = 0;
+    } else {
+      this.walker.poseSeat(0);
+      this.walker.resetPose();
+      this.mode = `foot`;
+      this.footPrev.copy(this.walker.position);
+      this.chase.snap(this.walker.heading);
+    }
+    this.model.setDoorOpen(transition.side, 0);
+    this.vehicleTransition = null;
+    this.input.clear();
+    this.persist();
+  }
+  exitCar() {
+    if (this.mode !== `drive` || this.vehicleTransition) return false;
+    if (Math.abs(this.car.speed) >= 1.5) {
+      this.hud.toast(`Stop the car before getting out.`);
+      return false;
+    }
+    const doorway = this.findVehicleDoorway();
+    if (!doorway) {
+      this.hud.toast(`No room to open the door here.`);
+      return false;
+    }
+    return this.beginVehicleTransition(`exit`, doorway);
   }
   enterCar() {
-    (this.robotaxi.cancel(`Summon ended: you are at the wheel.`),
-      this.walker.hide(),
-      (this.mode = `drive`),
-      this.car.body.setEnabled(!0),
-      this.chase.snap(this.car.heading),
-      this.input.clear(),
-      this.persist());
+    if (this.mode !== `foot` || this.vehicleTransition) return false;
+    if (Math.abs(this.car.speed) >= 1.5) {
+      this.hud.toast(`Wait until the car has stopped.`);
+      return false;
+    }
+    const doorway = this.findVehicleDoorway();
+    if (!doorway) {
+      this.hud.toast(`No room to open the door here.`);
+      return false;
+    }
+    return this.beginVehicleTransition(`enter`, doorway);
   }
   frame(e) {
     requestAnimationFrame((e) => this.frame(e));
@@ -1340,7 +1454,7 @@ var gameApp = new (class {
             : this.mode !== `title` &&
               (this.input.clear(), this.persist(), this.menus.open(this.save.settings, !!this.deliveries.job)));
     let r = this.menus.paused,
-      i = (this.mode === `drive` || this.mode === `foot` || this.mode === `ride`) && !r,
+      i = (this.mode === `drive` || this.mode === `foot` || this.mode === `ride` || this.mode === `entering` || this.mode === `exiting`) && !r,
       a = this.focusPoint(),
       terrainFocus = this.interiorReturnPose ?? a;
     this.world.terrain.update(terrainFocus.x, terrainFocus.z);
@@ -1361,7 +1475,7 @@ var gameApp = new (class {
     (i.root.position.lerpVectors(this.prevPos, r.position, t),
       i.root.quaternion.slerpQuaternions(this.prevRot, r.rotation, t),
       i.syncWheels(r.wheels));
-    let a = this.mode === `foot`,
+    let a = this.mode === `foot` || this.mode === `entering` || this.mode === `exiting`,
       o = this.mode === `ride`;
     (a && this.walker.root.position.lerpVectors(this.footPrev, this.walker.position, t), this.presentCab(n ? 0 : e, t));
     let s = a ? this.walker.root.position : o ? this.cabModel.root.position : i.root.position,
@@ -1936,6 +2050,34 @@ var gameApp = new (class {
         this.footPrev.copy(this.walker.position);
         this.mode = `foot`;
       },
+      prepareVehicleInteraction: () => {
+        this.car.body.setEnabled(true);
+        this.car.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        this.car.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        this.car.speed = 0;
+        const doorway = this.findVehicleDoorway();
+        if (!doorway) return false;
+        this.walker.show(doorway.outside.x, doorway.outside.y, doorway.outside.z, doorway.outsideHeading);
+        this.footPrev.copy(this.walker.position);
+        this.mode = `foot`;
+        this.vehicleTransition = null;
+        return true;
+      },
+      vehicleInteractionDiagnostics: () => ({
+        mode: this.mode,
+        transition: this.vehicleTransition ? {
+          kind: this.vehicleTransition.kind,
+          elapsed: this.vehicleTransition.elapsed,
+          duration: this.vehicleTransition.duration,
+        } : null,
+        personVisible: this.walker.root.visible,
+        personPosition: this.walker.position.toArray(),
+        driverDoor: this.model?.doorOpenAmount?.driver ?? null,
+        passengerDoor: this.model?.doorOpenAmount?.passenger ?? null,
+        doorRigCount: Number(!!this.model?.doorPivots?.driver) + Number(!!this.model?.doorPivots?.passenger),
+        driverHandsVisible: !!this.model?.driverHands?.visible,
+        externalModelVisible: !!this.model?.externalModel?.visible,
+      }),
       interiorDiagnostics: () => ({
         ...this.viceInteriors.diagnostics(),
         inside: this.interiorId,

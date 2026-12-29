@@ -78,8 +78,29 @@ export var Walker = class {
       this.position.set(e, t, n),
       (this.heading = r),
       (this.fall = 0),
+      this.resetPose(),
       (this.root.visible = !0),
       this.sync());
+  }
+  moveTo(e, t, n, r = this.heading) {
+    const position = { x: e, y: t + h5 + g5 + 0.05, z: n };
+    this.body.setNextKinematicTranslation(position);
+    this.position.set(e, t, n);
+    this.heading = r;
+    this.sync();
+  }
+  poseSeat(e = 1) {
+    const amount = Math.max(0, Math.min(1, Number(e) || 0));
+    if (this.limbs.length < 4) return;
+    this.limbs[0].rotation.x = amount * 0.92;
+    this.limbs[1].rotation.x = amount * 0.92;
+    this.limbs[2].rotation.x = -amount * 0.54;
+    this.limbs[3].rotation.x = -amount * 0.54;
+    this.limbs[2].rotation.z = amount * 0.16;
+    this.limbs[3].rotation.z = -amount * 0.16;
+  }
+  resetPose() {
+    this.limbs.forEach((limb) => limb.rotation.set(0, 0, 0));
   }
   hide() {
     (this.collider.setEnabled(!1), this.body.setTranslation({ x: 0, y: -50, z: 0 }, !0), (this.root.visible = !1));
