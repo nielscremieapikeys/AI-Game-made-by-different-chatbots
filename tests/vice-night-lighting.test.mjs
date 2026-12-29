@@ -8,7 +8,8 @@ test('Vice Coast night lighting uses a bounded non-shadowing light pool', async 
   assert.match(source, /Array\.from\(\{ length: 12 \}/);
   assert.match(source, /light\.position\.set\(lamp\.x, lamp\.y \+ 6\.2, lamp\.z\)/);
   assert.match(source, /slice\(0, streetLights\.length\)/);
-  assert.match(source, /light\.intensity = night \* 18/);
+  assert.ok(source.includes('const nightLevel = Math.max(0, Math.min(1, Number(night) || 0))'));
+  assert.ok(source.includes('light.intensity = nightLevel * 18'));
   assert.match(source, /lightingDiagnostics\(\)/);
 });
 
@@ -38,9 +39,9 @@ test('Vice Coast GLB lamp emissive core is disabled in daylight and follows nigh
   const gltf = JSON.parse(asset.toString('utf8', 20, 20 + jsonLength));
   const glow = gltf.materials.find((material) => material.name === 'M_Lamp_Glow');
   assert.equal(glow.extensions.KHR_materials_emissive_strength.emissiveStrength, 14);
-  assert.match(source, /sourceMaterial\\.name !== 'M_Lamp_Glow'/);
-  assert.match(source, /material\\.userData\\.dayNightBaseEmissiveIntensity = material\\.emissiveIntensity/);
-  assert.match(source, /material\\.emissiveIntensity = 0/);
-  assert.match(source, /dayNightBaseEmissiveIntensity \\* nightLevel/);
-  assert.match(source, /lampGlowMaterialCount: lampGlowMaterials\\.length/);
+  assert.ok(source.includes("sourceMaterial.name !== 'M_Lamp_Glow'"));
+  assert.ok(source.includes('material.userData.dayNightBaseEmissiveIntensity = material.emissiveIntensity'));
+  assert.ok(source.includes('material.emissiveIntensity = 0'));
+  assert.ok(source.includes('dayNightBaseEmissiveIntensity * nightLevel'));
+  assert.ok(source.includes('lampGlowMaterialCount: lampGlowMaterials.length'));
 });
