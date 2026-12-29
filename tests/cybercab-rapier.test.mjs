@@ -93,6 +93,9 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
 
       // Allow the vehicle to settle from the same spawn height used by the game,
       // then verify sustained powered movement rather than a below-ground spawn.
+      let allWheelContactFrames = 0;
+      let minChassisY = Number.POSITIVE_INFINITY;
+      let maxChassisY = Number.NEGATIVE_INFINITY;
       for (let frame = 0; frame < 360; frame += 1) {
         vehicle.update(1 / 120, {
           forward: 1,
@@ -100,6 +103,11 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
           steer: 0,
           handbrake: false,
         });
+        if ([0, 1, 2, 3].every((index) => vehicle.vc.wheelIsInContact(index))) {
+          allWheelContactFrames += 1;
+        }
+        minChassisY = Math.min(minChassisY, vehicle.position.y);
+        maxChassisY = Math.max(maxChassisY, vehicle.position.y);
         world.step();
       }
 
@@ -124,7 +132,7 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
       }));
       assert.ok(
         vehicle.speed > 1,
-        `${id} did not accelerate under throttle (speed=${vehicle.speed}, chassisY=${vehicle.position.y}, bodyMass=${vehicle.body.mass()}, wheels=${JSON.stringify(wheelDiagnostics)})`,
+        `${id} did not accelerate under throttle (speed=${vehicle.speed}, chassisY=${vehicle.position.y}, minY=${minChassisY}, maxY=${maxChassisY}, allWheelContactFrames=${allWheelContactFrames}, bodyMass=${vehicle.body.mass()}, wheels=${JSON.stringify(wheelDiagnostics)})`,
       );
     } finally {
       vehicle?.dispose();
