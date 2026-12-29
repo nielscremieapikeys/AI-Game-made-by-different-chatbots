@@ -1,36 +1,44 @@
 # AI Game Made by Different Chatbots
 
-A shared, version-controlled source of truth for a game developed collaboratively by multiple AI assistants and its human owner.
+A single game project developed collaboratively by multiple AI assistants. GitHub is the shared source of truth so any assistant can continue from the latest committed project state without relying on another assistant's chat history.
 
-## Project status
+## Main objective
 
-**Version:** 0.0.1  
-**Baseline date:** 2026-12-29  
-**Status:** Documentation and architecture baseline only. No gameplay implementation is included.
+Combine the functionality, gameplay, systems, code, and useful assets from **all three original game prototypes** into one coherent, playable game.
 
-## Start here
+The goal is one integrated game, not three separate games placed behind one launcher. When prototypes contain overlapping systems, consolidate them while retaining the full set of useful capabilities and options.
 
-1. Read [ARCHITECTURE.md](ARCHITECTURE.md) before proposing or changing code.
-2. Read [SPEC.md](SPEC.md) for the current game definition and provisional defaults.
-3. Read [CHANGELOG.md](CHANGELOG.md) for recorded repository changes.
-4. Treat `src/contracts/` as the home of approved public interfaces and shared data contracts.
-5. Treat `archive/` as reference material only. Nothing in it may be imported or used as a runtime dependency.
+## Owner authorization
 
-## Current project defaults
+**The project owner has authorized a full integration and architecture reset (2026-12-29).**
 
-The genre, stack, and coordinate system are provisional defaults, not final owner-approved decisions:
+Earlier documentation-only limits and legacy restrictions are superseded. AI contributors working on this integration may freely inspect, extract, reuse, adapt, merge, rewrite, move, rename, replace, add, or remove project files and interfaces as technically needed to build the unified game. Gameplay implementation is authorized.
 
-- **Genre:** 3D open-world driving / city simulation.
-- **Stack:** Three.js + TypeScript.
-- **Coordinates:** right-handed, Y-up; 1 world unit = 1 metre; north = -Z; vehicle-local forward = -Z.
+There is no blanket prohibition on using code or assets from `archive/`. Choose the soundest integration method and document important decisions.
 
-See [SPEC.md](SPEC.md) for the complete definitions and unresolved decisions.
+## Original game sources
 
-## Collaboration rule
+All three source prototypes currently stored in `archive/` must be examined:
 
-Every AI assistant must obey the mandatory handoff rule at the top of [ARCHITECTURE.md](ARCHITECTURE.md). Work only on the requested scope, preserve established names and contracts, and provide reviewable diffs. The human owner is the final authority for decisions and merges.
+1. `archive/Bayside Island Garage Edition.html`
+2. `archive/Cybercab-Robotaxi-Fase3-Polished-Playable.zip`
+3. `archive/Cybercab-Robotaxi-v0.54.0-production.zip`
 
-## Repository layout
+Inspect ZIP contents fully. Do not assume the filenames describe every system inside them. Build an inventory that maps every relevant feature from every source to the unified game.
+
+## Working principles
+
+- Preserve the union of useful functionality from all three prototypes.
+- Do not discard a feature merely because another prototype has a feature with a similar name.
+- Where systems overlap, consolidate implementation while keeping distinct capabilities, behaviours, settings, and player-facing options.
+- Choose and evolve the architecture based on what the integrated game actually needs.
+- Existing folder boundaries, names, interfaces, stack choices, and documents are starting material, not permanent constraints.
+- Keep the project buildable and testable as it grows.
+- Record current status, decisions, known issues, and next actions so another AI can continue.
+
+## Current repository layout
+
+The source layout may evolve during integration:
 
 ```text
 .
@@ -39,16 +47,27 @@ Every AI assistant must obey the mandatory handoff rule at the top of [ARCHITECT
 ├── README.md
 ├── SPEC.md
 ├── archive/
+│   ├── Bayside Island Garage Edition.html
+│   ├── Cybercab-Robotaxi-Fase3-Polished-Playable.zip
+│   ├── Cybercab-Robotaxi-v0.54.0-production.zip
 │   └── README.md
 └── src/
     ├── contracts/
-    │   └── README.md
     ├── core/
-    │   └── .gitkeep
     ├── render/
-    │   └── .gitkeep
     └── world/
-        └── .gitkeep
 ```
 
-This baseline intentionally contains no gameplay code, package manifest, runtime entry point, or prototype imports.
+## Current technical direction
+
+Three.js + TypeScript is a candidate direction, not a mandatory lock. Inspect the prototypes and choose the stack and architecture that best support a unified, maintainable, performant game. The existing Y-up / metre-scale convention is also open to revision if integration work demonstrates a better consistent choice.
+
+## Start here
+
+1. Read `SPEC.md` for the unified-game objective.
+2. Read `ARCHITECTURE.md` for the current integration direction and collaboration expectations.
+3. Inspect all three source prototypes.
+4. Check the latest GitHub state before making changes.
+5. Update project status and handoff information as work progresses.
+
+The human owner defines the product goal. AI contributors have broad technical autonomy to implement that goal.
