@@ -314,9 +314,11 @@ module.exports = async (page, out) => {
   await page.evaluate(() => window.bayside.traffic('off'));
   await page.evaluate(() => window.bayside.teleport(40, 1200, Math.PI / 2));
   const taxiStatsBefore = await page.evaluate(() => window.bayside.robotaxi().stats);
-  const taxiStarted = await page.evaluate(() => window.bayside.offerTaxiRide());
-  assert.equal(taxiStarted, true, 'Taxi Mode should generate an automatic ride request');
+  assert.equal(await page.evaluate(() => window.bayside.seedTaxiRandom()), true);
+  await page.evaluate(() => window.bayside.taxi(true));
+  await page.evaluate(() => window.bayside.advance(2.5));
   let taxiState = await page.evaluate(() => window.bayside.robotaxi());
+  assert.ok(taxiState.job, 'Taxi Mode timer should automatically generate a ride request');
   assert.equal(taxiState.taxiOn, true);
   assert.equal(taxiState.job?.phase, 'pickup');
   assert.ok(taxiState.auto, 'Taxi Mode should dispatch the shared autopilot to pickup');
@@ -364,6 +366,20 @@ module.exports = async (page, out) => {
   assert.equal(taxiTrip.job, null, 'passenger alighting should complete and clear the active job');
   assert.equal(taxiTrip.taxiOn, true, 'Taxi Mode should remain enabled for subsequent requests');
   await page.evaluate(() => window.bayside.taxi(false));
+  assert.equal((await page.evaluate(() => window.bayside.robotaxi())).taxiOn, false,
+    'Taxi Mode should switch off cleanly after a completed trip');
+
+  // A fresh request that is still awaiting pickup must be discarded when the
+  // player turns Taxi Mode off; it must not leave a fare-autopilot reservation.
+  await page.evaluate(() => window.bayside.taxi(true));
+  await page.evaluate(() => window.bayside.advance(2.5));
+  const pendingTaxiRequest = await page.evaluate(() => window.bayside.robotaxi());
+  assert.equal(pendingTaxiRequest.job?.phase, 'pickup');
+  await page.evaluate(() => window.bayside.taxi(false));
+  const taxiDisabled = await page.evaluate(() => window.bayside.robotaxi());
+  assert.equal(taxiDisabled.taxiOn, false);
+  assert.equal(taxiDisabled.job, null, 'disabling Taxi Mode should discard a pending request');
+  assert.equal(taxiDisabled.own, null, 'disabling Taxi Mode should clear fare autopilot ownership');
   await page.evaluate(() => window.bayside.traffic('normal'));
 
   const roadInfrastructure = await page.evaluate(() => window.bayside.roadInfrastructureDiagnostics());
