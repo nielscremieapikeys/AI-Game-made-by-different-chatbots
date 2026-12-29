@@ -1,22 +1,22 @@
 # Current project state
 
-**Project revision:** 0.6.3
+**Project revision:** 0.6.4
 **Updated:** 2026-12-29 (ChatGPT integration branch)
-**Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles, animated entry/exit and first-person cockpit; Robotaxi and Taxi Mode lifecycles; police response; full clear-source Vice Coast palms/lamps; calibrated per-axle Cybercab spring/damper adaptation; ten source Robotaxi stops, bay-centre routing, passenger waiting areas and ten beacon-coloured pickup totems. GitHub Actions on `integration/cybercab-player-vehicles` passes 59 automated tests, production build and full Chromium smoke. Hardware visual review, full Cybercab tyre/powertrain fidelity, remaining curb-zone/world-data parity and real-GPU profiling remain open.
+**Phase:** Playable Bayside/Vice Coast runtime with Cybercab player vehicles, animated entry/exit and first-person cockpit; Robotaxi and Taxi Mode; police response; full clear-source Vice Coast palms/lamps; calibrated per-axle Cybercab spring/damper adapter; ten source Robotaxi stops and ten beacon-coloured pickup totems; all twelve source curb pickup/drop-off zones; and a connected Hotel Return Street. Robotaxi Summon/order and Taxi Mode use the nearest valid source curb; the route graph contains 145 Vice Coast road and sidewalk segments. The static AST extractor also handles JSON.parse string datasets without executing the source bundle. GitHub Actions on `integration/cybercab-player-vehicles` passes 65 tests, the production build and full Chromium smoke. Hardware visual review, full Cybercab tyre/powertrain fidelity, remaining district/building/venue parity and real-GPU profiling remain open.
 
 ## Run it
 ```
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (59)
+npm test               # TypeScript core + data and Cybercab tests (65)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 
 ## What works now
 The complete Bayside Island Garage Edition game runs from editable modules in `src/game/` with npm `three@0.188.0` and Rapier: island world, driving, on foot, garage/collection/customisation/repair, dealership, traffic, pedestrians, signals, Robotaxi/Summon/Taxi Mode, Reality View, smartphone apps, economy/missions, day-night, rain, audio, saves. Controls ZQSD/WASD.
 
-Verified on 2026-12-29 by GitHub Actions run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52577655692, commit `0978362e6c49145df3f424a895eea417b984f442`: `npm test` passed 59/59; Vite production build passed (68 modules); the full Playwright Chromium smoke passed with `ready: true` and no console/network errors. Coverage includes player entry/exit and cockpit hands, three dealer GLBs, Cybercab driving, Robotaxi/Taxi Mode journeys, police siren/lightbar, day/sunset/night, weather/reflections, traffic, all 142 Vice Coast road/sidewalk segments, 60 signalised crossing approaches, all three interiors, ten source Robotaxi stop lane links, three full source-stop routes and all ten rendered pickup totems. The current vehicle adapter preserves the extracted front/rear suspension records and applies a documented Rapier calibration scale. Real-GPU frame time remains unmeasured.
+Verified on 2026-12-29 by GitHub Actions run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52605986221, commit `e172780daad9056a2191ea4dcb7d4298b2f50666`: `npm test` passed 65/65; Vite production build passed (69 modules); full Playwright Chromium smoke passed with `ready: true` and an empty browser error list. Coverage includes player entry/exit and cockpit hands, three dealer GLBs, Cybercab driving, Robotaxi/Taxi Mode journeys, police siren/lightbar, day/sunset/night, weather/reflections, 145 Vice Coast road segments and 145 sidewalk segments, 60 signalised crossing approaches, all three interiors, ten source Robotaxi stops and pickup totems, all twelve source curb pickup/drop-off zones, four full curb route tests including both Hotel Return Street directions, and the static JSON.parse extractor fixture. Hardware-accelerated frame time and real-GPU profiling remain unmeasured.
 
 ## Source layout
 - `src/main.js` - preloads the model pack, then imports the game.
@@ -50,6 +50,21 @@ Verified by GitHub Actions on 2026-12-29: 43/43 automated tests pass; Vite produ
 - All ten totems render in one InstancedMesh batch, avoiding ten independently managed model trees.
 - The city diagnostics and Chromium smoke assert that the source stop count and rendered totem count are both ten.
 
+## Cybercab curb zones and Hotel Return Street (0.6.4)
+
+- Integrated all twelve curb pickup/drop-off zones from the extracted source dataset, preserving names, road IDs, headings, legal curb polylines, matching sidewalk polylines, RHT metadata and lengths.
+- Transformed every curb and sidewalk point into Vice Coast using the shared world offset.
+- Added nearest-source-curb matching with interpolation on the curb and corresponding sidewalk segment; overlapping specific Neon Club and Bayside Diner bays win ties over longer continuous curb strips.
+- Robotaxi Summon and passenger booking use the closest valid source curb when the player is within the source pickup radius. Taxi Mode uses nearby source curbs for non-dedicated stop locations.
+- Added the missing Hotel Return Street and connected both ends to the top/bottom cross streets as real junctions, bringing the Vice Coast road and sidewalk segment count from 142 to 145.
+- Browser smoke checks all twelve curb-to-road links and four full routes: Neon Club, Bayside Diner, northbound return curb and southbound return curb.
+
+## Repeatable Cybercab world extraction (0.6.4)
+
+- Extended `tools/extract-cybercab-world.mjs` to statically parse `JSON.parse('...')` declarations when the argument is a literal string.
+- Added source variable `ob` to the extractor manifest as `curb-pickup-zones.json` (12 records).
+- Added a fixture test with a deliberate `throw` statement to prove the extractor parses source with the TypeScript AST without executing the bundle.
+
 ## Source Cybercab Robotaxi stops (0.6.2)
 
 - Added all ten source-authored Robotaxi stop records from `src/world/data/cybercab/robotaxi-stops.json` to the phone's selectable destination list.
@@ -77,14 +92,14 @@ Verified by GitHub Actions on 2026-12-29: 43/43 automated tests pass; Vite produ
 ## Player vehicle entry/exit and first-person cockpit (0.5.9)\n\n- Added a timed, obstacle-aware entry/exit state machine for the player-owned vehicle; F now triggers an animated door transition rather than instantly hiding/showing the avatar.\n- The player walks to the selected door, the panel opens, the avatar moves into the driver seat with a blended alternating gait/seated pose, the panel closes, and the first-person driver hands pivot with the steering wheel. Exit runs the reverse sequence and requires the car to be stopped.\n- Added matching driver/passenger door pivots to the procedural vehicle model and a first-person cockpit view that reveals the dashboard and visible driver arms/hands.\n- Automated coverage includes deterministic transition tests and Chromium assertions for entry, door motion, walk gait, exit, re-entry and first-person cockpit visibility.\n- Verified by CI on commit `2cf8b86c0790763a89969b03494d136accc7ee8d`: 52/52 tests, Vite production build and full Playwright Chromium smoke pass.\n\n## Vercel deployments
 
 - Existing production URL: https://ai-game-made-by-different-chatbots.vercel.app (production alias left unchanged).
-- Latest verified 0.6.3 branch preview: https://ai-game-made-by-different-chatbots-jlzvknf17.vercel.app
-- Preview deployment ID: `dpl_AwDCd6LUdVgyPemdmLavMDmSSL5T`, state `READY`, target `preview`.
-- Preview commit: `aa70569ecc5d92dfa6356ba3e2ca493349f81dd2` (documentation-only commit after the verified runtime commit `0978362e6c49145df3f424a895eea417b984f442`).
+- Latest verified 0.6.4 branch preview: https://ai-game-made-by-different-chatbots-nm5sbv1gu.vercel.app
+- Preview deployment ID: `dpl_58eajq4mckVjJ6AhYUSXxTYEBp16`, state `READY`, target `preview`.
+- Preview commit: `e172780daad9056a2191ea4dcb7d4298b2f50666`, branch `integration/cybercab-player-vehicles`.
 - The HTML page, JavaScript entry and stylesheet each returned HTTP 200.
 - `main` and the existing production alias remain unchanged.
 
 ## Remaining work
-Manual hardware-accelerated review of GLB orientation/materials, wheel alignment, cockpit proportions, water/material appearance, stop beacons/shelters and interiors; source-faithful four-wheel tyre forces, load transfer, anti-roll bars, bump stops and powertrain/steering integration; the remaining 12 curb pickup/drop-off zones and full road/district/building/venue parity; and measured real-GPU frame time/draw calls/memory. CI uses software WebGL and cannot certify real-GPU performance.
+Manual hardware-accelerated review of GLB orientation/materials, wheel alignment, cockpit proportions, water/material appearance, pickup totem scale/grounding, physical bay markings and shelter/awning art; source-faithful four-wheel tyre forces, load transfer, anti-roll bars, bump stops and powertrain/steering integration; full street/district/building/venue parity; and measured real-GPU frame time/draw calls/memory. CI uses software WebGL and cannot certify real-GPU performance.
 
 ## Note on branch `integration/chatgpt-playable-foundation`
 Its blockout world and placeholder vehicle were not merged (superseded by the full Bayside runtime). Its extracted Cybercab datasets (`public/data/cybercab/source-datasets.json`) are useful input for the next step.

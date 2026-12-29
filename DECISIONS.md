@@ -123,3 +123,27 @@ The first Vice Coast interiors (hotel lobby, nightclub, boutique) are separate r
 - Keep the ten totems in an InstancedMesh batch to avoid ten separately managed model trees.
 - Future shelter/awning meshes and bay-ground markings remain separate work and must not be inferred from the totem mesh alone.
 
+
+## DEC-015 – Legal Robotaxi curb zones are distinct from route stops
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested for all twelve source curb pickup/drop-off zones
+
+- Keep the twelve source curb pickup/drop-off zones separate from the ten dedicated Robotaxi route stops. They are different source data structures with different purposes.
+- Preserve the source curb and sidewalk polylines, road IDs, headings, lengths and right-hand-traffic metadata. Transform source metres by the shared Vice Coast world offset only.
+- Resolve a player's pickup position by projecting onto each legal source curb polyline and interpolating the corresponding sidewalk position. Use the source curb as the vehicle endpoint and the matching sidewalk point for pedestrian waiting.
+- Prefer short/dedicated curb pockets when source zones overlap at a comparable distance, so Neon Club and Bayside Diner drop-offs are not absorbed by long continuous curb strips.
+- Robotaxi Summon and booking use the nearest source curb within their configured pickup radius; Taxi Mode snaps ordinary passenger offers to a nearby source curb.
+- Add the missing Hotel Return Street as a real road with connected endpoint junctions. Do not treat it as a visual-only lane line.
+- The twelve source zones are runtime-connected. Physical bay markings and shelter/awning art remain separate visual work.
+
+## DEC-016 – Static JSON.parse datasets remain non-executable during extraction
+
+**Date:** 2026-12-29  
+**Status:** Implemented and fixture-tested
+
+- The TypeScript-AST extractor may parse `JSON.parse` only when its sole argument is a static string literal.
+- Parse the string with the JSON parser after AST validation; reject dynamic expressions and unsupported call shapes.
+- Never evaluate or import the source application bundle. A regression fixture includes an intentional `throw` statement and confirms extraction succeeds without executing the bundle.
+- Record the extracted `ob` dataset in the manifest as `curb-pickup-zones.json` with twelve source records.
+

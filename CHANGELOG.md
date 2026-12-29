@@ -1,3 +1,26 @@
+## [0.6.4] - 2026-12-29
+
+### Added
+- Imported all twelve source Cybercab curb pickup/drop-off zones, preserving their curb and sidewalk polylines, headings, road IDs and RHT metadata.
+- Added nearest legal source-curb matching with corresponding sidewalk interpolation. Dedicated Neon Club and Bayside Diner bays take precedence over overlapping long curb strips.
+- Robotaxi Summon and passenger booking now use nearby source curb zones; Taxi Mode snaps ordinary passenger offers to a source curb.
+- Added the Hotel Return Street and its two connected junctions, bringing the Vice Coast road/sidewalk graph from 142 to 145 segments.
+- Extended the static TypeScript-AST world extractor to support literal `JSON.parse` string datasets, including source variable `ob`.
+- Added an extractor fixture with an intentional `throw` line to prove that source bundles are parsed and never executed.
+
+### Verification
+- GitHub Actions: https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52605986221
+- Verified runtime commit: `e172780daad9056a2191ea4dcb7d4298b2f50666`.
+- `npm test`: 65/65 passed.
+- `npm run build`: passed; Vite transformed 69 modules.
+- Full Playwright Chromium smoke passed with `ready: true` and an empty browser error list. It covers the existing gameplay suite, 145 Vice Coast roads/sidewalks, ten Robotaxi stop links and totems, all twelve curb-zone lane links, four full curb routes including both return-street directions, and the JSON.parse extractor fixture.
+- Vercel preview: https://ai-game-made-by-different-chatbots-nm5sbv1gu.vercel.app (READY, deployment `dpl_58eajq4mckVjJ6AhYUSXxTYEBp16`); HTML, JavaScript and CSS returned HTTP 200. Existing production alias was not replaced.
+
+### Remaining limitations
+- Physical curb bay markings, shelters/awnings and manual visual verification remain open.
+- Full source-faithful Cybercab tyre forces, load transfer, anti-roll bars, bump stops, powertrain/steering and real-GPU profiling remain open.
+- Full source district/building/venue parity and broader NPC/pedestrian behaviour validation remain in progress.
+
 ## [0.6.3] - 2026-12-29
 
 ### Added

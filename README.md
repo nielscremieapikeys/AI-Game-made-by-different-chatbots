@@ -8,8 +8,8 @@ Integrate the useful functionality of the Bayside Island Garage Edition and the 
 
 ## Current revision
 
-**Project revision:** 0.6.3  
-**Status:** Playable Bayside/Vice Coast game with Cybercab vehicles, animated player entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering, a calibrated per-axle suspension adapter, ten official Robotaxi stops and ten beacon-coloured pickup totems. Full source physics fidelity, remaining curb/world parity, hardware visual review and GPU profiling remain in progress.
+**Project revision:** 0.6.4  
+**Status:** Playable Bayside/Vice Coast game with Cybercab vehicles, animated player entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering, a calibrated per-axle suspension adapter, ten Robotaxi stops and ten beacon-coloured pickup totems, all twelve source curb pickup/drop-off zones, and the connected Hotel Return Street. Full source physics fidelity, remaining city parity, hardware visual review and GPU profiling remain in progress.
 
 ## Run the game
 
@@ -29,7 +29,7 @@ npm test
 npm run build
 ```
 
-The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab.cjs`. The latest verified run passed 59/59 automated tests, the Vite production build (68 modules), and the full Chromium smoke with no console/network errors. Coverage includes player entry/exit/cockpit, Cybercab driving, Robotaxi and Taxi Mode lifecycles, police response, weather/reflections, all 142 Vice Coast roads/sidewalks, 60 signalised crossing approaches, three interiors, all ten source Robotaxi stop lane links three full routes to source bays and ten rendered pickup totems. See `CURRENT_STATE.md` for the exact commit and remaining limitations.
+The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab.cjs`. The latest verified run passed 65/65 automated tests, the Vite production build (69 modules), and the full Chromium smoke with `ready: true` and no browser errors. Coverage includes player entry/exit/cockpit, Cybercab driving, Robotaxi and Taxi Mode lifecycles, police response, weather/reflections, all 145 Vice Coast roads/sidewalks, 60 signalised crossing approaches, three interiors, ten Robotaxi stop links and totems, twelve source curb zones, four full curb routes, and the static JSON.parse extractor fixture that verifies the bundle is never executed. See `CURRENT_STATE.md` for the exact commit and remaining limitations.
 
 ## Current implementation
 
@@ -55,4 +55,4 @@ The playable runtime currently includes Bayside Island, Vice Coast, driving, gar
 
 ## Remaining work
 
-Remaining work includes the full Cybercab nonlinear tyre/suspension and powertrain model, the separate 12 curb pickup/drop-off zones and remaining road/district/building/venue parity, deeper NPC and pedestrian behaviour checks, hardware-accelerated art review and real-GPU performance profiling. Latest 0.6.3 preview (READY): https://ai-game-made-by-different-chatbots-jlzvknf17.vercel.app (deployment `dpl_AwDCd6LUdVgyPemdmLavMDmSSL5T`, built from `aa70569ecc5d92dfa6356ba3e2ca493349f81dd2`; runtime code was verified at `0978362e6c49145df3f424a895eea417b984f442`). HTML, JavaScript and CSS all returned HTTP 200. The existing production alias and `main` remain unchanged. Do not treat source-presence or a successful build as proof that every original feature is complete.
+Remaining work includes the full Cybercab nonlinear tyre/suspension and powertrain model, physical curb bay markings and shelters, remaining road/district/building/venue parity, deeper NPC and pedestrian behaviour checks, hardware-accelerated art review and real-GPU performance profiling. Latest 0.6.4 preview (READY): https://ai-game-made-by-different-chatbots-nm5sbv1gu.vercel.app (deployment `dpl_58eajq4mckVjJ6AhYUSXxTYEBp16`, commit `e172780daad9056a2191ea4dcb7d4298b2f50666`). HTML, JavaScript and CSS all returned HTTP 200. The existing production alias and `main` remain unchanged. Do not treat source-presence or a successful build as proof that every original feature is complete.
