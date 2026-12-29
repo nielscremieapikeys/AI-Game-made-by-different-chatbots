@@ -47,6 +47,12 @@ test('Cybercab Rapier wheel controllers remain valid during actual physics updat
         () => 'asphalt',
       );
 
+      // The game chassis is Y-up and +Z-forward. Rapier defaults to +X-forward,
+      // so lock both axes explicitly and guard against accidental API regressions.
+      assert.equal(vehicle.vc.indexUpAxis, 1, `${id} must use local +Y as up`);
+      assert.equal(vehicle.vc.indexForwardAxis, 2, `${id} must use local +Z as forward`);
+      assert.equal(vehicle.wheels.length, 4, `${id} must expose four independently simulated wheels`);
+
       for (let frame = 0; frame < 180; frame += 1) {
         vehicle.update(1 / 120, {
           forward: 1,
