@@ -7,6 +7,8 @@ import { SceneRenderer } from '../render/SceneRenderer';
 import { VehicleView } from '../render/VehicleView';
 import { Hud } from '../ui/Hud';
 
+type PhysicsWorld = InstanceType<typeof RAPIER.World>;
+
 const FIXED_STEP = 1 / 60;
 const MAX_FRAME_DELTA = 0.1;
 const MAX_SUBSTEPS = 6;
@@ -15,7 +17,7 @@ export class Game {
   private readonly input = new InputController();
   private readonly hud: Hud;
   private readonly renderer: SceneRenderer;
-  private readonly physics: RAPIER.World;
+  private readonly physics: PhysicsWorld;
   private readonly world: DrivingWorld;
   private readonly vehicle: VehicleSimulation;
   private readonly vehicleView: VehicleView;
@@ -37,7 +39,7 @@ export class Game {
     this.world = new DrivingWorld(this.renderer.scene, this.physics);
     this.vehicle = new VehicleSimulation(
       this.physics,
-      new THREE.Vector3(0, 1.08, 115)
+      new THREE.Vector3(0, 0.78, 115)
     );
     this.vehicleView = new VehicleView(this.renderer.scene);
 

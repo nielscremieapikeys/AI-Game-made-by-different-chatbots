@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
+type PhysicsWorld = InstanceType<typeof RAPIER.World>;
+
 interface DistrictDefinition {
   readonly name: string;
   readonly centerX: number;
@@ -22,7 +24,7 @@ const DISTRICTS: readonly DistrictDefinition[] = [
 export class DrivingWorld {
   constructor(
     private readonly scene: THREE.Scene,
-    private readonly physics: RAPIER.World
+    private readonly physics: PhysicsWorld
   ) {
     this.createWaterAndIsland();
     this.createRoadNetwork();
@@ -90,7 +92,7 @@ export class DrivingWorld {
       RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.22, 0)
     );
     this.physics.createCollider(
-      RAPIER.ColliderDesc.cuboid(1500, 0.22, 1500).setFriction(0.95),
+      RAPIER.ColliderDesc.cylinder(0.22, 1450).setFriction(0.95),
       floorBody
     );
   }

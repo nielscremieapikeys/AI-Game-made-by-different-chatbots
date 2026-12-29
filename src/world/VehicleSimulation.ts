@@ -7,14 +7,17 @@ import {
   type VehicleTelemetry
 } from '../contracts/vehicle';
 
+type PhysicsWorld = InstanceType<typeof RAPIER.World>;
+type PhysicsBody = InstanceType<typeof RAPIER.RigidBody>;
+
 export class VehicleSimulation {
-  readonly body: RAPIER.RigidBody;
+  readonly body: PhysicsBody;
   private readonly spawnPosition: THREE.Vector3;
   private readonly specification: VehicleSpecification;
   private lastSteering = 0;
 
   constructor(
-    private readonly physicsWorld: RAPIER.World,
+    private readonly physicsWorld: PhysicsWorld,
     spawnPosition: THREE.Vector3,
     specification: VehicleSpecification = DEFAULT_VEHICLE_SPEC
   ) {
@@ -84,9 +87,9 @@ export class VehicleSimulation {
       }, true);
     }
 
-    const dragImpulse = Math.min(
+    const dragImpulse = Math.sign(forwardSpeed) * Math.min(
       Math.abs(forwardSpeed) * this.specification.massKg,
-      forwardSpeed * Math.abs(forwardSpeed) * 0.38 * dt
+      forwardSpeed * forwardSpeed * 0.38 * dt
     );
     this.body.applyImpulse({
       x: -forward.x * dragImpulse,

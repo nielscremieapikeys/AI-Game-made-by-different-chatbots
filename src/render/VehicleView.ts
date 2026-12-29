@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 
 interface WheelView {
-  readonly mesh: THREE.Mesh;
+  readonly group: THREE.Group;
   readonly front: boolean;
-  readonly side: number;
 }
 
 export class VehicleView {
@@ -66,24 +65,24 @@ export class VehicleView {
 
     for (const side of [-1, 1]) {
       for (const z of [-1.34, 1.35]) {
-        const wheel = new THREE.Group();
-        wheel.position.set(side * 0.99, -0.19, z);
+        const wheelGroup = new THREE.Group();
+        wheelGroup.position.set(side * 0.99, -0.08, z);
         const tyre = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.43, 0.43, 0.31, 20),
+          new THREE.CylinderGeometry(0.36, 0.36, 0.31, 20),
           rubberMaterial
         );
         tyre.rotation.z = Math.PI / 2;
         tyre.castShadow = true;
-        wheel.add(tyre);
+        wheelGroup.add(tyre);
 
         const rim = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.23, 0.23, 0.325, 16),
+          new THREE.CylinderGeometry(0.2, 0.2, 0.325, 16),
           rimMaterial
         );
         rim.rotation.z = Math.PI / 2;
-        wheel.add(rim);
-        this.group.add(wheel);
-        this.wheels.push({ mesh: wheel as unknown as THREE.Mesh, front: z < 0, side });
+        wheelGroup.add(rim);
+        this.group.add(wheelGroup);
+        this.wheels.push({ group: wheelGroup, front: z < 0 });
       }
     }
 
@@ -108,10 +107,9 @@ export class VehicleView {
     this.group.quaternion.copy(rotation);
 
     for (const wheel of this.wheels) {
-      const wheelGroup = wheel.mesh as unknown as THREE.Group;
-      wheelGroup.rotation.x += (speedMps / 0.43) * deltaSeconds;
+      wheel.group.rotation.x += (speedMps / 0.36) * deltaSeconds;
       if (wheel.front) {
-        wheelGroup.rotation.y = steering * 0.34;
+        wheel.group.rotation.y = steering * 0.34;
       }
     }
   }
