@@ -98,6 +98,7 @@ function makeBoat(group, materials, x, z, variant) {
     new Vector3(0, 2.15, 2.2),
   );
   group.add(boat);
+  return boat;
 }
 
 export function buildViceMarina(scene, physics, ground) {
@@ -238,10 +239,12 @@ export function buildViceMarina(scene, physics, ground) {
 
   // Six static motor launches, one in each slip, with tapered hulls, cabins,
   // dark glazing, chrome rails and low-profile mooring cleats.
+  const boats = [];
   let berthCount = 0;
   for (const x of BOAT_X) {
     for (const side of [-1, 1]) {
-      makeBoat(group, materials, x, MARINA_Z + side * 12.5, berthCount);
+      const boat = makeBoat(group, materials, x, MARINA_Z + side * 12.5, berthCount);
+      boats.push({ boat, phase: berthCount * 1.73, baseY: boat.position.y });
       berthCount++;
     }
   }
@@ -277,6 +280,14 @@ export function buildViceMarina(scene, physics, ground) {
 
   return {
     group,
+    update(time) {
+      for (const { boat, phase, baseY } of boats) {
+        const wave = time * 0.72 + phase;
+        boat.position.y = baseY + Math.sin(wave) * 0.055;
+        boat.rotation.x = Math.sin(wave * 0.81) * 0.006;
+        boat.rotation.z = Math.cos(wave * 0.63) * 0.009;
+      }
+    },
     setNight(night) {
       const level = Math.max(0, Math.min(1, Number(night) || 0));
       for (const light of dockLights) light.intensity = level * 13;
@@ -293,6 +304,8 @@ export function buildViceMarina(scene, physics, ground) {
         dockSegments: 1 + FINGER_X.length,
         berthCount,
         boatCount: berthCount,
+        animatedBoats: boats.length,
+        boatPositions: boats.map(({ boat }) => ({ y: boat.position.y, pitch: boat.rotation.x, roll: boat.rotation.z })),
         walkableColliders: 2 + FINGER_X.length,
         rampLength,
         pierLength: PIER_LENGTH,
