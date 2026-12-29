@@ -11,7 +11,10 @@ const cybercabShape = (length, width, height, style = 'sport') => {
   return {
     length, width, sill: style === 'suv' ? 0.3 : 0.2,
     plan: [[-1, 0.82], [-0.86, 0.96], [-0.42, 1], [0.38, 0.99], [0.84, 0.93], [1, 0.72]],
-    top,
+    // VehiclePhysics creates a rounded cabin collider with an 0.08 m bevel.
+    // Keep at least 0.24 m between the roof and the lower body hull so every
+    // rounded half-extent remains valid in Rapier's shape queries.
+    top: top.map(([position, y]) => [position, Math.min(y, height - 0.24)]),
     cabin: {
       rearBase: -0.78, rearRoof: -0.48, frontRoof: 0.08, frontBase: 0.46,
       roof: height, tumble: style === 'suv' ? 0.8 : 0.72,
