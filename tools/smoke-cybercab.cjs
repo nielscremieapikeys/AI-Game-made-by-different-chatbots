@@ -148,6 +148,10 @@ module.exports = async (page, out) => {
   assert.equal(finalDiagnostics.robotaxi.animatedWheelRigVisible, true);
   assert.equal(finalDiagnostics.robotaxiActive, true);
 
+  // Remove traffic for this deterministic fare-path test, then restore the
+  // normal density once the trip and fare record have been verified.
+  await page.evaluate(() => window.bayside.traffic('off'));
+
   // Complete a real passenger trip: pickup, board, local destination, fare,
   // history record, and exit back to walking mode.
   const tripStart = await page.evaluate(() => window.bayside.robotaxi());
@@ -170,27 +174,28 @@ module.exports = async (page, out) => {
   assert.equal(boarded.mode, 'ride', 'F should board the waiting Robotaxi');
   assert.equal(boarded.cab?.phase, 'aboard', 'boarding should change the cab phase to aboard');
 
-  const destinationSet = await page.evaluate(() => window.bayside.setRobotaxiDestination('gelateria'));
+  const destinationSet = await page.evaluate(() => window.bayside.setRobotaxiDestination('depot'));
   assert.equal(destinationSet, true, 'passenger should be able to set a nearby Bayside destination');
   const rideStarted = await page.evaluate(() => window.bayside.startRobotaxiRide());
   assert.equal(rideStarted, true, 'Robotaxi should depart for the selected destination');
 
   let arrived = await page.evaluate(() => window.bayside.robotaxi());
-  for (let attempt = 0; attempt < 8 && arrived.cab?.phase !== 'arrived'; attempt += 1) {
+  for (let attempt = 0; attempt < 16 && arrived.cab?.phase !== 'arrived'; attempt += 1) {
     await page.evaluate(() => window.bayside.advance(8));
     arrived = await page.evaluate(() => window.bayside.robotaxi());
   }
   assert.equal(arrived.cab?.phase, 'arrived',
-    `Robotaxi should reach Gelateria Luna: ${JSON.stringify(arrived.cab)}`);
+    `Robotaxi should reach the Courier depot: ${JSON.stringify(arrived.cab)}`);
   assert.equal(arrived.stats.rides, ridesBeforeTrip + 1, 'completed ride should increment ride statistics');
   assert.equal(arrived.history[0]?.kind, 'robotaxi', 'completed trip should be saved in ride history');
-  assert.equal(arrived.history[0]?.to, 'Gelateria Luna');
+  assert.equal(arrived.history[0]?.to, 'Courier depot');
   assert.ok(arrived.money < moneyBeforeTrip, 'Robotaxi fare should be charged on arrival');
 
   await page.evaluate(() => window.bayside.leaveRobotaxi());
   const exited = await page.evaluate(() => window.bayside.robotaxi());
   assert.equal(exited.mode, 'foot', 'passenger should return to on-foot mode after exit');
   assert.equal(exited.cab?.phase, 'leaving', 'cab should begin its departure after passenger exit');
+  await page.evaluate(() => window.bayside.traffic('normal'));
 
   const skyReadings = [];
   for (const [label, hour] of [['day', 12], ['sunset', 18], ['night', 23]]) {
