@@ -1917,6 +1917,7 @@ var gameApp = new (class {
         bloom: this.renderer.bloomDiagnostics(),
       }),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
+      viceCityDiagnostics: () => this.vice.cityDiagnostics(),
       marinaDiagnostics: () => this.viceMarina.diagnostics(),
       updateMarina: (time) => this.viceMarina.update(time),
       play: () => this.play(),
