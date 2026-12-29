@@ -23,7 +23,7 @@ TEXT_EXTENSIONS = {
     ".svelte", ".shader", ".material"
 }
 SKIP_PARTS = {
-    "node_modules", "vendor", "vendors", "dist", "build", "coverage",
+    "node_modules", "vendor", "vendors", "coverage",
     ".git", ".cache", ".vite", "third_party", "third-party"
 }
 FEATURE_PATTERNS = {
@@ -119,6 +119,17 @@ def main() -> int:
                 "extension": suffix,
             })
             analyze_text(source_id, archive_path.name, data, evidence_rows, evidence)
+            if source_bytes_written + len(data) <= SOURCE_LIMIT_TOTAL:
+                html_target = safe_output_path(EXTRACT_DIR / source_id, archive_path.name)
+                html_target.parent.mkdir(parents=True, exist_ok=True)
+                html_target.write_bytes(data)
+                source_bytes_written += len(data)
+                source_files.append({
+                    "source": source_id,
+                    "path": archive_path.name,
+                    "bytes": len(data),
+                    "extracted_path": str(html_target.relative_to(OUT_DIR)),
+                })
             title_match = re.search(r"<title[^>]*>(.*?)</title>", text, flags=re.I | re.S)
             evidence.setdefault(source_id, {})["html_structure"] = {
                 "external_script_sources": re.findall(r"<script\b[^>]*\bsrc\s*=\s*['\"]([^'\"]+)", text, flags=re.I)[:200],
@@ -252,7 +263,34 @@ def main() -> int:
             lines.append(f"- **{item['source']}**: {item['file_count']} files, {item['total_uncompressed_bytes']:,} uncompressed bytes.")
         elif item.get("kind") == "standalone-html":
             lines.append(f"- **{item['source']}**: standalone HTML, {item['uncompressed_bytes']:,} bytes.")
-    lines += ["", "## Feature keyword evidence", ""]
+    zip_maps = {}
+    for item in inventory:
+        if item.get("kind") != "file" or not str(item.get("source", "")).lower().endswith(".zip"):
+            continue
+        normalized_path = item["path"][5:] if item["path"].startswith("dist/") else item["path"]
+        zip_maps.setdefault(item["source"], {})[normalized_path] = item
+
+    zip_names = sorted(zip_maps)
+    lines += ["", "## Cybercab build comparison", ""]
+    if len(zip_names) >= 2:
+        first_name, second_name = zip_names[:2]
+        first_map, second_map = zip_maps[first_name], zip_maps[second_name]
+        shared = set(first_map) & set(second_map)
+        same_crc = [p for p in shared if first_map[p].get("crc32") == second_map[p].get("crc32")]
+        different_crc = [p for p in shared if first_map[p].get("crc32") != second_map[p].get("crc32")]
+        lines.append(f"- Compared {first_name} with {second_name}, normalizing a leading dist/ folder.")
+        lines.append(f"- Shared paths: {len(shared)}; identical CRC32: {len(same_crc)}; differing CRC32: {len(different_crc)}.")
+        lines.append(f"- Only in {first_name}: {len(set(first_map) - set(second_map))}.")
+        lines.append(f"- Only in {second_name}: {len(set(second_map) - set(first_map))}.")
+        if different_crc:
+            lines.append("- Different files:")
+            lines.extend([f"  - {p}: {first_map[p].get('uncompressed_bytes')} vs {second_map[p].get('uncompressed_bytes')} bytes" for p in sorted(different_crc)])
+        lines.append("")
+    else:
+        lines.append("- Fewer than two ZIP sources were found for a build comparison.")
+        lines.append("")
+
+    lines += ["## Feature keyword evidence", ""]
     for source_id, categories in evidence.items():
         lines += [f"### {source_id}", ""]
         for category, record in categories.items():
