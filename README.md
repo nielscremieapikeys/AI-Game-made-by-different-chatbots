@@ -8,8 +8,8 @@ Integrate the useful functionality of the Bayside Island Garage Edition and the 
 
 ## Current revision
 
-**Project revision:** 0.5.0  
-**Status:** Playable browser game based on the recovered Bayside runtime, with Cybercab player vehicles, Robotaxi GLB, night graphics and police siren integrated on the active development branch. Manual visual review and several source-world systems are still in progress.
+**Project revision:** 0.6.1  
+**Status:** Playable Bayside/Vice Coast game with Cybercab player vehicles, animated entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering and a calibrated per-axle suspension adapter. Full source physics fidelity, source-world parity, hardware visual review and GPU profiling remain in progress.
 
 ## Run the game
 
@@ -29,7 +29,7 @@ npm test
 npm run build
 ```
 
-The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab.cjs`. That browser check covers dealer previews, Cybercab purchase/driving, Robotaxi rendering, day/sunset/night profiles, bounded night lighting in both city areas, and police siren/lightbar interaction.
+The CI workflow also installs Playwright/Chromium and runs `tools/smoke-cybercab.cjs`. The latest verified run passed 54/54 automated tests, the Vite production build (66 modules), and the full Chromium smoke (no console/network errors), including player entry/exit/cockpit, Cybercab driving, Robotaxi and Taxi Mode lifecycles, police response, weather/reflections, all 142 Vice Coast roads/sidewalks, 60 signalised crossing approaches, and the three available interiors. See `CURRENT_STATE.md` for the exact commit and remaining limitations.
 
 ## Current implementation
 
@@ -55,4 +55,4 @@ The playable runtime currently includes Bayside Island, Vice Coast, driving, gar
 
 ## Remaining work
 
-The current active branch still needs hardware-accelerated visual review of vehicle orientation/materials/wheels, Robotaxi doors and night presentation; deeper integration of Cybercab sidewalks, crosswalks, signals, building interiors and marina data; full traffic/pedestrian/Robotaxi regression; and measured performance on a real GPU. Do not treat source-presence or a successful build as proof that every original feature is complete.
+Remaining work includes the full Cybercab nonlinear tyre/suspension and powertrain model, source curb-stop/road/district/building/venue parity, deeper NPC and pedestrian behaviour checks, hardware-accelerated art review and real-GPU performance profiling. The public Vercel URL has not yet been redeployed from the 0.6.1 branch head. Do not treat source-presence or a successful build as proof that every original feature is complete.
