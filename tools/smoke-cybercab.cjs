@@ -34,11 +34,18 @@ module.exports = async (page, out) => {
     }
   };
 
-  await page.evaluate(() => {
-    window.bayside.play();
-    window.bayside.openGarage();
-  });
-  await page.waitForSelector('#garage:not([hidden])');
+  await page.evaluate(() => window.bayside.play());
+  await page.waitForFunction(() => window.bayside.state().mode === 'drive');
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
+  await page.evaluate(() => window.bayside.openGarage());
+  const garageOpened = await page.evaluate(() => ({
+    diagnostics: window.bayside.garageDiagnostics(),
+    element: !!document.querySelector('#garage:not([hidden])'),
+  }));
+  assert.equal(garageOpened.diagnostics.open, true,
+    `garage state should open after the game enters drive mode: ${JSON.stringify(garageOpened)}`);
+  assert.equal(garageOpened.element, true,
+    `garage panel should be visible after opening: ${JSON.stringify(garageOpened)}`);
   await page.locator('#garage button[data-a="tab"][data-v="dealer"]').evaluate((element) => element.click());
 
   const expected = [
