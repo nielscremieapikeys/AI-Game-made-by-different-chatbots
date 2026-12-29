@@ -1,139 +1,60 @@
-# SPEC.md
+# Unified Game Specification
 
-## 1. Project status
+## 1. Product objective
 
-- **Project:** AI Game Made by Different Chatbots
-- **Specification revision:** 0.0.2
-- **Revision date:** 2026-12-29
-- **Phase:** Unified-game integration authorized
-- **Product owner:** Human repository owner
+Build one coherent, standalone, playable 3D open-world driving/city game by integrating all useful capabilities from:
 
-This specification supersedes the limited, documentation-only scope of version 0.0.1.
+1. archive/Bayside Island Garage Edition.html
+2. archive/Cybercab-Robotaxi-Fase3-Polished-Playable.zip
+3. archive/Cybercab-Robotaxi-v0.54.0-production.zip
 
-## 2. Main objective
+The two Cybercab ZIPs are packaging variants of the same runtime payload (105 normalised shared files, identical CRC32). Preserve their source provenance, but do not build two copies of the same Cybercab game.
 
-Create one new, coherent, standalone, playable game by combining the functionality and useful content of all three original game prototypes stored in `archive/`.
+## 2. Feature completeness
 
-The result must be one integrated game, not three independent games that happen to share a launcher or menu.
+Every meaningful feature discovered in each source must be represented in docs/integration/UNIFIED_GAME_INTEGRATION_MATRIX.md with its source evidence, intended unified destination and completion status.
 
-The unified game must preserve the complete set of useful features found across all source projects. The work includes functionality, systems, gameplay, code, and assets where appropriate.
+Overlapping systems should be consolidated without losing distinct behaviours, modes, options, settings, assets or gameplay. A duplicate label does not prove duplicate functionality. Compare the implementation before deciding how to merge it.
 
-## 3. Source projects
+## 3. Product capabilities
 
-All three source projects must be inspected in full:
+The unified game is expected to integrate, at minimum, the source capabilities documented in the integration matrix:
+- Manual vehicle driving and a varied vehicle catalogue.
+- Shared vehicle dynamics, damage/collision and model rig integration.
+- Garage, dealership, ownership, purchase/sale, repairs, customisation and upgrades.
+- Robotaxi summon/FSD, passenger pickup/drop-off and Taxi Mode.
+- Road/lane/intersection graph, traffic signals, NPC traffic and pedestrians.
+- Island/coastal environment, districts, buildings, interiors, sidewalks, crosswalks, foliage and street props.
+- Phone, HUD, minimap, speed/cash indicators, Reality View/live activity and in-car screen.
+- Economy/missions, weather/day-night, audio and rendering/visual effects.
 
-1. `archive/Bayside Island Garage Edition.html`
-2. `archive/Cybercab-Robotaxi-Fase3-Polished-Playable.zip`
-3. `archive/Cybercab-Robotaxi-v0.54.0-production.zip`
+## 4. Technical direction
 
-For each source:
-- Inspect all code, assets, configuration, documentation, and internal archive contents.
-- Identify every user-facing feature and important technical system.
-- Record how each feature is implemented and what it depends on.
-- Map each relevant feature to its destination in the unified game.
+Three.js + TypeScript remains a strong candidate because both source projects embed Three.js, but the final engine, renderer, physics approach and build pipeline may evolve based on measured needs. Do not treat the original 0.0.1 scaffold as a permanent technical constraint.
 
-Do not infer the contents of a ZIP from its filename. Inspect it.
+The active TypeScript foundation currently uses:
+- Node.js 20+ and npm for tooling.
+- Strict TypeScript.
+- Engine-independent vehicle contracts/simulation code.
+- Cybercab source preset data retained in its original shape.
 
-## 4. Functional completeness and duplication
+## 5. Units and coordinate conventions
 
-### Preserve the union of capabilities
+The early scaffold proposed Y-up, 1 unit = 1 metre, vehicle-local -Z forward. Cybercab source data states metres, right-handed, +X right, +Y up and +Z forward. The Cybercab GLB model metadata separately describes +X forward, +Y up and +Z right. The final project must choose one canonical world basis and implement explicit tested transforms for source world data and model-local axes.
 
-Every meaningful capability from each prototype must be accounted for. The unified game should contain the union of useful functionality across all three sources.
+Do not perform implicit axis swaps or sign flips.
 
-### Handle overlaps without losing features
+## 6. Implementation quality
 
-If two or three prototypes contain overlapping systems, do not discard one merely because a similar system exists.
+- Keep source data and adapter assumptions distinguishable.
+- Use deterministic simulation steps for physics.
+- Keep authoritative world/gameplay state outside rendering objects.
+- Maintain clear ownership of wallet, vehicle damage, garage upgrades, traffic signals and environment state.
+- Build and test incrementally.
+- Verify browser playability and performance before calling the game complete.
 
-Compare their behaviour and preserve the useful capabilities of each. Consolidate them into one coherent implementation where practical. The final system may offer selectable modes, configurations, behaviours, or options when the sources provide meaningful alternatives.
+## 7. Current implementation boundary
 
-For example, overlapping vehicle, garage, phone, NPC, traffic, navigation, world, rendering, or UI systems should be examined for differences before integration.
+Revision 0.0.3 contains the source audit, feature matrix, a shared vehicle contract/catalogue, Cybercab source tuning presets and a first-pass bicycle/longitudinal vehicle simulator with unit tests.
 
-Keep an integration inventory with a disposition for every discovered feature:
-- Integrated.
-- Integrated with adaptation.
-- Combined with another feature.
-- Reimplemented.
-- Blocked or unresolved, with a reason.
-
-A feature is not complete merely because a similarly named feature exists.
-
-## 5. Game direction
-
-The current working direction is a 3D open-world driving and city simulation with the combined experiences and systems discovered in the three prototypes.
-
-The exact final genre description, world design, player progression, game modes, and feature priorities should be derived from a thorough inspection of the source projects and then documented as integration decisions.
-
-## 6. Technology and architecture
-
-There is no mandatory legacy technology stack or folder layout.
-
-Three.js + TypeScript is a candidate, not an absolute requirement. The implementation team may select, retain, or change:
-- Engine and rendering technology.
-- Programming language.
-- Build system and package manager.
-- Physics and vehicle simulation.
-- Input and camera systems.
-- UI framework.
-- Asset and world pipelines.
-- Persistence, networking, and tooling.
-
-Choose technology based on the combined game's needs, the source projects, compatibility, performance, maintainability, and the ability for multiple AI contributors to continue development.
-
-The existing source folders are scaffolding only. Reorganize or replace them when useful.
-
-## 7. Prototype reuse and assets
-
-The archived prototypes are source material for the new game.
-
-There is no blanket prohibition on:
-- Inspecting or extracting archive contents.
-- Reusing, importing, copying, modifying, or porting prototype code.
-- Reusing or converting prototype assets.
-- Reorganizing source code into the new architecture.
-- Replacing prototype systems with integrated implementations.
-
-Use sound engineering judgment when deciding whether to reuse code directly or rewrite it. Track provenance and licensing considerations for external assets and dependencies. Keep the final game self-contained and reproducible.
-
-## 8. Unified-game requirements
-
-The final result must:
-- Start as one game.
-- Present one coherent player experience.
-- Use one coordinated world and shared game state.
-- Integrate the relevant systems from all three sources.
-- Retain distinct functionality from overlapping systems.
-- Avoid disconnected prototype silos.
-- Be buildable and playable from the documented setup.
-- Have a documented architecture that future AI contributors can understand.
-
-## 9. Multi-AI development
-
-Multiple AI chatbots will develop the same game at different times. GitHub is the shared source of truth.
-
-Every contributor should be able to inspect the repository and continue from its actual state without access to earlier conversations.
-
-Maintain:
-- Current project status.
-- Feature integration inventory.
-- Task list and progress.
-- Architecture and technical decisions.
-- Known bugs and incomplete work.
-- Reproducible setup, build, and test instructions.
-- A concrete next action for the next contributor.
-
-Contributors have broad technical autonomy to modify the repository in service of this specification.
-
-## 10. Completion criteria
-
-The unified-game integration is complete when:
-- All three prototypes have been inspected.
-- All relevant functionality has been inventoried.
-- Every inventoried feature has a documented disposition.
-- Unique functionality from all sources is represented in the unified game.
-- Overlapping systems retain the union of useful capabilities.
-- The result is one playable, integrated game.
-- Build and runtime checks have been performed and reported.
-- Documentation accurately describes the implemented game.
-- Another AI can continue development from GitHub alone.
-
-Do not report incomplete, untested, or merely planned functionality as complete.
+It does not yet contain a complete browser game, final renderer, joined world, four-wheel tyre/suspension solver, garage UI, NPC traffic, pedestrians, Robotaxi route state machine or full integrated phone/HUD. These remain explicit tasks.

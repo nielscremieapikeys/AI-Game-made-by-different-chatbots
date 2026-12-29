@@ -1,73 +1,48 @@
 # AI Game Made by Different Chatbots
 
-A single game project developed collaboratively by multiple AI assistants. GitHub is the shared source of truth so any assistant can continue from the latest committed project state without relying on another assistant's chat history.
+A shared 3D open-world driving/city game developed by multiple AI assistants. GitHub is the durable source of truth so work can continue across chat sessions and providers.
 
-## Main objective
+## Goal
 
-Combine the functionality, gameplay, systems, code, and useful assets from **all three original game prototypes** into one coherent, playable game.
+Integrate the useful functionality of the Bayside Island Garage Edition and the Cybercab Robotaxi project into one coherent, standalone game. The two Cybercab ZIP files are two packages of the same 105-file runtime payload, not separate games.
 
-The goal is one integrated game, not three separate games placed behind one launcher. When prototypes contain overlapping systems, consolidate them while retaining the full set of useful capabilities and options.
+## Current revision
 
-## Owner authorization
+**Project revision:** 0.0.3  
+**Status:** Source audit published; initial TypeScript vehicle foundation implemented and tested. The browser game runtime is not yet complete or playable.
 
-**The project owner has authorized a full integration and architecture reset (2026-12-29).**
+## Source documentation
 
-Earlier documentation-only limits and legacy restrictions are superseded. AI contributors working on this integration may freely inspect, extract, reuse, adapt, merge, rewrite, move, rename, replace, add, or remove project files and interfaces as technically needed to build the unified game. Gameplay implementation is authorized.
+- Architecture and owner authorisation: ARCHITECTURE.md
+- Game specification: SPEC.md
+- Source audit: docs/integration/SOURCE_AUDIT.md
+- Feature integration matrix: docs/integration/UNIFIED_GAME_INTEGRATION_MATRIX.md
+- AI contributor instructions: AGENTS.md
+- Current project state: CURRENT_STATE.md
+- Task board: TASKS.md
+- Architecture decisions: DECISIONS.md
+- Changelog: CHANGELOG.md
 
-There is no blanket prohibition on using code or assets from `archive/`. Choose the soundest integration method and document important decisions.
+## Active source foundation
 
-## Original game sources
+- src/contracts/vehicle.ts: shared vehicle/input/motion contracts.
+- src/world/vehicle-catalog.ts: eight Bayside cars and three Cybercab tuning variants.
+- src/world/cybercab-presets.ts: source-extracted Cybercab tuning data.
+- src/core/vehicles/vehicle-simulator.ts: first-pass fixed-step vehicle motion foundation.
 
-All three source prototypes currently stored in `archive/` must be examined:
+This early simulator is not the final Cybercab four-wheel/tire/suspension model. See DEC-004 and the integration matrix for remaining work.
 
-1. `archive/Bayside Island Garage Edition.html`
-2. `archive/Cybercab-Robotaxi-Fase3-Polished-Playable.zip`
-3. `archive/Cybercab-Robotaxi-v0.54.0-production.zip`
+## Requirements
 
-Inspect ZIP contents fully. Do not assume the filenames describe every system inside them. Build an inventory that maps every relevant feature from every source to the unified game.
+- Node.js 20 or later.
+- npm.
+- TypeScript 5.8.3 is pinned as a development dependency.
 
-## Working principles
+## Commands
 
-- Preserve the union of useful functionality from all three prototypes.
-- Do not discard a feature merely because another prototype has a feature with a similar name.
-- Where systems overlap, consolidate implementation while keeping distinct capabilities, behaviours, settings, and player-facing options.
-- Choose and evolve the architecture based on what the integrated game actually needs.
-- Existing folder boundaries, names, interfaces, stack choices, and documents are starting material, not permanent constraints.
-- Keep the project buildable and testable as it grows.
-- Record current status, decisions, known issues, and next actions so another AI can continue.
+    npm install
+    npm run typecheck
+    npm test
+    npm run build
 
-## Current repository layout
-
-The source layout may evolve during integration:
-
-```text
-.
-├── ARCHITECTURE.md
-├── CHANGELOG.md
-├── README.md
-├── SPEC.md
-├── archive/
-│   ├── Bayside Island Garage Edition.html
-│   ├── Cybercab-Robotaxi-Fase3-Polished-Playable.zip
-│   ├── Cybercab-Robotaxi-v0.54.0-production.zip
-│   └── README.md
-└── src/
-    ├── contracts/
-    ├── core/
-    ├── render/
-    └── world/
-```
-
-## Current technical direction
-
-Three.js + TypeScript is a candidate direction, not a mandatory lock. Inspect the prototypes and choose the stack and architecture that best support a unified, maintainable, performant game. The existing Y-up / metre-scale convention is also open to revision if integration work demonstrates a better consistent choice.
-
-## Start here
-
-1. Read `SPEC.md` for the unified-game objective.
-2. Read `ARCHITECTURE.md` for the current integration direction and collaboration expectations.
-3. Inspect all three source prototypes.
-4. Check the latest GitHub state before making changes.
-5. Update project status and handoff information as work progresses.
-
-The human owner defines the product goal. AI contributors have broad technical autonomy to implement that goal.
+The current build compiles the engine-independent TypeScript foundation. A browser renderer, asset loader, complete world, garage, NPCs and Robotaxi game loop are still under development.

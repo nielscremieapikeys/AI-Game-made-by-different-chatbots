@@ -1,0 +1,59 @@
+# Architecture and integration decisions
+
+## DEC-001 – One unified game, not three launchable prototypes
+
+**Date:** 2026-12-29  
+**Status:** Approved by owner
+
+All useful gameplay and technical capabilities from the three archive entries are to be integrated into one shared runtime and player experience. Separate source provenance may remain in archives and data records; isolated game silos are not the target.
+
+## DEC-002 – Cybercab ZIPs count as one runtime codebase
+
+**Date:** 2026-12-29  
+**Status:** Source-verified
+
+After normalising the leading dist/ path, the Cybercab Fase-3 and v0.54.0 archives have 105 shared files with identical CRC32 values. Fase-3 additionally contains only START_GAME.bat and START_GAME.ps1. Integrate the runtime feature set once; preserve both archive versions as source provenance and packaging variants.
+
+## DEC-003 – Preserve source-specific tuning before normalising runtime data
+
+**Date:** 2026-12-29  
+**Status:** Approved
+
+Bayside uses legacy handling fields such as grip, drag, brakeForce, gear ratios and suspension stiffness/travel. Cybercab uses a more detailed chassis/suspension/tyre/steering/powertrain/aero/collision schema. These values must not be treated as interchangeable just because their names appear similar. Keep original values and create explicit adapters.
+
+## DEC-004 – Initial vehicle simulation is a baseline, not the final physics port
+
+**Date:** 2026-12-29  
+**Status:** Implemented as an initial step
+
+The current simulator is a deterministic first-pass longitudinal + bicycle model with a fixed-step runner. It supports unified vehicle inputs and a common motion state. It does not yet implement four independent wheel contacts, suspension forces, nonlinear tyre curves, load transfer, drivetrain shift logic, collision impulses, damage, or FSD path tracking. Those source capabilities remain required tasks.
+
+The Cybercab preset adapter maps source torque, friction, steering and aero values into the first motion profile. The Bayside adapter uses a clearly marked provisional conversion because Bayside grip/drag fields do not share the Cybercab physical schema.
+
+## DEC-005 – Fixed-step cadence follows the Cybercab source
+
+**Date:** 2026-12-29  
+**Status:** Implemented
+
+Use 120 Hz fixed steps, a 0.1 second maximum accepted frame delta and no more than 12 substeps per rendered frame as the initial simulation clock defaults. These exact values are in the Cybercab bundle. Re-evaluate only with measured stability/performance evidence.
+
+## DEC-006 – Preserve coordinate systems at boundaries
+
+**Date:** 2026-12-29  
+**Status:** Open implementation work
+
+Source coordinate conventions differ. The earlier project scaffold uses Y-up and vehicle-local -Z forward. Cybercab's world data says +Z forward, while its GLB model metadata says +X forward, +Y up, +Z right. These should be converted with explicit, named transforms. No unverified global sign flip is allowed.
+
+## DEC-007 – Shared system ownership
+
+**Date:** 2026-12-29  
+**Status:** Adopted design principle
+
+- World owns geometry, placements, road topology and infrastructure data.
+- Gameplay owns traffic-light state, NPC decisions, missions, taxi tasks and wallet/economy.
+- Vehicle simulation owns vehicle dynamics, control state and damage state.
+- Garage owns vehicle ownership, installed upgrades, appearance/customisation and repair transactions.
+- Rendering owns presentation of world, vehicles, materials, lighting and effects.
+- Shared contracts define cross-system communication where required.
+
+A system may expose interfaces to other systems, but two systems should not independently own the same authoritative state.

@@ -1,33 +1,40 @@
 # Changelog
 
-Notable changes to the shared game project are recorded here.
+## [0.0.3] - 2026-12-29
+
+### Added
+- Published a source audit for the Bayside HTML game and both Cybercab ZIP packages.
+- Compared both Cybercab ZIPs: 105 normalised runtime files are identical; Fase-3 adds two Windows launch scripts.
+- Added the source-to-runtime integration matrix with evidence and unresolved work recorded per system.
+- Added AGENTS.md, CURRENT_STATE.md, TASKS.md and DECISIONS.md for cross-AI continuity.
+- Added a strict TypeScript project baseline and npm build/typecheck/test commands.
+- Added shared vehicle contracts and a source-backed catalogue containing all eight Bayside vehicle definitions.
+- Extracted all three Cybercab tuning presets into the active source tree.
+- Added a deterministic first-pass bicycle/longitudinal vehicle simulator and fixed-step runner.
+- Added 10 automated tests covering catalogue data, motion, input bounds and fixed-step limits.
+
+### Verification
+- tsc --noEmit -p tsconfig.json: passed.
+- npm test: passed, 10/10 tests.
+
+### Limitations
+- The browser game is not yet playable from this revision.
+- The current vehicle simulator is a first-pass model, not the full Cybercab four-wheel physics port.
+- Full browser regression, asset visual review and audio auditioning remain pending.
 
 ## [0.0.2] - 2026-12-29
 
 ### Changed
-- Superseded the documentation-only 0.0.1 scope with the owner's explicit authorization to build one unified game from all three archived prototypes.
-- Replaced legacy architecture restrictions with broad authority to refactor the repository, redesign architecture, change interfaces, and implement gameplay.
-- Replaced the reference-only archive policy with a source-material policy that permits inspection, extraction, reuse, adaptation, and integration of prototype code and assets.
+- Superseded the documentation-only 0.0.1 scope with the owner's explicit authorization to build one unified game from all three archived source entries.
+- Replaced legacy architecture restrictions with broad authority to refactor the repository, redesign architecture, change interfaces and implement gameplay.
+- Replaced the reference-only archive policy with a source-material policy permitting inspection, extraction, reuse, adaptation and integration of prototype code and assets.
 - Updated the project specification to require a complete feature inventory and an integration disposition for every relevant feature from every source.
-- Clarified that overlapping systems must preserve the union of useful capabilities rather than dropping functionality simply because it appears more than once.
-- Clarified that the existing folder layout, stack, coordinate convention, names, and contracts are not permanent constraints.
-
-### Current source projects
-- `archive/Bayside Island Garage Edition.html`
-- `archive/Cybercab-Robotaxi-Fase3-Polished-Playable.zip`
-- `archive/Cybercab-Robotaxi-v0.54.0-production.zip`
-
-### Scope
-- Gameplay implementation and full architecture changes are authorized.
-- The objective is one integrated, playable game, not three disconnected prototypes behind one menu.
+- Clarified that overlapping systems must preserve the union of useful capabilities.
 
 ## [0.0.1] - 2026-12-29
 
 ### Added
-- Created the initial documentation baseline for a game developed by multiple AI assistants.
-- Added the original architecture, specification, and changelog.
-- Added the initial `src/core/`, `src/world/`, `src/render/`, and `src/contracts/` directory structure.
-- Added the original repository guidance and archive documentation.
+- Created the initial documentation-only repository baseline and source directories.
 
 ### Historical context
-- Version 0.0.1 was a documentation-only baseline. Its restrictions are superseded by version 0.0.2.
+- The original documentation-only and prototype-isolation restrictions were superseded by version 0.0.2.

@@ -1,0 +1,24 @@
+# Development task board
+
+Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE.
+
+| ID | Priority | Status | Task | Acceptance |
+|---|---|---|---|---|
+| UNI-001 | Critical | DONE | Audit all three archive entries and compare the two Cybercab builds. | Static inventory, source comparison and audit report published. |
+| UNI-002 | Critical | DONE | Extract Bayside vehicle catalogue and Cybercab tuning preset data. | Eight Bayside definitions and three Cybercab presets represented in source. |
+| UNI-003 | High | DONE | Create initial shared vehicle contracts and fixed-step motion foundation. | Strict TypeScript check and 10 tests pass. |
+| UNI-004 | Critical | IN PROGRESS | Parse remaining Cybercab world JavaScript-literal datasets. | Preserve source data, record coordinate convention, validate IDs/counts. |
+| UNI-005 | Critical | TODO | Define canonical world axes and implement/test source-to-world/model transforms. | Tests for Cybercab world data, GLB local axes and project world basis. |
+| UNI-006 | Critical | TODO | Extend vehicle motion into four-wheel suspension and nonlinear tyre-force simulation. | Port chassis, load transfer, suspension, tyre curves, steering, braking and surface response. |
+| UNI-007 | High | TODO | Integrate collision, damage and breakable world props. | Separate vehicle damage ownership from world prop state; add regression tests. |
+| UNI-008 | High | TODO | Implement garage catalogue, ownership, dealership, customisation and repair. | Preserve Bayside slots/finishes/upgrades; route transactions through one wallet service. |
+| UNI-009 | Critical | TODO | Build a joined world dataset and road/lane/intersection graph. | Roads, districts, buildings, sidewalks, crosswalks, signals, curb stops and coast connect coherently. |
+| UNI-010 | High | TODO | Implement traffic vehicles and vehicle AI controls. | NPC vehicles use shared simulation; obey lanes, signals, crosswalks and road rules. |
+| UNI-011 | High | TODO | Implement pedestrian and on-foot systems. | Avatar, walkable sidewalks/interiors, obstacle avoidance and interaction points. |
+| UNI-012 | High | TODO | Integrate Robotaxi/FSD summon, routing, stops, pickup/drop-off and Taxi Mode. | One Robotaxi state machine uses shared navigation and vehicle controls. |
+| UNI-013 | High | TODO | Merge the phone, HUD, minimap, Reality View, live activity and in-car screen. | One state-driven UI preserves all unique actions/widgets. |
+| UNI-014 | High | TODO | Integrate economy, missions, audio, weather and day/night. | One wallet; event-driven audio; environment state shared with renderer/handling. |
+| UNI-015 | Critical | TODO | Build the 3D browser application and asset pipeline. | Clean checkout installs, builds, runs and loads world/vehicle assets. |
+| UNI-016 | Critical | TODO | Complete browser integration, performance and regression testing. | Playable end-to-end game; measured frame time/memory; source features traced to matrix. |
+
+Do not mark an item DONE based only on documentation or a planned implementation. Update acceptance evidence when changing status.
