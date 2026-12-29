@@ -396,7 +396,11 @@ var cO = {
 
 		void main() {
 
-			vec4 texel = clamp( texture2D( tDiffuse, vUv ), 0.0, 65504.0 ); // clamp to the half float range to prevent NaN, negative and infinite values from propagating
+			vec4 texel = texture2D( tDiffuse, vUv );
+			texel.r = (texel.r >= 0.0 && texel.r <= 65504.0) ? texel.r : 0.0;
+			texel.g = (texel.g >= 0.0 && texel.g <= 65504.0) ? texel.g : 0.0;
+			texel.b = (texel.b >= 0.0 && texel.b <= 65504.0) ? texel.b : 0.0;
+			texel.a = (texel.a >= 0.0 && texel.a <= 1.0) ? texel.a : 1.0;
 
 			float v = luminance( texel.xyz );
 
@@ -757,9 +761,9 @@ uniform vec3 uHorizon;
 uniform vec3 uSunColor;
 vec3 skyBase(vec3 d) {
   float up = clamp(d.y, 0.0, 1.0);
-  vec3 col = mix(uHorizon, uZenith, pow(up, 0.52));
+  vec3 col = mix(uHorizon, uZenith, pow(max(up, 0.0001), 0.52));
   float s = max(dot(d, uSunDir), 0.0);
-  col += uSunColor * (pow(s, 9.0) * 0.18 + pow(s, 220.0) * 0.9);
+  col += uSunColor * (pow(max(s, 0.0001), 9.0) * 0.18 + pow(max(s, 0.0001), 220.0) * 0.9);
   col = mix(col, uHorizon * 0.55, smoothstep(0.0, -0.25, d.y));
   return col;
 }
@@ -793,7 +797,7 @@ void main() {
   float sunAngle = acos(clamp(s, 0.0, 1.0));
   float sunAzimuth = atan(dot(d, sunUp), dot(d, sunRight));
   float sunRayNoise = noise(d.xz * 72.0 + vec2(uTime * 0.004, -uTime * 0.003));
-  float sunRayBands = pow(max(0.0, 0.5 + 0.5 * cos(sunAzimuth * 18.0 + sunRayNoise * 2.2)), 10.0);
+  float sunRayBands = pow(max(0.0001, 0.5 + 0.5 * cos(sunAzimuth * 18.0 + sunRayNoise * 2.2)), 10.0);
   float sunRayFalloff = (1.0 - smoothstep(0.035, 0.68, sunAngle)) * smoothstep(0.035, 0.12, sunAngle);
   float sunShafts = sunRayBands * sunRayFalloff * smoothstep(0.015, 0.18, d.y) * smoothstep(0.06, 0.5, uCloud);
   float hazeVariation = 0.55 + 0.45 * noise(d.xz * 9.0 + vec2(uTime * 0.0015, -uTime * 0.001));
@@ -832,7 +836,7 @@ void main() {
     float cloudTop = smoothstep(0.36, 0.76, cloudPuffs * 0.56 + cloudMass * 0.44);
     vec3 cloudUnderside = mix(uHorizon * 0.52 + uZenith * 0.07, uHorizon * 0.38 + uZenith * 0.22, uNight);
     vec3 cloudLit = mix(vec3(0.82, 0.88, 0.96), uHorizon * 0.65 + uSunColor * 0.7, uNight);
-    cloudLit += uSunColor * pow(s, 4.0) * 0.2 * (1.0 - uNight);
+    cloudLit += uSunColor * pow(max(s, 0.0001), 4.0) * 0.2 * (1.0 - uNight);
     vec3 cloudCol = mix(cloudUnderside, cloudLit, cloudTop);
     col = mix(col, cloudCol, cloudCover);
     }

@@ -120,7 +120,9 @@ void main() {
   vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 v = normalize(cameraPosition - vWorld);
   float nv = max(dot(n, v), 0.0);
-  float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+  float om = clamp(1.0 - nv, 0.0, 1.0);
+  float om2 = om * om;
+  float fresnel = 0.02 + 0.98 * (om2 * om2 * om);
 
   float daylight = clamp(uSunDir.y * 2.0 + 0.25, 0.04, 1.0);
   vec3 shallow = vec3(0.035, 0.36, 0.34);
@@ -133,7 +135,7 @@ void main() {
   vec3 r = reflect(-v, n);
   r.y = abs(r.y);
   vec3 col = mix(body, skyBase(r), clamp(fresnel, 0.0, 0.85));
-  float spec = pow(max(dot(r, uSunDir), 0.0), 380.0);
+  float spec = pow(max(dot(r, uSunDir), 0.0001), 380.0);
   col += uSunColor * spec * 5.0 * step(0.0, uSunDir.y);
 
   // Surf: a breaking line at the water's edge plus waves rolling in.
@@ -147,7 +149,8 @@ void main() {
   float alpha = mix(0.35, 0.985, smoothstep(0.0, 2.4, depth));
   alpha = max(max(alpha, foam), fresnel);
   alpha *= smoothstep(-0.45, 0.0, depth);
-  float fog = 1.0 - exp(-pow(uFogDensity * vDist, 2.0));
+  float fd = uFogDensity * vDist;
+  float fog = 1.0 - exp(-(fd * fd));
   col = mix(col, uFogColor, fog);
   gl_FragColor = vec4(col, max(alpha, fog));
   #include <tonemapping_fragment>

@@ -283,7 +283,9 @@ float slope = clamp(1.0 - max(vWorldN.y, 0.0), 0.0, 1.0);
 
 // Triplanar rock strata on steep faces (eliminates UV stretching on cliffs and hills)
 float rockMask = smoothstep(0.24, 0.56, slope + (macroBreak - 0.5) * 0.16) * (1.0 - wUrban * 0.75);
-vec3 triW = pow(abs(vWorldN), vec3(4.0));
+vec3 absN = abs(vWorldN);
+vec3 triW = absN * absN;
+triW = triW * triW;
 triW /= max(triW.x + triW.y + triW.z, 0.0001);
 float rockX = texture2D(uDetail, vW.zy * vec2(0.055, 0.12)).b;
 float rockY = texture2D(uDetail, vW.xz * 0.065).b;
