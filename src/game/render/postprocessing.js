@@ -771,7 +771,7 @@ void main() {
   float sunRayBands = pow(max(0.0, 0.5 + 0.5 * cos(sunAzimuth * 18.0 + sunRayNoise * 2.2)), 10.0);
   float sunRayFalloff = (1.0 - smoothstep(0.035, 0.68, sunAngle)) * smoothstep(0.035, 0.12, sunAngle);
   float sunShafts = sunRayBands * sunRayFalloff * smoothstep(0.015, 0.18, d.y);
-  float hazeVariation = 0.55 + 0.45 * fbm(d.xz * 9.0 + uTime * 0.0015);
+  float hazeVariation = 0.55 + 0.45 * fbm(d.xz * 9.0 + vec2(uTime * 0.0015, -uTime * 0.001));
   col += uSunColor * sunShafts * hazeVariation * (1.0 - uNight) * 0.26;
 
   col += uSunColor * smoothstep(0.99955, 0.9998, s) * 14.0 * uDisc;
