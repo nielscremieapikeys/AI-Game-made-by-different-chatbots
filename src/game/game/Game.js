@@ -1893,7 +1893,12 @@ var gameApp = new (class {
         this.vice.setNight(this.sky.night, focus);
         this.viceMarina.setNight(this.sky.night);
       },
-      syncWeatherView: () => this.weather.follow(this.chase.camera.position),
+      syncWeatherView: () => {
+        const camera = this.chase.camera;
+        this.weather.follow(camera.position);
+        if (this.save.settings.quality !== `low`) this.weather.reflect(this.renderer.gl, this.scene, camera);
+        this.weather.done();
+      },
       weatherDiagnostics: () => ({
         rain: this.weather.rain,
         wet: environmentState.wet,
