@@ -892,8 +892,7 @@ var gameApp = new (class {
   applySettings(e) {
     Object.assign(this.save.settings, e);
     let t = this.save.settings.quality;
-    (e.quality !== void 0 &&
-      (this.sky.setShadowQuality(t === `high` ? 2048 : t === `medium` ? 1024 : 0), this.renderer.setQuality(t)),
+    (e.quality !== void 0 && (this.sky.setQuality(t), this.renderer.setQuality(t)),
       (this.sky.dayMinutes = this.save.settings.dayMinutes),
       this.traffic && (this.traffic.density = this.save.settings.traffic),
       this.audio.setVolume(this.save.settings.volume),
@@ -1979,6 +1978,10 @@ var gameApp = new (class {
       drawing: (e) => {
         this.drawing = e;
       },
+      snapshot: () => {
+        this.renderer.render();
+        return this.renderer.gl.domElement.toDataURL(`image/png`);
+      },
       road: (e) => this.world.ground.roads.find((t) => t.def.id === e).points.map((e) => [e.x, e.z, e.y, e.tx, e.tz]),
       triangles: () => {
         let e = {};
@@ -2003,6 +2006,8 @@ var gameApp = new (class {
       },
       renderSky: () => {
         const focus = this.focusPoint();
+        this.sky.overcast = this.weather.rain;
+        this.sky.flash = this.weather.flash;
         this.sky.update(0, this.chase.camera, focus);
         this.renderer.setNight(this.sky.night);
         this.world.setNight(this.sky.night, focus);
@@ -2031,6 +2036,7 @@ var gameApp = new (class {
         sunIntensity: this.sky.sun.intensity,
         cloud: this.sky.uniforms.uCloud.value,
         bloom: this.renderer.bloomDiagnostics(),
+        ...this.sky.diagnostics(),
       }),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
       viceCityDiagnostics: () => this.vice.cityDiagnostics(),

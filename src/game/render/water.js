@@ -86,7 +86,6 @@ ${SA}
 ${dO}
 uniform vec3 uFogColor;
 uniform float uFogDensity;
-uniform float uNight;
 varying vec3 vWorld;
 varying float vDist;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }

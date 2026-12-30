@@ -339,7 +339,16 @@ module.exports = async (page, out) => {
   await page.evaluate(() => window.bayside.traffic('normal'));
 
   const skyReadings = [];
-  for (const [label, hour] of [['day', 12], ['sunset', 18], ['night', 23]]) {
+  const skyMoments = [
+    ['day', 12, 'midday'],
+    ['sunset', 18, 'sunset'],
+    ['night', 23, 'night'],
+    ['sunrise', 5.8, 'sunrise'],
+    ['morning', 9, 'morning'],
+    ['afternoon', 15, 'afternoon'],
+    ['blueHour', 19.1, 'blueHour'],
+  ];
+  for (const [label, hour, expectedPhase] of skyMoments) {
     await page.evaluate((value) => window.bayside.time(value), hour);
     // Invoke the same sky update method used by the renderer to make this
     // state check deterministic even on throttled background/headless tabs.
@@ -348,6 +357,7 @@ module.exports = async (page, out) => {
     const vice = await page.evaluate(() => window.bayside.viceCityDiagnostics());
     skyReadings.push({
       label,
+      expectedPhase,
       ...sky,
       lampGlowMaterialCount: vice.lampGlowMaterialCount,
       lampGlowIntensity: vice.lampGlowIntensity,
@@ -368,8 +378,51 @@ module.exports = async (page, out) => {
   assert.ok(skyReadings[0].bloom.threshold > skyReadings[2].bloom.threshold);
   assert.ok(skyReadings[0].bloom.strength < skyReadings[2].bloom.strength);
 
+  // Graphics Module 3: HDRI sky and atmosphere across all seven phases.
+  for (const reading of skyReadings) {
+    assert.equal(reading.phase, reading.expectedPhase,
+      `${reading.label} should be reported as ${reading.expectedPhase} (got ${reading.phase})`);
+    assert.equal(reading.quality, 'high');
+    assert.equal(reading.cloudLayers, 3, 'high quality should draw cirrus, cumulus and storm cloud layers');
+    assert.equal(reading.cloudOctaves, 4);
+    assert.equal(reading.cirrusOctaves, 3);
+    assert.equal(reading.stormOctaves, 2);
+    assert.equal(reading.cloudSelfShadow, 1);
+    assert.ok(reading.fogDensity > 0 && reading.fogDensity <= 0.001,
+      `fog density should stay in the bounded haze range: ${reading.fogDensity}`);
+    assert.ok(reading.fogColor.every(Number.isFinite) && reading.fogColor.some((c) => c > 0),
+      'fog colour should follow the horizon radiance');
+    assert.ok(reading.environmentIntensity > 0, 'PMREM environment light should be active in every phase');
+    assert.ok(reading.environmentTargetWidth > 0 && reading.environmentRefreshes > 0,
+      'PMREM environment lighting should have a live target');
+    assert.ok(reading.hemiIntensity > 0, 'hemisphere sky fill should stay active in every phase');
+  }
+  assert.deepEqual(skyReadings.map((reading) => reading.phase),
+    ['midday', 'sunset', 'night', 'sunrise', 'morning', 'afternoon', 'blueHour'],
+    'all seven day phases should be reachable through the shared day-night clock');
+  for (let i = 1; i < skyReadings.length; i += 1) {
+    assert.ok(skyReadings[i].environmentRefreshes > skyReadings[i - 1].environmentRefreshes,
+      `time change to ${skyReadings[i].phase} should refresh the PMREM environment`);
+  }
+  assert.ok(skyReadings[0].daylightIntensity > skyReadings[6].daylightIntensity,
+    'daylight key light should be stronger at midday than at blue hour');
+  assert.ok(skyReadings[0].sunElevation > 0.6, 'midday sun should stand high above the horizon');
+  assert.ok(skyReadings[2].night > 0.95 && skyReadings[2].moonIntensity > 0.5,
+    'night should hand the key light to the moon');
+  assert.ok(skyReadings[4].daylightIntensity > 2.5 && skyReadings[5].daylightIntensity > 2.5,
+    'morning and afternoon should keep strong daylight');
+  // Rendering the same moment again must not waste a PMREM capture.
+  const refreshesAtBlueHour = skyReadings[6].environmentRefreshes;
+  await page.evaluate(() => window.bayside.renderSky());
+  const repeatSky = await page.evaluate(() => window.bayside.skyDiagnostics());
+  assert.equal(repeatSky.environmentRefreshes, refreshesAtBlueHour,
+    'steady state should not refresh the environment map again');
+
   // Rain raises the wetness state, updates the rain particle system and then
   // lets the same road shader begin drying after the weather clears.
+  await page.evaluate(() => window.bayside.time(12));
+  await page.evaluate(() => window.bayside.renderSky());
+  const clearNoonSky = await page.evaluate(() => window.bayside.skyDiagnostics());
   await page.evaluate(() => window.bayside.setting({ weather: 'rain' }));
   await page.evaluate(() => window.bayside.advance(6));
   await page.evaluate(() => window.bayside.syncWeatherView());
@@ -381,6 +434,20 @@ module.exports = async (page, out) => {
   assert.ok(rainyWeather.rainUniform > 0.95, 'rain intensity uniform should reach the particle shader');
   assert.ok(rainyWeather.reflectionWidth > 1 && rainyWeather.reflectionHeight > 1,
     'wet-road reflection target should be allocated at runtime');
+  await page.evaluate(() => window.bayside.renderSky());
+  const rainySky = await page.evaluate(() => window.bayside.skyDiagnostics());
+  assert.ok(rainySky.phase === 'midday', 'rain test should run at midday');
+  assert.ok(rainySky.overcast > 0.9, `rain should push the sky into full overcast: ${rainySky.overcast}`);
+  assert.ok(rainySky.cloudCoverage > 0.85, 'overcast should close the cloud deck');
+  assert.ok(rainySky.cloudThreshold < clearNoonSky.cloudThreshold, 'storm clouds should lower the cloud threshold');
+  assert.ok(rainySky.fogDensity > clearNoonSky.fogDensity, 'rain should thicken aerial perspective');
+  assert.ok(rainySky.fogDensity <= 0.001, 'rain fog density should stay bounded for depth');
+  assert.ok(rainySky.daylightIntensity < clearNoonSky.daylightIntensity * 0.4,
+    'rain clouds should dim the sun key light');
+  assert.ok(rainySky.daylightIntensity > 0.5, 'overcast midday should keep some daylight');
+  assert.ok(rainySky.hemiIntensity > clearNoonSky.hemiIntensity, 'overcast should raise the soft sky fill');
+  assert.ok(rainySky.environmentIntensity < clearNoonSky.environmentIntensity,
+    'rain should reduce environment light');
 
   await page.evaluate(() => window.bayside.setting({ weather: 'clear' }));
   await page.evaluate(() => window.bayside.advance(2));
@@ -388,8 +455,17 @@ module.exports = async (page, out) => {
   const dryingWeather = await page.evaluate(() => window.bayside.weatherDiagnostics());
   assert.ok(dryingWeather.rain < rainyWeather.rain, 'rain intensity should decay after clearing weather');
   assert.ok(dryingWeather.wet < rainyWeather.wet, 'wet road state should begin drying after rain ends');
+  await page.evaluate(() => window.bayside.renderSky());
+  const dryingSky = await page.evaluate(() => window.bayside.skyDiagnostics());
+  assert.ok(dryingSky.overcast < rainySky.overcast, 'clearing weather should open the cloud deck again');
+  assert.ok(dryingSky.cloudCoverage < rainySky.cloudCoverage, 'cloud coverage should fall after rain');
+  assert.ok(dryingSky.fogDensity < rainySky.fogDensity && dryingSky.fogDensity > clearNoonSky.fogDensity,
+    'fog should thin as the weather clears');
+  assert.ok(dryingSky.daylightIntensity > rainySky.daylightIntensity, 'daylight should return as clouds clear');
 
   // Check real street-light influence in both cities using their existing lamp data.
+  // Restore night after the rain (midday) sky check so lamps are expected to glow.
+  await page.evaluate(() => window.bayside.time(23));
   await page.evaluate(() => window.bayside.walk(40, 1200));
   await page.evaluate(() => window.bayside.renderSky());
   const baysideLights = await page.evaluate(() => window.bayside.nightLightingDiagnostics().bayside);
@@ -572,12 +648,54 @@ module.exports = async (page, out) => {
     assert.ok(Math.hypot(outside.foot[0] - entrance.x, outside.foot[2] - entrance.z) < 0.1);
   }
 
+  // Graphics Module 3: quality tiers change cloud detail, shadows and PMREM cadence
+  // through uniforms and presets only.
+  await page.evaluate(() => window.bayside.time(12));
+  await page.evaluate(() => window.bayside.renderSky());
+  const qualitySky = {};
+  for (const tier of ['low', 'medium', 'high']) {
+    await page.evaluate((value) => window.bayside.setting({ quality: value }), tier);
+    await page.evaluate(() => window.bayside.renderSky());
+    qualitySky[tier] = await page.evaluate(() => window.bayside.skyDiagnostics());
+  }
+  assert.equal(qualitySky.low.quality, 'low');
+  assert.equal(qualitySky.low.cloudLayers, 2);
+  assert.equal(qualitySky.low.cloudOctaves, 2);
+  assert.equal(qualitySky.low.cirrusOctaves, 2);
+  assert.equal(qualitySky.low.stormOctaves, 1);
+  assert.equal(qualitySky.low.cloudSelfShadow, 0);
+  assert.equal(qualitySky.low.shadowSize, 0, 'low quality should disable the sun shadow map');
+  assert.equal(qualitySky.medium.quality, 'medium');
+  assert.equal(qualitySky.medium.cloudLayers, 3);
+  assert.equal(qualitySky.medium.cloudOctaves, 3);
+  assert.equal(qualitySky.medium.cirrusOctaves, 2);
+  assert.equal(qualitySky.medium.stormOctaves, 2);
+  assert.equal(qualitySky.medium.cloudSelfShadow, 1);
+  assert.equal(qualitySky.medium.shadowSize, 1024);
+  assert.equal(qualitySky.high.quality, 'high');
+  assert.equal(qualitySky.high.cloudLayers, 3);
+  assert.equal(qualitySky.high.cloudOctaves, 4);
+  assert.equal(qualitySky.high.cirrusOctaves, 3);
+  assert.equal(qualitySky.high.stormOctaves, 2);
+  assert.equal(qualitySky.high.cloudSelfShadow, 1);
+  assert.equal(qualitySky.high.shadowSize, 2048);
+  assert.ok(qualitySky.low.environmentTargetWidth > 0 && qualitySky.high.environmentTargetWidth > 0,
+    'every quality tier should keep a live PMREM target');
+  assert.ok(qualitySky.medium.environmentRefreshes > qualitySky.low.environmentRefreshes,
+    'switching quality should refresh the environment map');
+  assert.ok(qualitySky.high.environmentRefreshes > qualitySky.medium.environmentRefreshes,
+    'restoring high quality should refresh the environment map');
+  assert.equal(qualitySky.high.bloom.enabled, true, 'high quality should restore bloom');
+
   console.log('Cybercab browser checks passed', {
     dealerModels: expected.map(([id]) => id),
     playerVehicle: finalDiagnostics.player,
     robotaxi: finalDiagnostics.robotaxi,
     speed: moving.speed,
     skyReadings,
+    rainySky,
+    dryingSky,
+    qualitySky,
     baysideLights,
     nightLights,
     policeSiren: police.policeSirenActive,

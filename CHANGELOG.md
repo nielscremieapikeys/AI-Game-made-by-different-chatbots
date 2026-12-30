@@ -1,3 +1,29 @@
+## [0.7.0] - 2026-12-30 (graphics/aaa-development – Graphics Module 3: HDRI sky & atmosphere)
+
+### Added
+- **HDRI-style sky and atmosphere (`src/game/render/skyModel.js`, new):** pure-JS sky model with nine artist-graded keyframes (deep night, night, blue hour, civil twilight, horizon sun, golden hour, morning/afternoon, late morning, noon), Hermite blending by sun elevation, Kasten-Young air mass, Rayleigh/Henyey-Greenstein Mie phase functions, sun-path transmittance, twilight residual, moon colour and `FOG_DENSITY_RAIN = 0.0009`. `evaluateSky()` publishes the full per-frame state; measured **0.0035 ms per call** in Node (200,000 iterations).
+- **Seven day phases** from the shared clock: sunrise, morning, midday, afternoon, sunset, blueHour, night; sun arc (east 06:00, west 18:00) and opposite moon arc.
+- **Layered clouds:** high cirrus, warped cumulus/altocumulus with directional self-shadowing, and a low storm deck during overcast, each with its own projection, drift, scale and lighting. Coverage 0.34..0.96 maps to one shader threshold (0.78..0.18); clear weather leaves open blue between cumulus masses.
+- **Night sky:** moon disc/halo, two small star layers with hash early-exit and cloud occlusion, soft blue moon key light.
+- **Environment lighting:** PMREM captures of a dedicated sky mesh using the cheap two-sample cloud path (`uDisc = 0`, `uFlash = 0`); refresh policy by time, weather, quality and cooldown with midnight-wrap handling and disposal of the previous target.
+- **Quality tiers low/medium/high** applied only through uniforms and presets (cloud layers, cumulus/cirrus/storm octaves, self-shadowing, shadow map size, PMREM cadence); the sky shader is never recompiled for a tier change.
+- `tests/sky-atmosphere.test.mjs` (13 tests) and Module 3 assertions in `tools/smoke-cybercab.cjs`.
+
+### Changed
+- Rewrote `src/game/render/dayNight.js` around `skyModel.js` and a uniform-driven `DayNightSky` with `setQuality`, PMREM policy, sun/moon/hemisphere lights, view-dependent fog, `diagnostics()` and `dispose()`.
+- `src/game/render/postprocessing.js`: new shared sky library `dO` (`skyAirMass`, Rayleigh/Mie phases, `skyScattering`, `skyBase`) and dome shader `fO` (sun shafts, solar disc, moon, three cloud layers, storm deck, lightning, stars, dither); `pO` re-exports `SKY_PROFILES`; OutputPass adds a final dither.
+- `src/game/render/water.js`: uses the shared `dO` uniforms and `skyBase`; removed the duplicate `uniform float uNight`.
+- `src/game/game/Game.js`: graphics quality drives `sky.setQuality`; `skyDiagnostics()` spreads the atmosphere state; debug `snapshot()` added and `renderSky()` now syncs weather overcast/flash.
+- Aerial perspective: `scene.fog` remains `FogExp2`; fog colour equals the horizon radiance along the camera forward direction (JS mirror `horizonFogColor`) and density is bounded (clear 2.1e-4..3.4e-4, rain 9e-4 = ~18% at 500 m); lightning never bakes into fog.
+- Daytime keyframes deepened and saturated before ACES (`noon` zenith `#164dab`, horizon `#89b4de`; `afternoon` zenith `#2259a8`, horizon `#a2c7e6`). In the 15:30 Bayside check the mean upper-sky colour moved from (174,193,205) to (145,175,198) and blue-pixel count (b-r>30) from 3,290 to 5,175 sampled pixels; at noon it is (135,168,197).
+- Docs: new `docs/graphics/SKY_ATMOSPHERE.md`, DEC-022, this entry and board/state notes.
+
+### Verification
+- `npm test`: **95/95 passed** (82 existing + 13 new sky/atmosphere tests).
+- `npm run build`: passed (70 modules).
+- Headless Chromium smoke (`SMOKE_SCRIPT=tools/smoke-cybercab.cjs`): passed with `ready: true` and `errors: []`. Module 3 assertions verified the seven phases, PMREM refresh on time changes and no refresh in steady state, rain/drying sky coupling (overcast 1 -> 0.44, coverage 0.96 -> 0.61, fog 9.0e-4 -> 5.3e-4), bounded fog (<= 1e-3), sun dimming under rain (3.40 -> 0.81 at midday), and low/medium/high uniforms (layers 2/3/3, cumulus octaves 2/3/4, shadow 0/1024/2048, self-shadow 0/1/1) with bloom restored on high. The local run used a temporary 320x180 viewport runner to keep SwiftShader frame times practical; the committed runner (`tools/smoke.cjs`, 960x540) and CI are unchanged.
+- Visual check: real WebGL frames rendered in headless Chromium (SwiftShader) at 640x360 through the debug `snapshot()` (WebGL canvas PNG, because Playwright's compositor screenshot stalls on this backend) and inspected: Bayside noon, afternoon, sunrise, sunset, blue hour, night and rain (midday); Vice Coast sunset at (2453, -60). Not viewed: morning 09:00, low/medium quality frames, real-GPU rendering. The paid cloud-browser preview could not be evaluated because the software-rendered scene starved its interaction commands. No real-GPU frame time or profiling was measured.
+
 ## [0.6.9] - 2026-12-30 (graphics/aaa-development – Phase 1 terrain final polish)
 
 ### Changed

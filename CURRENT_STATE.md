@@ -1,8 +1,17 @@
 # Current project state
 
-**Project revision:** 0.6.9 (branch `graphics/aaa-development`)
-**Updated:** 2026-12-30 (AAA Graphics Phase 1 – Terrain final polish)
+**Project revision:** 0.7.0 (branch `graphics/aaa-development`)
+**Updated:** 2026-12-30 (Graphics Module 3 – HDRI sky & atmosphere)
 **Phase:** Playable Bayside/Vice Coast runtime branched from `origin/integration/cybercab-player-vehicles` (`1351998`, preserving full `main` history @ `f77fd26` and all 256 commits from PR #2) with **Phase 1 AAA Terrain & Landscape** implemented: 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & sheen, feathered urban/beach/gravel-verge biome transitions, baked local concavity AO, smooth feathered `lo`-cell road depression (eliminating the 1.4 m cliff seam), subtle Vice Beach coastal dune relief outside seawall/marina, distance-faded micro-normal perturbation, and rain-wetness shader sync. Both LODs now apply a feathered roadbed clearance (LOW 0.65 m over a 9–25 m taper, HIGH 0.15 m over 6–9 m) to positions, normals, AO, biome colours and wet-shore height. The lattice uses 56 HIGH segments and 28 LOW segments; HIGH edges facing LOW cells conform exactly to the LOW border, with live boundary refresh on cell load/unload and collider-safe base caching. The HIGH-LOW road-centre transition is 0.50 m instead of 1.4 m.
+
+## Graphics Module 3 – HDRI sky & atmosphere verification (2026-12-30)
+- Implemented on `graphics/aaa-development`: a procedural HDRI-style sky (nine keyframes shaped by Rayleigh/Mie single scattering), seven day phases on the existing clock, three cloud layers with a rain storm deck, moon/stars, view-dependent bounded aerial-perspective fog, lightning flash, and PMREM environment lighting refreshed by time, weather, quality and cooldown. Details and constants: [docs/graphics/SKY_ATMOSPHERE.md](docs/graphics/SKY_ATMOSPHERE.md).
+- `npm test`: **95/95 passed** (82 existing + 13 new tests in `tests/sky-atmosphere.test.mjs`).
+- `npm run build`: passed (70 modules).
+- Headless Chromium smoke (`SMOKE_SCRIPT=tools/smoke-cybercab.cjs`): passed, `ready: true`, `errors: []`. New assertions cover the seven phases, PMREM refresh behaviour, rain/drying sky coupling (overcast, coverage, fog density, sun dimming), bounded fog density and the low/medium/high uniform presets (cloud layers/octaves, self-shadow, shadow size, bloom restore). The local run used a temporary 320x180 viewport runner for SwiftShader speed; the committed runner and CI config are unchanged.
+- Visual check: 640x360 WebGL frames captured in headless Chromium (SwiftShader) through the debug `snapshot()` and inspected: Bayside noon/afternoon/sunrise/sunset/blue hour/night/rain and Vice Coast sunset. Not checked: morning 09:00, low/medium quality frames, real-GPU visual review, real-GPU frame time. The cloud-browser preview timed out on interaction because the software-rendered scene kept its main thread busy.
+- Node CPU measurement: `evaluateSky()` 0.0035 ms per call (200,000 iterations); `horizonFogColor()` 0.0014 ms.
+- Not changed: `main`, production/Vercel, gameplay systems, `weather.js`, Module 1 sun-shaft hooks (preserved in the dome shader) and Module 2 (still analysis only in `docs/graphics/REFLECTIONS.md`).
 
 ## Phase 1 terrain final polish verification (2026-12-30)
 - `npm test`: **82/82 passed** (including new roadbed, normal-smoothness, memory/triangle and `vA.sample()` checks).
@@ -32,7 +41,7 @@
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (82)
+npm test               # TypeScript core + data and Cybercab tests (95)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 
