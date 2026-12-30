@@ -147,7 +147,7 @@ void main() {
   }
   finalColor += lightContribution;
   gl_FragColor = vec4(finalColor, fogAmount);
-};
+}`;
 
 const COMPOSITE_FRAGMENT = `
 precision highp float;
