@@ -2,6 +2,7 @@
 import {
   Color,
   ColorManagement,
+  DepthTexture,
   HalfFloatType,
   Mesh,
   MeshBasicMaterial,
@@ -17,6 +18,7 @@ import {
 } from 'three';
 import { CD, ED, RenderPassBase, TD } from '../traffic/pedestrians.js';
 import { __bsGfx } from '../game/visualExtras.js';
+import { AmbientOcclusionPass } from './ambientOcclusion.js';
 export var eO = class {
   constructor(e) {
     this._mesh = new Mesh(ED, e);
@@ -200,7 +202,13 @@ var EffectComposer = class {
     ((this._pixelRatio = e), this.setSize(this._width, this._height));
   }
   dispose() {
-    (this.renderTarget1.dispose(), this.renderTarget2.dispose(), this.copyPass.dispose());
+    for (const pass of this.passes) pass.dispose?.();
+    this.passes.length = 0;
+    (this.renderTarget1.depthTexture?.dispose(),
+      this.renderTarget2.depthTexture?.dispose(),
+      this.renderTarget1.dispose(),
+      this.renderTarget2.dispose(),
+      this.copyPass.dispose());
   }
 };
 var aO = {
@@ -714,16 +722,52 @@ export var uO = class {
       e.addEventListener(`webglcontextlost`, (e) => e.preventDefault()));
   }
   setQuality(e) {
-    if (((this.quality = e), this.composer?.dispose(), (this.composer = null), e === `high`)) {
-      let e = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
-      ((this.composer = new EffectComposer(this.gl, e)),
-        this.composer.addPass(new sO(this.scene, this.camera)),
-        this.composer.addPass(new UnrealBloomPass(new Vector2(innerWidth, innerHeight), 0.18, 0.35, 4.5)),
-        this.composer.addPass(new oO()),
-        __bsGfx(this),
-        this.setNight(this.nightLevel));
+    // Every tier renders through the post chain so the GTAO pass can run before
+    // bloom and output. Low/medium skip bloom but keep AO, tone mapping and grading.
+    this.quality = [`low`, `medium`, `high`].includes(e) ? e : `high`;
+    if (this.composer) {
+      this.composer.dispose();
+      this.composer = null;
+      this.ao = null;
     }
+    const tier = this.quality;
+    const samples = tier === `low` ? 2 : 4;
+    const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples });
+    const composer = new EffectComposer(this.gl, target);
+    const ao = new AmbientOcclusionPass(this.camera, tier);
+    ao.setSize(1, 1);
+    composer.addPass(new sO(this.scene, this.camera));
+    composer.addPass(ao);
+    this.passOrder = [`scene`, `ao`];
+    if (tier === `high`) {
+      composer.addPass(new UnrealBloomPass(new Vector2(innerWidth, innerHeight), 0.18, 0.35, 4.5));
+      this.passOrder.push(`bloom`);
+    }
+    composer.addPass(new oO());
+    this.passOrder.push(`output`);
+    // Both ping-pong targets need a depth texture because the scene pass writes
+    // into readBuffer, which alternates after each swapping pass.
+    const depthA = new DepthTexture(1, 1);
+    const depthB = new DepthTexture(1, 1);
+    (depthA.name = `sceneDepthA`), (depthB.name = `sceneDepthB`);
+    composer.renderTarget1.depthTexture = depthA;
+    composer.renderTarget2.depthTexture = depthB;
+    this.composer = composer;
+    this.ao = ao;
+    __bsGfx(this);
+    this.setNight(this.nightLevel);
     this.resize();
+  }
+  aoDiagnostics() {
+    if (!this.ao) return {
+      enabled: false, technique: `GTAO`, quality: this.quality,
+      passOrder: [], composer: false, fullWidth: 0, fullHeight: 0, aoWidth: 0, aoHeight: 0,
+    };
+    return {
+      ...this.ao.diagnostics(),
+      composer: !!this.composer,
+      passOrder: this.passOrder ? [...this.passOrder] : [],
+    };
   }
   setNight(level) {
     this.nightLevel = Math.max(0, Math.min(1, Number(level) || 0));

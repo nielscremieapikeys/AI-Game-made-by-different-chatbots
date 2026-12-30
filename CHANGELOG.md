@@ -1,3 +1,23 @@
+## [0.7.2] - 2026-12-30 (graphics/aaa-development – Graphics Module 5: advanced ambient occlusion)
+
+### Added
+- **Ground Truth Ambient Occlusion (GTAO):** `src/game/render/ambientOcclusion.js` (new) adds an `AmbientOcclusionPass` that replaces the old half-resolution depth-only AO hook. It implements horizon-based slice integration with a closed-form cosine integral (Activision GTAO, Eq. 7), quadratic ray stepping, per-axis best-neighbour normal reconstruction from scene depth (no extra geometry pass), thickness rejection against halos, an 8-tap depth-aware bilateral denoise, depth-aware bilinear upsampling/composite and a distance fade (`maxDistance`). AO is blended as `mix(1.0, ao, intensity * farFade)` and multiplied into the scene colour, so it never darkens the whole scene or the sky.
+- **Quality presets (`src/game/render/aoModel.js`, new, pure JS):** low = 0.5 resolution scale, 2 directions × 4 steps (8 ray samples), radius 0.55 m, thickness 1.0 m, intensity 0.65, 1 denoise pass, fade 42–70 m; medium = 0.75, 3 × 5 (15), 0.85 m, 1.6 m, 0.8, 1 pass, 66–110 m; high = 1.0 (full), 4 × 6 (24), 1.2 m, 2.2 m, 0.9, 2 denoise passes, 90–150 m. Loop bounds are compile-time constants and tiers change uniforms only, so switching quality does not recompile the AO shader.
+- **Tests and smoke:** `tests/ambient-occlusion.test.mjs` (5 tests) covers preset scaling, target resolution/memory, depth-edge weights, pass configuration/resize/dispose, shader content and post-chain wiring. `tools/smoke-cybercab.cjs` renders a frame per tier and asserts AO settings, pass order, resolution/memory scaling and executed AO passes; it also preserves all Module 1-4 checks.
+
+### Changed
+- `src/game/render/postprocessing.js`: the composer is now used on low/medium/high so AO can run on every tier. Pass order is scene → AO → (high only: bloom) → output, so AO runs before bloom and tone mapping. Both ping-pong composer targets receive a `DepthTexture` (the scene pass alternates targets), `EffectComposer.dispose()` disposes all passes and depth textures, and `aoDiagnostics()` reports AO settings/state. Low/medium keep MSAA 2/4 and skip bloom; high keeps MSAA 4 + bloom.
+- `src/game/game/visualExtras.js`: removed the old `softAO`/`tAO`/`uAoTexel` half-resolution AO pass insertion and its AO render target/depth texture hook. `__bsGfx()` now only appends the existing contrast/saturation/vignette grade to the output shader (idempotent via `BAYSIDE_OUTPUT_GRADE`).
+- `src/game/game/Game.js`: `aoDiagnostics()` and `renderFrame()` debug APIs; `skyDiagnostics().ao` embeds AO diagnostics.
+- `src/game/ui/menus.js`: quality labels now read "Low (fast shadows) · light AO", "Medium (cascaded shadows) · AO" and "High (full shadows and bloom) · full AO" (old prefixes preserved).
+- Docs: new `docs/graphics/AMBIENT_OCCLUSION.md`, DEC-024, this entry, `CURRENT_STATE.md`, `TASKS.md`; `docs/graphics/REFLECTIONS.md` post-chain note updated.
+
+### Verification
+- `npm test`: **110/110 passed** (105 existing + 5 new tests in `tests/ambient-occlusion.test.mjs`).
+- `npm run build`: passed (78 modules).
+- Headless Chromium smoke (`SMOKE_SCRIPT=tools/smoke-cybercab.cjs`, built `dist/`, Chrome Headless Shell 145, **SwiftShader software WebGL**, 320×180 viewport, about 12 minutes wall time): passed with `ready: true` and `errors: []`. Module 5 assertions rendered one frame per tier and verified: low 160×90 AO target, 8 samples (2×4), radius 0.55, 1 denoise pass, order `scene → ao → output`; medium 240×135, 15 samples (3×5), radius 0.85, order `scene → ao → output`; high 320×180 (full resolution), 24 samples (4×6), radius 1.2, 2 denoise passes, order `scene → ao → bloom → output`; AO resolution and target memory increase monotonically; every tier executed its AO pass (renders ≥ 1) with no shader or console errors. All existing gameplay, sky, shadow, contact-shadow, garage, interior, traffic and performance checks passed. The ~12 minutes is a software-rendering suite time, not a GPU frame time.
+- Not verified: real-GPU visual quality, before/after screenshots, real-GPU frame time, and visual review of AO on Low/Medium/High and at interior/garage viewpoints on hardware. The auxiliary phone thumbnail captures (`RealityView.refreshFeed/refreshStudio` and `Game.carPicture()`) call `WebGLRenderer.render()` directly and bypass the post chain, so they do not receive screen-space GTAO. Module 2 remains analysis-only. `main` and production are untouched. VIS-001 remains IN PROGRESS pending real-GPU review.
+
 ## [0.7.1] - 2026-12-30 (graphics/aaa-development – Graphics Module 4: advanced shadows)
 
 ### Added

@@ -13,8 +13,9 @@ Branch `graphics/aaa-development`, analysed at `8f372cf`.
 | Pools and fountain | `MeshStandardMaterial` with the sky environment | Sky only |
 | Terrain | Lower roughness when wet (`world/terrain.js`, `setWet`) | Sky only |
 
-Post chain on `high`: scene pass (half float, 4x MSAA), depth-based AO, bloom, output.
-`medium` and `low` render straight to the screen. There is no screen-space reflection pass.
+Post chain on every tier: scene pass (half float; MSAA 2 on low, 4 on medium/high), GTAO pass
+(Module 5, before bloom), bloom (high only), output. `medium` and `low` also use the composer.
+There is no screen-space reflection pass.
 
 ## Planned approach (not implemented)
 
@@ -32,7 +33,8 @@ The fixed-height road mirror stays until its replacement is shown to be better.
 - New code goes under `src/game/render/reflections/`.
 - Shared files that will need small hooks: `render/postprocessing.js`, `render/weather.js`,
   `render/water.js`, `game/Game.js`. Other contributors (God Rays and Sun Shafts) should expect
-  changes there.
+  changes there. Module 5 now occupies the slot between the scene pass and bloom; SSR/probe
+  compositing must run after the AO composite pass.
 
 ## Verification so far
 

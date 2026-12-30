@@ -654,12 +654,59 @@ module.exports = async (page, out) => {
   await page.evaluate(() => window.bayside.renderSky());
   const qualitySky = {};
   const qualityShadows = {};
+  const qualityAo = {};
   for (const tier of ['low', 'medium', 'high']) {
     await page.evaluate((value) => window.bayside.setting({ quality: value }), tier);
     await page.evaluate(() => window.bayside.renderSky());
+    // Render one real frame per tier so the AO shader compiles and executes.
+    await page.evaluate(() => window.bayside.renderFrame());
     qualitySky[tier] = await page.evaluate(() => window.bayside.skyDiagnostics());
     qualityShadows[tier] = await page.evaluate(() => window.bayside.shadowDiagnostics());
+    qualityAo[tier] = await page.evaluate(() => window.bayside.aoDiagnostics());
   }
+  // Graphics Module 5: GTAO on every tier, always after the scene and before bloom/output.
+  assert.equal(qualityAo.low.technique, 'GTAO');
+  assert.equal(qualityAo.low.composer, true, 'low quality uses the post chain for AO');
+  assert.equal(qualityAo.low.resolutionScale, 0.5, 'low AO renders at half resolution');
+  assert.equal(qualityAo.low.samples, 8);
+  assert.equal(qualityAo.low.directions, 2);
+  assert.equal(qualityAo.low.steps, 4);
+  assert.ok(Math.abs(qualityAo.low.radius - 0.55) < 1e-9);
+  assert.equal(qualityAo.low.denoisePasses, 1);
+  assert.deepEqual(qualityAo.low.passOrder, ['scene', 'ao', 'output']);
+  assert.equal(qualityAo.medium.technique, 'GTAO');
+  assert.equal(qualityAo.medium.composer, true);
+  assert.equal(qualityAo.medium.resolutionScale, 0.75);
+  assert.equal(qualityAo.medium.samples, 15);
+  assert.equal(qualityAo.medium.directions, 3);
+  assert.equal(qualityAo.medium.steps, 5);
+  assert.ok(qualityAo.medium.radius > qualityAo.low.radius);
+  assert.deepEqual(qualityAo.medium.passOrder, ['scene', 'ao', 'output']);
+  assert.equal(qualityAo.high.technique, 'GTAO');
+  assert.equal(qualityAo.high.composer, true);
+  assert.equal(qualityAo.high.resolutionScale, 1);
+  assert.equal(qualityAo.high.samples, 24);
+  assert.equal(qualityAo.high.directions, 4);
+  assert.equal(qualityAo.high.steps, 6);
+  assert.equal(qualityAo.high.denoisePasses, 2);
+  assert.deepEqual(qualityAo.high.passOrder, ['scene', 'ao', 'bloom', 'output'],
+    'AO must run before bloom and output/tone mapping');
+  assert.equal(qualityAo.high.aoWidth, qualityAo.high.fullWidth, 'high AO runs at full resolution');
+  assert.ok(qualityAo.low.aoWidth < qualityAo.medium.aoWidth && qualityAo.medium.aoWidth < qualityAo.high.aoWidth,
+    'AO resolution increases with quality');
+  assert.ok(qualityAo.low.memoryBytes < qualityAo.medium.memoryBytes
+    && qualityAo.medium.memoryBytes < qualityAo.high.memoryBytes, 'AO target memory scales with quality');
+  for (const tier of ['low', 'medium', 'high']) {
+    assert.equal(qualityAo[tier].enabled, true, `${tier} AO should be enabled`);
+    assert.ok(qualityAo[tier].renders >= 1, `${tier} AO pass should execute on a rendered frame`);
+    assert.equal(qualityAo[tier].depthSource, 'sceneDepthTexture');
+    assert.equal(qualityAo[tier].normalSource, 'depthReconstruction');
+    assert.equal(qualityAo[tier].targets, 2);
+    assert.ok(qualityAo[tier].aoWidth >= 1 && qualityAo[tier].aoHeight >= 1);
+    assert.ok(qualityAo[tier].intensity > 0 && qualityAo[tier].intensity <= 0.95,
+      'AO stays subtle and does not darken the whole scene');
+  }
+  assert.ok(qualityAo.low.memoryBytes > 0);
   assert.equal(qualitySky.low.quality, 'low');
   assert.equal(qualitySky.low.cloudLayers, 2);
   assert.equal(qualitySky.low.cloudOctaves, 2);
@@ -742,6 +789,7 @@ module.exports = async (page, out) => {
     dryingSky,
     qualitySky,
     qualityShadows,
+    qualityAo,
     nightShadows,
     baysideLights,
     nightLights,

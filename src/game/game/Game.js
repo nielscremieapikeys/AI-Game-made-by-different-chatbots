@@ -2038,9 +2038,12 @@ var gameApp = new (class {
         sunIntensity: this.sky.sun.intensity,
         cloud: this.sky.uniforms.uCloud.value,
         bloom: this.renderer.bloomDiagnostics(),
+        ao: this.renderer.aoDiagnostics(),
         ...this.sky.diagnostics(),
       }),
       shadowDiagnostics: () => this.sky.shadows.diagnostics(),
+      aoDiagnostics: () => this.renderer.aoDiagnostics(),
+      renderFrame: () => this.renderer.render(),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
       viceCityDiagnostics: () => this.vice.cityDiagnostics(),
       surfaceMaterialDiagnostics: () => {
