@@ -709,7 +709,7 @@ export var uO = class {
       (this.gl.toneMapping = 4),
       (this.gl.toneMappingExposure = 0.92),
       (this.gl.shadowMap.enabled = !0),
-      (this.gl.shadowMap.type = 2),
+      (this.gl.shadowMap.type = 1),
       addEventListener(`resize`, () => this.resize()),
       e.addEventListener(`webglcontextlost`, (e) => e.preventDefault()));
   }

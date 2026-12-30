@@ -28,6 +28,7 @@ import { MeshBatcher, l9 } from '../core/meshBatch.js';
 import { T9, _9, aS, eS, f9, g9, h9, iS, m9, nS, oS, p9, rS, tS, v9, w9 } from './buildingKit.js';
 import { Garage } from './garageBuilding.js';
 import { xC } from '../traffic/laneNetwork.js';
+import { addContactDecalBatch } from '../render/contactShadows.js';
 import { bT, vT, yT } from '../ui/mapDrawing.js';
 import { vA } from '../vehicles/vehiclePhysics.js';
 import { EA, TA } from '../render/water.js';
@@ -947,6 +948,7 @@ export async function buildWorld(e, t, n, r) {
                 ? (h(e, t, a < 14), g++)
                 : _ < 2600 && (f(`bush`, e, s - 0.1, t, 0.5 + i() * 0.9, i() * 6, 0.25), _++));
       }
+      let contactItems = [];
       for (let { kind: t, list: n } of d.values()) {
         let r = u[t],
           i = new InstancedMesh(r.g, r.m, n.length);
@@ -957,7 +959,18 @@ export async function buildWorld(e, t, n, r) {
           (i.receiveShadow = t === `rock`),
           i.computeBoundingSphere(),
           e.add(i));
+        const contactRadius = { palmTrunk: 2.8, oakTrunk: 2.3, pine: 2.2, bush: 0.85, rock: 0.9 }[t];
+        if (contactRadius) {
+          const contactLift = { palmTrunk: 0.18, oakTrunk: 0.22, pine: 0.36, bush: 0.18, rock: 0.08 }[t];
+          n.forEach((p) => {
+            const me = p.m.elements,
+              sx = Math.hypot(me[0], me[1], me[2]) || 1;
+            const rW = Math.max(0.5, Math.min(5, contactRadius * sx));
+            contactItems.push({ x: me[12], y: me[13] + contactLift, z: me[14], rotationY: 0, width: rW * 2, length: rW * 2 });
+          });
+        }
       }
+      if (contactItems.length) addContactDecalBatch(e, contactItems, { name: `baysideContactAO` });
     })(e, t, a, r),
     await i(),
     {

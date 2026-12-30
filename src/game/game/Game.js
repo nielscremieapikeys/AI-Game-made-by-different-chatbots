@@ -47,6 +47,7 @@ import { TrafficSignals } from '../world/trafficSignals.js';
 import { PedestrianSystem } from '../traffic/pedestrians.js';
 import { uO } from '../render/postprocessing.js';
 import { DayNightSky } from '../render/dayNight.js';
+import { attachVehicleContactShadow } from '../render/contactShadows.js';
 import { SaveStore } from '../ui/saveStore.js';
 import { Hud } from '../ui/hud.js';
 import { Menus } from '../ui/menus.js';
@@ -254,6 +255,7 @@ var gameApp = new (class {
       (this.realityTexture = new CanvasTexture(this.reality.canvas)),
       (this.realityTexture.colorSpace = SRGBColorSpace),
       (this.cabModel = new RobotaxiModel()),
+      attachVehicleContactShadow(this.cabModel.root, { shape: { width: 2.05, length: 4.7 } }, { y: 0.04 }),
       (this.cabModel.root.visible = !1),
       this.scene.add(this.cabModel.root),
       (this.cabBody = this.physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased())),
@@ -2038,6 +2040,7 @@ var gameApp = new (class {
         bloom: this.renderer.bloomDiagnostics(),
         ...this.sky.diagnostics(),
       }),
+      shadowDiagnostics: () => this.sky.shadows.diagnostics(),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
       viceCityDiagnostics: () => this.vice.cityDiagnostics(),
       surfaceMaterialDiagnostics: () => {

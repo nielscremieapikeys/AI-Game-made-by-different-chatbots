@@ -122,17 +122,17 @@ export const SKY_PROFILES = RAW_SKY_PROFILES.map((profile) => ({
 // more frequent environment refresh.
 export const SKY_QUALITY = {
   low: {
-    name: 'low', shadowSize: 0,
+    name: 'low', shadowSize: 1024,
     cloudLayers: 2, cloudOctaves: 2, cirrusOctaves: 2, stormOctaves: 1, cloudSelfShadow: 0,
     envInterval: 0.34, envOvercastStep: 0.16, envCoverageStep: 0.10, envCooldown: 1.0,
   },
   medium: {
-    name: 'medium', shadowSize: 1024,
+    name: 'medium', shadowSize: 1280,
     cloudLayers: 3, cloudOctaves: 3, cirrusOctaves: 2, stormOctaves: 2, cloudSelfShadow: 1,
     envInterval: 0.2, envOvercastStep: 0.12, envCoverageStep: 0.07, envCooldown: 0.6,
   },
   high: {
-    name: 'high', shadowSize: 2048,
+    name: 'high', shadowSize: 1536,
     cloudLayers: 3, cloudOctaves: 4, cirrusOctaves: 3, stormOctaves: 2, cloudSelfShadow: 1,
     envInterval: 0.1, envOvercastStep: 0.08, envCoverageStep: 0.05, envCooldown: 0.35,
   },

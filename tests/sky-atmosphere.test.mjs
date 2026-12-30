@@ -316,7 +316,7 @@ test('PMREM environment refresh policy throttles work and follows time, weather 
 
 test('quality tiers scale cloud detail, shadows and PMREM cadence monotonically', () => {
   const { low, medium, high } = SKY_QUALITY;
-  assert.deepEqual([low.shadowSize, medium.shadowSize, high.shadowSize], [0, 1024, 2048]);
+  assert.deepEqual([low.shadowSize, medium.shadowSize, high.shadowSize], [1024, 1280, 1536]);
   assert.ok(low.cloudLayers >= 2 && medium.cloudLayers >= 3 && high.cloudLayers >= 3,
     'every tier keeps multiple cloud layers; higher tiers add the storm deck');
   assert.ok(low.cloudOctaves < medium.cloudOctaves && medium.cloudOctaves < high.cloudOctaves);

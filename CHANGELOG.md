@@ -1,3 +1,29 @@
+## [0.7.1] - 2026-12-30 (graphics/aaa-development – Graphics Module 4: advanced shadows)
+
+### Added
+- **Cascaded sunlight shadows (CSM):** `src/game/render/cascadeShadow.js` (new) implements a configurable `CascadeShadow extends LightShadow` (adapted from the Three.js r188 `SunLightShadow` addon): up to 3 cascades in a fixed atlas, practical split ranges with a 10% fade band between cascades, frustum fitting in light space, texel snapping and skipping of unused cascade slots. `src/game/render/shadows.js` (new) wraps a Three.js r188 `SunLight` with that shadow and expands `ShaderChunk.shadowmap_pars_fragment` from `SUN_LIGHT_CASCADES 2` to `MAX_CASCADES = 3` once at module load, so one shader layout serves every quality tier without per-material defines or recompiles on cascade-count changes.
+- **Dynamic sun and moon shadows:** `shadowModel.js` (new, pure JS) supplies presets, practical cascade splits, update cadence, `shadowLightDirection()` and `shadowIntensityFor()`. The key light follows the Module 3 sky state each frame: sun direction by day, `moonDir` at night, colour/intensity from the active key light, and shadow intensity that fades near the horizon, in overcast and at night. With no key light the shadow pass is skipped. Shadow-map updates use `shadow.autoUpdate = false` and a per-tier frame cadence (every 1/2/3 frames), bypassed by a dirty state (first frame, quality change, large light jump, recovery from a skip).
+- **Contact shadows:** `src/game/render/contactShadows.js` (new) builds two deterministic pure-JS `DataTexture` decals (no DOM, no assets): a 64×64 soft radial ground texture and a 64×128 vehicle texture with a soft body falloff plus four darker tyre contact spots. Vehicle decals (child mesh `vehicleContactShadow`, plane at ground height, `depthWrite: false`, polygon offset) attach idempotently to the player car (via the existing `__bsBlob` hook), every traffic car and the Robotaxi. Instanced ground-AO batches add contact shadows under Bayside vegetation and rocks and under Vice Coast buildings, palms, street lamps, café furniture and Robotaxi pickup totems. Strength follows `contactShadowStrength(state)` (0.68 at night to 1.0 in full daylight) and tier opacity.
+- **Quality presets:** low = 1 cascade, 1024 map, 65 m, `BasicShadowMap`, radius 1, every 3 frames; medium = 2 cascades, 1280, 115 m, `PCFShadowMap`, radius 2.5, every 2 frames; high = 3 cascades, 1536, 180 m, `PCFShadowMap`, radius 4, every frame. Atlas width is always `mapSize × 3`; per-tier bias/normal bias tuned against acne.
+- `tests/shadows.test.mjs` (10 tests) and Module 4 assertions in `tools/smoke-cybercab.cjs`.
+
+### Changed
+- `src/game/render/dayNight.js`: owns a `ShadowSystem` instead of a `DirectionalLight`; `this.sun` is now the CSM `SunLight`; `setQuality()` applies the shadow preset; `update()` drives shadows from the sky state and focus; `diagnostics()` adds `shadowCascades`/`shadows`; `dispose()` frees shadow resources.
+- `src/game/render/postprocessing.js`: `renderer.shadowMap.type = 1` (`PCFShadowMap`) instead of the deprecated `PCFSoftShadowMap` (2).
+- `src/game/render/skyModel.js`: `SKY_QUALITY.shadowSize` values now 1024/1280/1536 to match the cascade map sizes.
+- `src/game/game/Game.js`: Robotaxi contact shadow; `shadowDiagnostics()` debug API.
+- `src/game/game/visualExtras.js`, `src/game/traffic/trafficCars.js`: `__bsBlob` delegates to the shared contact shadow; traffic cars get contact shadows.
+- `src/game/world/viceCity.js`, `src/game/world/buildWorld.js`: contact-AO instanced batches; `contactDecalCount` in city diagnostics.
+- `src/game/ui/menus.js`: quality labels "Low (fast shadows)", "Medium (cascaded shadows)", "High (full shadows and bloom)".
+- Existing tests updated: `tests/sky-lighting.test.mjs` expects `shadowMap.type = 1` and the `ShadowSystem` wiring; `tests/sky-atmosphere.test.mjs` expects the new shadow sizes; `tools/smoke-cybercab.cjs` checks the three shadow presets, night moon direction and contact decals.
+- Docs: new `docs/graphics/SHADOWS.md`, DEC-023, this entry and state/task notes.
+
+### Verification
+- `npm test`: **105/105 passed** (95 existing + 10 new tests in `tests/shadows.test.mjs`).
+- `npm run build`: passed (76 modules).
+- Headless Chromium smoke (`SMOKE_SCRIPT=tools/smoke-cybercab.cjs`, built `dist/`, Chrome Headless Shell 145, **SwiftShader software WebGL**, 320×180 viewport, 249 s wall time): passed with `ready: true` and `errors: []`. Module 4 assertions verified the low/medium/high presets (cascade count 1/2/3, map size 1024/1280/1536, distance 65/115/180 m, update cadence 3/2/1 frames, filter basic/pcf, renderer shadow-map type 0/1), contact decals (player + Robotaxi vehicle instances, ground instances and at least two world batches), midday `lightSource: 'sun'`, and night `lightSource: 'moon'` with the shadow direction dot > 0.99 against the moon and < -0.5 against the sun. The existing sky, weather, garage, traffic and quality checks also passed. The 249 s is a software-rendering suite time, not a GPU frame time.
+- Not verified: real-GPU rendering, frame time or visual shadow quality. Contact decals are flat planes and do not bend on steep slopes; switching between low and medium/high changes the filter family and causes a one-time material update. Module 2 remains analysis-only (`docs/graphics/REFLECTIONS.md`).
+
 ## [0.7.0] - 2026-12-30 (graphics/aaa-development – Graphics Module 3: HDRI sky & atmosphere)
 
 ### Added

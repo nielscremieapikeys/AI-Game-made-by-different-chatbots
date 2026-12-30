@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { viceAssets } from './viceData.js';
 import { VICE, VICE_LAND, VICE_PLACES } from './viceLayout.js';
 import { CYBERCAB_ROBOTAXI_STOPS } from '../robotaxi/cybercabStops.js';
+import { addContactDecalBatch } from '../render/contactShadows.js';
 
 const UP = new Vector3(0, 1, 0);
 const GROUND = 3;
@@ -144,6 +145,7 @@ export function buildViceCity(scene, physics, ground) {
   let placedBuildingCount = 0;
   let heroBuildingCount = 0;
   let blockBuildingCount = 0;
+  const contactItems = [];
 
   for (const [lx, lz, rotationY, width, depth, height, stucco, trim, neon, archetype] of data.buildings) {
     const x = lx + VICE.ox;
@@ -155,6 +157,8 @@ export function buildViceCity(scene, physics, ground) {
     if (!clear(x, z, Math.min(halfX, halfZ) + 8.5)) continue;
     placedBuildingCount++;
     collider(x, GROUND + height / 2, z, width / 2, height / 2, depth / 2, rotationY);
+    // Soft ground-contact AO halo around the building footprint.
+    contactItems.push({ x, y: GROUND, z, rotationY, width: width * 1.16, length: depth * 1.16 });
 
     // Buildings facing Ocean Drive use the detailed Art Deco models.
     if (lx > -75 && lx < 60) {
@@ -226,6 +230,8 @@ export function buildViceCity(scene, physics, ground) {
     ));
     placedPalmCount++;
     placedPalmSpecies[sourceSpecies]++;
+    const palmContact = 4.8 * (height / variant.referenceHeight);
+    contactItems.push({ x, y: ground.heightAt(x, z), z, rotationY: 0, width: palmContact, length: palmContact });
     // Keep approximately the former collision density while displaying every palm.
     if (i % 2 === 0) {
       collider(x, GROUND + 2, z, 0.25, 2, 0.25, 0);
@@ -244,6 +250,7 @@ export function buildViceCity(scene, physics, ground) {
     const y = ground.heightAt(x, z);
     lamps.push(matrix(x, y, z, rotationY));
     lampPositions.push({ x, y, z });
+    contactItems.push({ x, y, z, rotationY: 0, width: 1.5, length: 1.5 });
     // Full visual density, with the old one-in-three collision sampling retained.
     if (i % 3 === 0) {
       collider(x, GROUND + 2.5, z, 0.15, 2.5, 0.15, 0);
@@ -308,6 +315,10 @@ export function buildViceCity(scene, physics, ground) {
     items.forEach(([, x, z, rotationY, color], i) => {
       mesh.setMatrixAt(i, matrix(x + VICE.ox, GROUND, z + VICE.oz, rotationY));
       mesh.setColorAt(i, new Color(color));
+      contactItems.push({
+        x: x + VICE.ox, y: GROUND, z: z + VICE.oz, rotationY,
+        width: kind === `bench` ? 2.2 : 1.2, length: kind === `bench` ? 1.0 : 1.2,
+      });
     });
     mesh.computeBoundingSphere();
     group.add(mesh);
@@ -328,10 +339,12 @@ export function buildViceCity(scene, physics, ground) {
       matrix(x, ground.heightAt(x, z), z, wait.rotationY, pickupTotemScale),
     );
     pickupTotemColors.push(stop.beaconColor);
+    contactItems.push({ x, y: ground.heightAt(x, z), z, rotationY: 0, width: 1.8, length: 1.8 });
   }
   instanceModelTinted(group, pickupTotem, pickupTotemPlacements, pickupTotemColors);
   const placedRobotaxiStopTotemCount = pickupTotem ? pickupTotemPlacements.length : 0;
 
+  addContactDecalBatch(group, contactItems, { name: `viceContactAO` });
   scene.add(group);
   return {
     group,
@@ -356,6 +369,7 @@ export function buildViceCity(scene, physics, ground) {
         configuredStreetLights: streetLights.length,
         lampGlowMaterialCount: lampGlowMaterials.length,
         lampGlowIntensity: lampGlowMaterials[0]?.emissiveIntensity ?? 0,
+        contactDecalCount: contactItems.length,
       };
     },
     setNight(night, focus = null) {

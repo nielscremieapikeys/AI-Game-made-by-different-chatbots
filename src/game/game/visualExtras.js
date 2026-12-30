@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { PLACES } from '../robotaxi/autopilot.js';
 import { eO } from '../render/postprocessing.js';
+import { attachVehicleContactShadow } from '../render/contactShadows.js';
 export function __bsViz(g, d) {
   const W = 960,
     H = 600,
@@ -568,39 +569,10 @@ export function __bsGfx(renderer) {
   renderer.ao = pass;
   composer.insertPass(pass, 1);
 }
-var __bsShadowTex;
+// Kept as the CarVisual entry point; the shared Module 4 contact-shadow system
+// provides the softer footprint texture with darker tyre contact spots.
 export function __bsBlob(model, spec) {
-  if (!__bsShadowTex) {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 256;
-    const g = c.getContext('2d');
-    g.shadowColor = '#fff';
-    g.shadowBlur = 22;
-    g.shadowOffsetX = 1000;
-    g.fillStyle = '#fff';
-    g.beginPath();
-    g.roundRect(26 - 1000, 34, 76, 188, 26);
-    g.fill();
-    __bsShadowTex = new CanvasTexture(c);
-  }
-  const mesh = new Mesh(
-    new PlaneGeometry(spec.shape.width * 1.5, spec.shape.length * 1.3),
-    new MeshBasicMaterial({
-      map: __bsShadowTex,
-      color: 0,
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3,
-    }),
-  );
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.025;
-  mesh.renderOrder = 1;
-  model.root.add(mesh);
+  attachVehicleContactShadow(model.root, spec, { y: 0.03 });
 }
 export function __bsFsd(game) {
   if (game.mode !== 'drive') return game.hud.toast('Get into your car to start FSD.');

@@ -51,10 +51,11 @@ test('lighting uses soft filtered shadows, stronger sky fill and a restrained co
   const fs = await import('node:fs/promises');
   const post = await fs.readFile(new URL('../src/game/render/postprocessing.js', import.meta.url), 'utf8');
   const day = await fs.readFile(new URL('../src/game/render/dayNight.js', import.meta.url), 'utf8');
-  assert.ok(post.includes('this.gl.shadowMap.type = 2'));
+  assert.ok(post.includes('this.gl.shadowMap.type = 1'));
   assert.ok(post.includes('sceneLuma'));
   assert.ok(post.includes('1.035'));
-  assert.ok(day.includes('this.sun.shadow.radius = 3'));
+  assert.ok(day.includes('this.shadows = new ShadowSystem'));
+  assert.ok(day.includes('this.shadows.update(dt, camera, focus, state)'));
   assert.ok(day.includes('1.08 + 0.2 * f'));
   assert.ok(day.includes('Tx(0.8, 0.48, this.night)'));
 });

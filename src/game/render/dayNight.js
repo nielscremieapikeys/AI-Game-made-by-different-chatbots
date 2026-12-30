@@ -6,7 +6,6 @@
 import {
   BackSide,
   Color,
-  DirectionalLight,
   FogExp2,
   HemisphereLight,
   Mesh,
@@ -18,6 +17,7 @@ import {
 } from 'three';
 import { Tx } from '../audio/audioEngine.js';
 import { fO } from './postprocessing.js';
+import { ShadowSystem } from './shadows.js';
 import {
   SKY_QUALITY,
   createSkyState,
@@ -73,7 +73,8 @@ export var DayNightSky = class {
     uStormOctaves: { value: 2 },
     uCloudSelfShadow: { value: 1 },
   };
-  sun = new DirectionalLight(0xffffff, 3);
+  shadows;
+  sun;
   hemi = new HemisphereLight(0xbfd8ff, 7036748, 1);
   dome;
   material;
@@ -112,36 +113,32 @@ export var DayNightSky = class {
     this.envMesh = new Mesh(geometry, material);
     this.envScene.add(this.envMesh);
     this.pmrem = new PMREMGenerator(renderer);
-    this.sun.castShadow = true;
-    this.sun.shadow.bias = -4e-4;
-    this.sun.shadow.normalBias = 0.05;
-    this.sun.shadow.radius = 3;
+    this.shadows = new ShadowSystem(this.scene, renderer);
+    this.sun = this.shadows.sun;
     this.setQuality('high');
-    this.scene.add(this.sun, this.sun.target, this.hemi);
+    this.scene.add(this.hemi);
     this.scene.fog = new FogExp2(0xbfd8ee, 3e-4);
   }
 
+  // Legacy helper kept for callers that only pass a shadow-map size. New code
+  // uses setQuality(), which drives the complete cascade preset.
   setShadowQuality(size) {
-    this.sun.castShadow = size > 0;
-    if (size <= 0) return;
-    this.sun.shadow.mapSize.set(size, size);
-    this.sun.shadow.map?.dispose();
-    this.sun.shadow.map = null;
-    const camera = this.sun.shadow.camera;
-    camera.left = camera.bottom = -this.shadowExtent;
-    camera.right = camera.top = this.shadowExtent;
-    camera.near = 1;
-    camera.far = 500;
-    camera.updateProjectionMatrix();
+    if (size > 0 && Number.isFinite(size) && this.sun) {
+      this.sun.shadow.mapSize?.set?.(size, size);
+      this.sun.shadow.map?.dispose?.();
+      this.sun.shadow.map = null;
+      if (this.shadows) this.shadows.dirty = true;
+    }
   }
 
-  // Quality tiers change shadows, cloud layer/octave budgets and PMREM cadence through
-  // uniforms and presets only - the sky shader is never recompiled for a tier change.
+  // Quality tiers change shadows (cascades, resolution, filtering, distance and
+  // update cadence), cloud layer/octave budgets and PMREM cadence through presets
+  // and uniforms only - the sky shader is never recompiled for a tier change.
   setQuality(quality) {
     const preset = SKY_QUALITY[quality] ?? SKY_QUALITY.high;
     this.quality = preset.name;
     this.qualityPreset = preset;
-    this.setShadowQuality(preset.shadowSize);
+    this.shadows.setQuality(this.quality);
     const u = this.uniforms;
     u.uCloudLayers.value = preset.cloudLayers;
     u.uCloudOctaves.value = preset.cloudOctaves;
@@ -217,16 +214,9 @@ export var DayNightSky = class {
     u.uOvercast.value = state.overcast;
     u.uFlash.value = state.flash;
 
-    // Directional sun / moon key light with shadow-texel snapping.
-    const lightDir = state.useMoon ? state.moonDir : state.sunDir;
-    this._lightDir.set(lightDir[0], lightDir[1], lightDir[2]);
-    this.sun.color.setRGB(state.lightColor[0], state.lightColor[1], state.lightColor[2]);
-    this.sun.intensity = state.lightIntensity;
-    const texel = (this.shadowExtent * 2) / this.sun.shadow.mapSize.x;
-    const gx = Math.round(focus.x / texel) * texel;
-    const gz = Math.round(focus.z / texel) * texel;
-    this.sun.target.position.set(gx, focus.y, gz);
-    this.sun.position.set(gx, focus.y, gz).addScaledVector(this._lightDir, 200);
+    // Cascaded sun / moon key light: direction, colour, shadow strength and
+    // update cadence are all synced from the shared sky state.
+    this.shadows.update(dt, camera, focus, state);
 
     // Soft sky fill, ground bounce and lightning flash in the hemisphere light.
     const f = state.overcast;
@@ -285,6 +275,8 @@ export var DayNightSky = class {
       environmentQuality: this.envQuality,
       environmentTargetWidth: this.envTarget?.width ?? 0,
       shadowSize: this.sun.castShadow ? this.sun.shadow.mapSize.x : 0,
+      shadowCascades: this.shadows.diagnostics().cascadeCount,
+      shadows: this.shadows.diagnostics(),
       daylightIntensity: this.state.sunIntensity,
       moonIntensity: this.state.moonIntensity,
       hemiIntensity: this.hemi.intensity,
@@ -292,7 +284,8 @@ export var DayNightSky = class {
   }
 
   dispose() {
-    this.scene.remove(this.dome, this.sun, this.sun.target, this.hemi);
+    this.scene.remove(this.dome, this.sun, this.hemi);
+    this.shadows.dispose();
     this.envScene.remove(this.envMesh);
     this.envTarget?.dispose();
     this.envTarget = null;

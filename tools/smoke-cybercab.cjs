@@ -653,10 +653,12 @@ module.exports = async (page, out) => {
   await page.evaluate(() => window.bayside.time(12));
   await page.evaluate(() => window.bayside.renderSky());
   const qualitySky = {};
+  const qualityShadows = {};
   for (const tier of ['low', 'medium', 'high']) {
     await page.evaluate((value) => window.bayside.setting({ quality: value }), tier);
     await page.evaluate(() => window.bayside.renderSky());
     qualitySky[tier] = await page.evaluate(() => window.bayside.skyDiagnostics());
+    qualityShadows[tier] = await page.evaluate(() => window.bayside.shadowDiagnostics());
   }
   assert.equal(qualitySky.low.quality, 'low');
   assert.equal(qualitySky.low.cloudLayers, 2);
@@ -664,21 +666,64 @@ module.exports = async (page, out) => {
   assert.equal(qualitySky.low.cirrusOctaves, 2);
   assert.equal(qualitySky.low.stormOctaves, 1);
   assert.equal(qualitySky.low.cloudSelfShadow, 0);
-  assert.equal(qualitySky.low.shadowSize, 0, 'low quality should disable the sun shadow map');
+  assert.equal(qualitySky.low.shadowSize, 1024, 'low quality should keep a fast single-cascade shadow map');
   assert.equal(qualitySky.medium.quality, 'medium');
   assert.equal(qualitySky.medium.cloudLayers, 3);
   assert.equal(qualitySky.medium.cloudOctaves, 3);
   assert.equal(qualitySky.medium.cirrusOctaves, 2);
   assert.equal(qualitySky.medium.stormOctaves, 2);
   assert.equal(qualitySky.medium.cloudSelfShadow, 1);
-  assert.equal(qualitySky.medium.shadowSize, 1024);
+  assert.equal(qualitySky.medium.shadowSize, 1280);
   assert.equal(qualitySky.high.quality, 'high');
   assert.equal(qualitySky.high.cloudLayers, 3);
   assert.equal(qualitySky.high.cloudOctaves, 4);
   assert.equal(qualitySky.high.cirrusOctaves, 3);
   assert.equal(qualitySky.high.stormOctaves, 2);
   assert.equal(qualitySky.high.cloudSelfShadow, 1);
-  assert.equal(qualitySky.high.shadowSize, 2048);
+  assert.equal(qualitySky.high.shadowSize, 1536);
+  assert.equal(qualityShadows.low.cascadeCount, 1, 'low quality uses one cascade');
+  assert.equal(qualityShadows.medium.cascadeCount, 2, 'medium quality uses two cascades');
+  assert.equal(qualityShadows.high.cascadeCount, 3, 'high quality uses three cascades');
+  assert.equal(qualityShadows.low.mapSize, 1024);
+  assert.equal(qualityShadows.medium.mapSize, 1280);
+  assert.equal(qualityShadows.high.mapSize, 1536);
+  assert.equal(qualityShadows.low.shadowDistance, 65);
+  assert.equal(qualityShadows.medium.shadowDistance, 115);
+  assert.equal(qualityShadows.high.shadowDistance, 180);
+  assert.equal(qualityShadows.low.updateIntervalFrames, 3);
+  assert.equal(qualityShadows.medium.updateIntervalFrames, 2);
+  assert.equal(qualityShadows.high.updateIntervalFrames, 1);
+  assert.equal(qualityShadows.low.filter, 'basic');
+  assert.equal(qualityShadows.high.filter, 'pcf');
+  assert.equal(qualityShadows.low.rendererShadowMapType, 0, 'low quality uses the basic filter');
+  assert.equal(qualityShadows.high.rendererShadowMapType, 1, 'high quality uses PCF filtering');
+  assert.ok(qualityShadows.high.contact.vehicleInstances >= 2, 'player car and Robotaxi should carry contact shadows');
+  assert.ok(qualityShadows.high.contact.groundInstances > 0, 'world objects should carry ground contact AO');
+  assert.equal(qualityShadows.high.contact.groundBatches >= 2, true, 'Bayside and Vice Coast should each batch their contact AO');
+  assert.equal(qualityShadows.high.lightSource, 'sun');
+
+  // Night shadows follow the moon, never the sun.
+  await page.evaluate(() => window.bayside.time(23));
+  await page.evaluate(() => window.bayside.renderSky());
+  await page.evaluate(() => window.bayside.renderSky());
+  const nightShadows = await page.evaluate(() => ({
+    shadows: window.bayside.shadowDiagnostics(),
+    moon: window.bayside.skyDiagnostics().moonDirection,
+    sun: window.bayside.skyDiagnostics().sunDirection,
+  }));
+  assert.equal(nightShadows.shadows.lightSource, 'moon', 'night shadows must follow the moon light');
+  const nightDotSun = nightShadows.shadows.direction[0] * nightShadows.sun[0]
+    + nightShadows.shadows.direction[1] * nightShadows.sun[1]
+    + nightShadows.shadows.direction[2] * nightShadows.sun[2];
+  const nightDotMoon = nightShadows.shadows.direction[0] * nightShadows.moon[0]
+    + nightShadows.shadows.direction[1] * nightShadows.moon[1]
+    + nightShadows.shadows.direction[2] * nightShadows.moon[2];
+  assert.ok(nightDotMoon > 0.99, 'night shadow direction must match the moon direction');
+  assert.ok(nightDotSun < -0.5, 'night shadow direction must not follow the sun');
+  await page.evaluate(() => window.bayside.time(12));
+  await page.evaluate(() => window.bayside.renderSky());
+  await page.evaluate(() => window.bayside.setting({ quality: 'high' }));
+  await page.evaluate(() => window.bayside.renderSky());
   assert.ok(qualitySky.low.environmentTargetWidth > 0 && qualitySky.high.environmentTargetWidth > 0,
     'every quality tier should keep a live PMREM target');
   assert.ok(qualitySky.medium.environmentRefreshes > qualitySky.low.environmentRefreshes,
@@ -696,6 +741,8 @@ module.exports = async (page, out) => {
     rainySky,
     dryingSky,
     qualitySky,
+    qualityShadows,
+    nightShadows,
     baysideLights,
     nightLights,
     policeSiren: police.policeSirenActive,

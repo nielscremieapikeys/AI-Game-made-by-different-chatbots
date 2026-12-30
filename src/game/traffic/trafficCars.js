@@ -13,6 +13,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { loadModelPieces } from '../assets/modelPack.js';
 import { f5 } from '../character/walker.js';
 import { aD, cD, dD, lD, oD, sD, uD } from '../render/realityView.js';
+import { attachVehicleContactShadow } from '../render/contactShadows.js';
 var fD = [
   [`sedan`, `#2fb3b0`],
   [`suv`, `#e7e4dc`],
@@ -99,6 +100,7 @@ export var TrafficCars = class {
     );
     return (
       this.physics.createCollider(RAPIER.ColliderDesc.cuboid(0.9, 0.6, e.half - 0.1).setTranslation(0, 0.85, 0), s),
+      attachVehicleContactShadow(i, { shape: { width: t === `suv` ? 2.0 : 1.85, length: Math.max(3.4, e.half * 2.1) } }, { y: 0.04 }),
       this.scene.add(i),
       { root: i, wheels: a, tails: o, radius: r.radius, spin: 0, body: s }
     );
