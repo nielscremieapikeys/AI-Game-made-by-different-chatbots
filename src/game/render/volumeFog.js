@@ -43,6 +43,7 @@ uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform mat4 uProjection;
 uniform mat4 uProjectionInverse;
+uniform mat4 uCameraWorld;
 uniform vec2 uFullResolution;
 uniform float uNear;
 uniform float uFar;
@@ -75,90 +76,78 @@ float hash(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
-vec3 viewPositionAt(vec2 uv, float d) {
-  vec4 clip = vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+vec3 viewPositionAt(vec2 uv, float depth) {
+  vec4 clip = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
   vec4 view = uProjectionInverse * clip;
-  return view.xyz / view.w;
+  return view.xyz / max(view.w, 0.000001);
 }
 
-// Local volumetric volume density at a world point.
-float volumeDensityAt(vec3 p) {
+// Local density is evaluated in world space, not in camera/view space.
+float volumeDensityAt(vec3 worldPosition) {
   for (int i = 0; i < 4; i++) {
     if (i >= uVolumeCount) break;
-    if (p.x >= uVolumeMin[i].x && p.x <= uVolumeMax[i].x &&
-        p.y >= uVolumeMin[i].y && p.y <= uVolumeMax[i].y &&
-        p.z >= uVolumeMin[i].z && p.z <= uVolumeMax[i].z) {
+    if (worldPosition.x >= uVolumeMin[i].x && worldPosition.x <= uVolumeMax[i].x &&
+        worldPosition.y >= uVolumeMin[i].y && worldPosition.y <= uVolumeMax[i].y &&
+        worldPosition.z >= uVolumeMin[i].z && worldPosition.z <= uVolumeMax[i].z) {
       return uVolumeDensity[i];
     }
   }
   return 0.0;
 }
 
-// Mist fades in from the horizon so distant sky stays untouched.
-float horizonMask(float t) {
-  return smoothstep(uMaxDistance * 0.55, uMaxDistance, t);
-}
-
-float densityAt(float t) {
-  float h = horizonMask(t);
-  float d = mix(uDensityBase, uDensityMax, min(t / uMaxDistance, 1.0));
-  d *= h;
-  d *= (1.0 + uRain * 0.5);
-  float local = volumeDensityAt(viewPositionAt(vUv, t));
-  d += local * h;
-  return d;
+float densityAt(float distanceAlongRay, vec3 worldPosition) {
+  float horizon = smoothstep(uMaxDistance * 0.55, uMaxDistance, distanceAlongRay);
+  float distanceDensity = mix(uDensityBase, uDensityMax,
+    clamp(distanceAlongRay / max(uMaxDistance, 0.001), 0.0, 1.0));
+  float base = distanceDensity * horizon * (1.0 + uRain * 0.5);
+  return base + volumeDensityAt(worldPosition) * (0.5 + uRain * 0.5);
 }
 
 void main() {
-  vec2 uv = vUv;
-  vec3 ro = viewPositionAt(uv, uNear);
-  vec3 rd = normalize(viewPositionAt(uv, uMaxDistance) - ro);
-  // First scene hit along the ray, so mist only appears between buildings.
-  float tHit = uMaxDistance;
-  for (int i = 0; i < ${VOLUME_MAX_STEPS}; i++) {
-    if (float(i) >= uSteps) break;
-    float step = uMaxDistance / float(uSteps);
-    float tMid = (float(i) + 0.5) * step;
-    vec3 p = ro + rd * tMid;
-    vec4 clipP = uProjection * vec4(p, 1.0);
-    vec2 uvP = (clipP.xy / clipP.w) * 0.5 + 0.5;
-    float d = texture2D(tDepth, uvP).x;
-    if (d < tMid && tHit > tMid) tHit = tMid;
+  vec2 uv = clamp(vUv, vec2(0.0), vec2(1.0));
+  float sceneDepth = texture2D(tDepth, uv).x;
+
+  // Depth texture values are normalized device coordinates (0..1), not metres.
+  // Reconstruct the scene point once and integrate only from the camera to it.
+  vec3 farPoint = viewPositionAt(uv, 1.0);
+  vec3 rayDirection = normalize(farPoint);
+  float hitDistance = uMaxDistance;
+  if (sceneDepth < 0.999999) {
+    vec3 scenePoint = viewPositionAt(uv, sceneDepth);
+    hitDistance = min(length(scenePoint), uMaxDistance);
   }
+
+  float stepLength = hitDistance / max(uSteps, 1.0);
   float opticalDepth = 0.0;
+  vec3 worldRayDirection = normalize(mat3(uCameraWorld) * rayDirection);
+
   for (int i = 0; i < ${VOLUME_MAX_STEPS}; i++) {
     if (float(i) >= uSteps) break;
-    float step = uMaxDistance / float(uSteps);
-    float t0 = float(i) * step;
-    float t1 = float(i + 1) * step;
-    float jitter = (hash(uv + vec2(float(i), float(i) * 1.7 + 3.1)) * 0.5 - 0.5) * uJitter * step;
-    float tMid = (t0 + t1) * 0.5 + jitter;
-    if (tMid > tHit) {
-      float d = densityAt(tMid);
-      float dt = step / max(1.0, float(uJitter));
-      opticalDepth += d * dt;
-    }
+    float jitter = (hash(uv * uFullResolution + vec2(float(i), uTime * 0.17)) - 0.5) * 0.8;
+    float t = clamp((float(i) + 0.5 + jitter) * stepLength, 0.0, hitDistance);
+    vec3 viewPosition = rayDirection * t;
+    vec3 worldPosition = (uCameraWorld * vec4(viewPosition, 1.0)).xyz;
+    opticalDepth += densityAt(t, worldPosition) * stepLength;
   }
+
+  opticalDepth = clamp(opticalDepth, 0.0, 12.0);
   float transmittance = exp(-opticalDepth);
-  float fogAmount = 1.0 - transmittance;
-  vec3 mist = mix(uHorizonColor, uFogColor, fogAmount);
-  vec3 col = texture2D(tColor, uv).rgb;
-  vec3 finalColor = mix(col, mist, fogAmount);
-  // Light scattering: practical lights and the sun add glow to the mist.
+  float fogAmount = clamp(1.0 - transmittance, 0.0, 0.95);
+  vec3 mist = mix(uHorizonColor, uFogColor, 0.5);
+  vec3 sceneColor = texture2D(tColor, uv).rgb;
+  vec3 finalColor = mix(sceneColor, mist, fogAmount);
+
+  // Directional scattering follows the same world-space ray as the density march.
   vec3 lightContribution = vec3(0.0);
   for (int i = 0; i < ${MAX_LIGHTS}; i++) {
     if (i >= uLightCount) break;
-    if (dot(rd, uLightDir[i]) > 0.2) {
-      float coneScatter = 1.0 - exp(-opticalDepth);
-      float nightFactor = 1.0 - uNight * 0.6;
-      float factor = uLightIntensity[i] * coneScatter * fogAmount * nightFactor;
-      lightContribution += uLightColor[i] * factor;
-    }
+    float alignment = max(dot(worldRayDirection, uLightDir[i]), 0.0);
+    float factor = uLightIntensity[i] * fogAmount * alignment * (1.0 - uNight * 0.6);
+    lightContribution += uLightColor[i] * factor * 0.08;
   }
   finalColor += lightContribution;
   gl_FragColor = vec4(finalColor, fogAmount);
-}
-`;
+};
 
 const COMPOSITE_FRAGMENT = `
 precision highp float;
@@ -228,6 +217,7 @@ export class VolumeFogPass {
         tDepth: { value: null },
         uProjection: { value: null },
         uProjectionInverse: { value: null },
+        uCameraWorld: { value: new Matrix4() },
         uFullResolution: { value: new Vector2(1, 1) },
         uNear: { value: 0.1 },
         uFar: { value: 1000 },
@@ -340,10 +330,11 @@ export class VolumeFogPass {
     const lights = (this.settings.lights && this.settings.lights.length
       ? this.settings.lights
       : [{ dir: this.settings.sunDir, color: this.settings.sunColor, intensity: this.settings.sunIntensity }]);
-    u.uLightCount.value = lights.length;
-    u.uLightDir.value = lights.map((l) => new Vector3(l.dir[0], l.dir[1], l.dir[2]));
-    u.uLightColor.value = lights.map((l) => new Vector3(l.color[0], l.color[1], l.color[2]));
-    u.uLightIntensity.value = lights.map((l) => (l.intensity ?? 1));
+    const activeLights = lights.slice(0, MAX_LIGHTS);
+    u.uLightCount.value = activeLights.length;
+    u.uLightDir.value = activeLights.map((l) => new Vector3(l.dir[0], l.dir[1], l.dir[2]));
+    u.uLightColor.value = activeLights.map((l) => new Vector3(l.color[0], l.color[1], l.color[2]));
+    u.uLightIntensity.value = activeLights.map((l) => (l.intensity ?? 1));
   }
 
   setEnvironment(state) {
@@ -373,8 +364,10 @@ export class VolumeFogPass {
       const volume = this.volumeMaterial.uniforms;
       volume.tColor.value = readBuffer.texture;
       volume.tDepth.value = depthTexture;
+      camera.updateMatrixWorld();
       volume.uProjection.value = camera.projectionMatrix;
       volume.uProjectionInverse.value = this._projectionInverse.copy(camera.projectionMatrix).invert();
+      volume.uCameraWorld.value.copy(camera.matrixWorld);
       const near = Number(camera.near) || 0.1;
       const far = Number(camera.far) || 1000;
       volume.uNear.value = near;
