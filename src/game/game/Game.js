@@ -878,7 +878,7 @@ var gameApp = new (class {
     Object.assign(this.save.settings, e);
     let t = this.save.settings.quality;
     (e.quality !== void 0 &&
-      (this.sky.setShadowQuality(t === `high` ? 2048 : t === `medium` ? 1024 : 0), this.renderer.setQuality(t)),
+      (this.sky.setShadowQuality(t === `high` ? 2048 : t === `medium` ? 1024 : 0), this.renderer.setQuality(t), this.world?.ocean?.setQuality(t)),
       (this.sky.dayMinutes = this.save.settings.dayMinutes),
       this.traffic && (this.traffic.density = this.save.settings.traffic),
       this.audio.setVolume(this.save.settings.volume),
@@ -1329,7 +1329,13 @@ var gameApp = new (class {
       this.sky.update(u, l, s),
       this.world.setNight(this.sky.night),
       this.vice.setNight(this.sky.night),
-      this.world.ocean.update(l, this.scene.fog),
+      this.world.ocean.update(l, this.scene.fog, {
+        dt: u,
+        rain: this.weather.rain,
+        quality: this.save.settings.quality,
+        overcast: this.sky.overcast,
+        flash: this.weather.flash,
+      }),
       this.world.garage.update(e, s.x, s.z, r.position.x, r.position.z),
       this.furniture.update(this.simTime),
       this.trafficView.render(u, this.traffic.agents, l, t));
@@ -1410,6 +1416,7 @@ var gameApp = new (class {
       this.drawing &&
         (this.presentReality(e),
         this.save.settings.quality !== `low` && this.weather.reflect(this.renderer.gl, this.scene, l),
+        this.world.ocean.prepare(this.renderer.gl, this.scene, l),
         this.renderer.render(),
         this.weather.done(),
         this.cameraApp.afterRender(this.renderer.gl.domElement)));
@@ -1786,6 +1793,13 @@ var gameApp = new (class {
       drawing: (e) => {
         this.drawing = e;
       },
+      renderOnce: () => {
+        const wasDrawing = this.drawing;
+        this.drawing = true;
+        this.present(0.016, 1, false);
+        this.drawing = wasDrawing;
+        return this.world.ocean.info();
+      },
       road: (e) => this.world.ground.roads.find((t) => t.def.id === e).points.map((e) => [e.x, e.z, e.y, e.tx, e.tz]),
       triangles: () => {
         let e = {};
@@ -1868,6 +1882,7 @@ var gameApp = new (class {
       setting: (e) => this.applySettings(e),
       perceive: () => this.perceive(),
       sounds: () => this.audio.loaded,
+      water: () => this.world.ocean.info(),
       renderInfo: () => ({
         calls: this.renderer.gl.info.render.calls,
         triangles: this.renderer.gl.info.render.triangles,

@@ -1,18 +1,48 @@
-// Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
-import {
-  BufferGeometry,
-  CatmullRomCurve3,
-  Color,
-  DataTexture,
-  Float32BufferAttribute,
-  LinearFilter,
-  Mesh,
-  ShaderMaterial,
-  Vector3,
-} from 'three';
-import { a7 } from '../world/layout.js';
+// Water module entry point (Module 10). The implementation lives in ./water/.
+// Re-exports keep the recovered Bayside imports (`TA`, `EA`, `bA`) working.
+import { CatmullRomCurve3, Vector3 } from 'three';
 import { xT } from '../ui/mapDrawing.js';
-import { dO } from './postprocessing.js';
+
+export {
+  Ocean,
+  Ocean as TA,
+  WATER_GEOMETRY_DEFAULTS,
+  createWaterGeometry,
+  waterRingRadii,
+  DETAIL_WAVES,
+  GRAVITY,
+  VERTEX_WAVE_COUNT,
+  WAVES,
+  WAVE_SPECS,
+  WIND_ANGLE,
+  maxGerstnerCompression,
+  sampleOceanSurface,
+  waveDamping,
+  waveParameters,
+  WATER_QUALITY,
+  getWaterQuality,
+  waterPassSize,
+  SEABED_SIZE,
+  buildSeabedData,
+  createSeabedTexture,
+  sampleSeabedData,
+  MAX_FOAM_SOURCES,
+  addFoamSource,
+  createPierFoamSources,
+  packFoamSources,
+  createPlanarReflection,
+  mirrorView,
+  createRefractionTarget,
+  linearizeDepth,
+  buildOceanShaders,
+  oceanFragmentShader,
+  oceanVertexShader,
+} from './water/index.js';
+
+/** Sidewalk/road surface offset used by the world builder. */
+export var EA = 0.04;
+
+/** Recovered road-centreline builder (points with smoothed terrain height). Not water rendering. */
 export function bA(e) {
   let t = new CatmullRomCurve3(
       e.points.map(([e, t]) => new Vector3(e, 0, t)),
@@ -46,178 +76,3 @@ export function bA(e) {
     halfTotal: 6 + (e.sidewalk ? 3 : 0),
   };
 }
-var xA = -12;
-var SA = `
-uniform float uTime;
-uniform sampler2D uSeabed;
-float seabed(vec2 p) {
-  vec2 uv = p / ${a7.toFixed(1)} + 0.5;
-  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return ${xA.toFixed(1)};
-  return texture2D(uSeabed, uv).r * ${(18).toFixed(1)} + ${xA.toFixed(1)};
-}
-// direction.xy, wavelength, amplitude
-const vec4 W[5] = vec4[5](
-  vec4(0.10, -1.0, 38.0, 0.20), vec4(-0.45, -0.9, 21.0, 0.11), vec4(0.6, -0.8, 13.0, 0.065),
-  vec4(-0.9, 0.3, 7.5, 0.030), vec4(0.8, 0.55, 4.6, 0.018));
-`;
-var CA = `
-${SA}
-varying vec3 vWorld;
-varying float vDist;
-void main() {
-  vec3 p = (modelMatrix * vec4(position, 1.0)).xyz;
-  float dist = length(p.xz - cameraPosition.xz);
-  float damp = smoothstep(0.0, 4.0, -seabed(p.xz)) * (1.0 - smoothstep(350.0, 900.0, dist));
-  vec3 off = vec3(0.0);
-  for (int i = 0; i < 5; i++) {
-    vec2 d = normalize(W[i].xy);
-    float k = 6.28318 / W[i].z;
-    float f = k * dot(d, p.xz) - sqrt(9.81 * k) * uTime;
-    off.y += W[i].w * sin(f);
-    off.xz += d * W[i].w * 0.6 * cos(f);
-  }
-  p += off * damp;
-  vWorld = p;
-  vDist = dist;
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-}`;
-var wA = `
-${SA}
-${dO}
-uniform vec3 uFogColor;
-uniform float uFogDensity;
-uniform float uNight;
-varying vec3 vWorld;
-varying float vDist;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
-}
-void main() {
-  float bed = seabed(vWorld.xz);
-  float depth = -bed;
-  if (depth < -0.45) discard;
-
-  vec2 slope = vec2(0.0);
-  float fade = 1.0 - smoothstep(200.0, 1400.0, vDist) * 0.8;
-  for (int i = 0; i < 5; i++) {
-    vec2 d = normalize(W[i].xy);
-    float k = 6.28318 / W[i].z;
-    float f = k * dot(d, vWorld.xz) - sqrt(9.81 * k) * uTime;
-    slope += d * k * W[i].w * cos(f);
-  }
-  // Fine ripples from drifting noise.
-  float e = 0.12;
-  for (int i = 0; i < 2; i++) {
-    float s = i == 0 ? 0.55 : 1.7;
-    vec2 p = vWorld.xz * s + uTime * (i == 0 ? vec2(0.4, -0.5) : vec2(-0.7, -0.35));
-    float h = noise(p);
-    slope += vec2(noise(p + vec2(e, 0.0)) - h, noise(p + vec2(0.0, e)) - h) / e * (i == 0 ? 0.11 : 0.06) * (1.0 - smoothstep(60.0, 300.0, vDist));
-  }
-  slope *= fade;
-  vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
-  vec3 v = normalize(cameraPosition - vWorld);
-  float nv = max(dot(n, v), 0.0);
-  float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
-
-  float daylight = clamp(uSunDir.y * 2.0 + 0.25, 0.04, 1.0);
-  vec3 shallow = vec3(0.035, 0.36, 0.34);
-  vec3 mid = vec3(0.008, 0.17, 0.24);
-  vec3 deep = vec3(0.002, 0.040, 0.095);
-  vec3 body = mix(shallow, mid, smoothstep(0.3, 3.5, depth));
-  body = mix(body, deep, smoothstep(3.0, 11.0, depth));
-  body *= (0.9 + 0.2 * noise(vWorld.xz * 0.018)) * daylight;
-
-  vec3 r = reflect(-v, n);
-  r.y = abs(r.y);
-  vec3 col = mix(body, skyBase(r), clamp(fresnel, 0.0, 0.85));
-  float spec = pow(max(dot(r, uSunDir), 0.0), 380.0);
-  col += uSunColor * spec * 5.0 * step(0.0, uSunDir.y);
-
-  // Surf: a breaking line at the water's edge plus waves rolling in.
-  float n1 = noise(vWorld.xz * 0.45 + uTime * 0.25);
-  float edge = 1.0 - smoothstep(0.02, 0.42 + 0.18 * sin(uTime * 0.9 + vWorld.x * 0.07), depth);
-  float roll = smoothstep(0.9, 1.0, sin(depth * 4.6 + uTime * 1.35 + n1 * 1.3)) * (1.0 - smoothstep(0.4, 1.6, depth));
-  float lace = noise(vWorld.xz * 2.6 + uTime * 0.4) * noise(vWorld.xz * 0.9 - uTime * 0.2);
-  float foam = clamp(edge * (0.55 + n1) + roll * lace * 2.0, 0.0, 1.0);
-  col = mix(col, vec3(0.82, 0.86, 0.86) * daylight, foam);
-
-  float alpha = mix(0.35, 0.985, smoothstep(0.0, 2.4, depth));
-  alpha = max(max(alpha, foam), fresnel);
-  alpha *= smoothstep(-0.45, 0.0, depth);
-  float fog = 1.0 - exp(-pow(uFogDensity * vDist, 2.0));
-  col = mix(col, uFogColor, fog);
-  gl_FragColor = vec4(col, max(alpha, fog));
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
-export var TA = class {
-  sky;
-  mesh;
-  material;
-  constructor(e, t) {
-    ((this.sky = t),
-      (this.material = new ShaderMaterial({
-        uniforms: {
-          ...t.uniforms,
-          uSeabed: {
-            value: (function (e) {
-              let t = new Uint8Array(e * e * 4);
-              for (let n = 0; n < e; n++)
-                for (let r = 0; r < e; r++) {
-                  let i = ((r + 0.5) / e - 0.5) * a7,
-                    a = ((n + 0.5) / e - 0.5) * a7,
-                    o = Math.max(0, Math.min(1, (xT(i, a) - xA) / 18));
-                  t.set([o * 255, 0, 0, 255], (n * e + r) * 4);
-                }
-              let n = new DataTexture(t, e, e);
-              return ((n.magFilter = n.minFilter = LinearFilter), (n.needsUpdate = !0), n);
-            })(768),
-          },
-          uFogColor: { value: new Color() },
-          uFogDensity: { value: 4e-4 },
-        },
-        vertexShader: CA,
-        fragmentShader: wA,
-        transparent: !0,
-      })),
-      (this.mesh = new Mesh(
-        (function () {
-          let e = [0],
-            t = 0,
-            n = 1.6;
-          for (; t < 9e3;) ((t += n), e.push(t), (n *= 1.065));
-          let r = [],
-            i = [];
-          for (let t of e)
-            for (let e = 0; e < 144; e++) {
-              let n = (e / 144) * Math.PI * 2;
-              r.push(Math.cos(n) * t, 0, Math.sin(n) * t);
-            }
-          for (let t = 0; t < e.length - 1; t++)
-            for (let e = 0; e < 144; e++) {
-              let n = t * 144 + e,
-                r = t * 144 + ((e + 1) % 144),
-                a = n + 144,
-                o = r + 144;
-              i.push(n, r, a, r, o, a);
-            }
-          let a = new BufferGeometry();
-          return (a.setAttribute(`position`, new Float32BufferAttribute(r, 3)), a.setIndex(i), a);
-        })(),
-        this.material,
-      )),
-      (this.mesh.frustumCulled = !1),
-      (this.mesh.renderOrder = 2),
-      e.add(this.mesh));
-  }
-  update(e, t) {
-    (this.mesh.position.set(Math.round(e.position.x / 4) * 4, 0, Math.round(e.position.z / 4) * 4),
-      this.material.uniforms.uFogColor.value.copy(t.color),
-      (this.material.uniforms.uFogDensity.value = t.density),
-      this.sky.uniforms.uSunDir.value.copy(this.sky.sunDir));
-  }
-};
-export var EA = 0.04;

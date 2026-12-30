@@ -29,7 +29,7 @@ import { Garage } from './garageBuilding.js';
 import { xC } from '../traffic/laneNetwork.js';
 import { bT, vT, yT } from '../ui/mapDrawing.js';
 import { vA } from '../vehicles/vehiclePhysics.js';
-import { EA, TA } from '../render/water.js';
+import { EA, TA, createPierFoamSources } from '../render/water.js';
 import { TerrainStreamer, ej, tj, vj, yj } from './terrain.js';
 export async function buildWorld(e, t, n, r) {
   let i = () => new Promise((e) => setTimeout(e, 16)),
@@ -909,7 +909,7 @@ export async function buildWorld(e, t, n, r) {
       ground: a,
       kit: o,
       terrain: u,
-      ocean: new TA(e, n),
+      ocean: new TA(e, n, { foamSources: createPierFoamSources() }),
       garage: d,
       setNight(e) {
         o.setNight(e);
