@@ -20,6 +20,7 @@ Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE.
 | UNI-014 | High | REVIEW | Integrate economy, missions, audio, weather and day/night. | One wallet; event-driven audio; environment state shared with renderer/handling. |
 | UNI-015 | Critical | DONE | Build the 3D browser application and asset pipeline. | Clean checkout installs, builds, runs and loads world/vehicle assets. |
 | UNI-016 | Critical | TODO | Complete browser integration, performance and regression testing. | Playable end-to-end game; measured frame time/memory; source features traced to matrix. |
+| WAT-001 | Critical | DONE | Module 10: integrated AAA ocean and water system (branch `graphics/module-10-water`). | `src/game/render/water/` replaces legacy `TA` with Gerstner waves, planar reflection, depth-aware refraction, Fresnel/glitter, seabed colour, shoreline breakers/swash, pier foam, rain/storm/day-night and quality tiers; 27/27 tests, typecheck, build and 9-scenario headless Chromium water smoke pass (no WebGL errors). Real-GPU frame time and Vercel preview were not available in the sandbox. |
 
 Do not mark an item DONE based only on documentation or a planned implementation. Update acceptance evidence when changing status.
 

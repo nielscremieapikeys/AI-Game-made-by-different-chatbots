@@ -1,22 +1,27 @@
 # Current project state
 
 **Project revision:** 0.2.0
-**Updated:** 2026-12-29 (Claude)
-**Phase:** Playable browser game on the recovered Bayside runtime; Cybercab integration next
+**Updated:** 2026-12-30 (Module 10 ocean on branch `graphics/module-10-water`)
+**Phase:** Playable browser game on the recovered Bayside runtime; Module 10 water integrated; Cybercab integration next
 
 ## Run it
 ```
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data tests (16)
+npm test               # TypeScript core + data + ocean tests (27)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
+npm run build && node tools/smoke-water.cjs out/smoke-water               # headless ocean checks + screenshots (needs Playwright + Chromium)
 ```
 
 ## What works now
 The complete Bayside Island Garage Edition game runs from editable modules in `src/game/` with npm `three@0.188.0` and Rapier: island world, driving, on foot, garage/collection/customisation/repair, dealership, traffic, pedestrians, signals, Robotaxi/Summon/Taxi Mode, Reality View, smartphone apps, economy/missions, day-night, rain, audio, saves. Controls ZQSD/WASD.
 
 Verified 2026-12-29 (headless Chromium, software WebGL): boots without console errors; car accelerates to 111 km/h in gear 3; phone opens; on-foot mode works. Other listed features come from the source game and have **not** each been re-tested yet. Frame rate not measured (no GPU).
+
+## Module 10 - Ocean & water (branch `graphics/module-10-water`)
+The legacy `TA` ocean was replaced by `src/game/render/water/` behind the `src/game/render/water.js` wrapper (same `TA`/`EA`/`bA` exports). It renders one camera-centred mesh with 8 Gerstner waves + 4 detail waves, shared sky uniforms, planar reflection and depth-aware refraction targets, seabed-depth colouring, shoreline breakers/swash, pier/object foam rings, rain ripples and lightning flash. Quality follows the game setting: `low` adds no passes, `medium` uses reduced targets and alternates passes, `high` renders both half-resolution passes every frame. Details and limits: `docs/graphics/WATER.md`.
+Verified 2026-12-30: `npm test` 27/27, `npm run typecheck` exit 0, `npm run build` OK; `tools/smoke-water.cjs` rendered 9 scenarios in headless Chromium (software WebGL) with no console errors and `gl.getError() === 0` at 1152x648, including low/medium/high switching and a 64 km/h gameplay drive. Real-GPU frame rate not measured. Vercel preview still needs credentials.
 
 ## Source layout
 - `src/main.js` - preloads the model pack, then imports the game.

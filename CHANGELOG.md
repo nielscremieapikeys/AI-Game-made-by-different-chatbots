@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased] - 2026-12-30 - Module 10: Advanced Ocean & Water Rendering
+
+### Added
+- New ocean module `src/game/render/water/`: 8-wave Gerstner sea plus 4 detail waves, analytic normals, Schlick Fresnel, sun/moon specular glitter, planar reflection (mirrored camera with oblique clipping, HDR target), depth-aware refraction (colour + depth target, rejected samples in front of water), seabed-driven depth colour and subsurface scattering, shoreline swash, rolling breakers, weather whitecaps, foam rings around pier pilings/edges, rain ripples and lightning flash.
+- Quality tiers `low` (no extra passes, 25,728 triangles), `medium` (reduced passes, alternating after the first frame, 45,056 triangles) and `high` (half-resolution reflection + refraction every frame, 96,000 triangles) wired to the existing graphics setting.
+- `tests/water.test.mjs` (11 tests), `tools/smoke-water.cjs` headless water verification and `window.bayside.water()` / `window.bayside.renderOnce()` debug hooks.
+- `docs/graphics/WATER.md` with the system, shader and quality overview.
+
+### Changed
+- `src/game/render/water.js` is now a compatibility wrapper around the new module (keeps `TA`, `EA`, `bA` exports); `buildWorld.js` adds pier foam emitters, `Game.js` calls `ocean.update` and `ocean.prepare` each frame and syncs quality/weather.
+- The ocean follows the existing sky, fog, day/night, rain/storm and lightning systems through shared uniforms.
+
+### Verification
+- `npm test`: 27/27 pass. `npm run typecheck`: exit 0. `npm run build`: succeeds.
+- Headless Chromium (software WebGL): 9 water scenarios (day, pier/shore, sunset, night Vice Coast, rain, low/medium/high, gameplay chase) rendered without console errors or `gl.getError()`. Real-GPU frame time not measured.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

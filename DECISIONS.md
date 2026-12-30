@@ -64,3 +64,10 @@ A system may expose interfaces to other systems, but two systems should not inde
 **Status:** Implemented
 
 Bayside is by far the most complete playable source and its bundle keeps property/method names, so it could be converted back into modules (only 63 library symbols to map). Cybercab features are ported into this runtime instead of rebuilding everything from a blockout. World convention stays three.js Y-up, metres. Recovered code stays JavaScript; new, clean systems may be TypeScript.
+
+## DEC-009 - One ocean module, quality-bounded off-screen passes
+
+**Date:** 2026-12-30
+**Status:** Implemented (Module 10, branch `graphics/module-10-water`)
+
+The existing `TA` ocean is replaced by a single module in `src/game/render/water/`, exposed through the old `src/game/render/water.js` wrapper so `TA`, `EA` and `bA` keep working for world and vehicle code. The ocean uses its own mesh only (no second water plane) and follows existing sky/fog/weather/day-night state through shared uniforms. Planar reflection and depth-aware refraction are separate HDR targets that are always lower resolution than the main view; `low` renders neither, `medium` alternates the two passes after priming so a frame pays for one extra scene pass, and `high` renders both each frame. Shoreline depth and foam come from the existing terrain height function `xT` baked once into a 1024^2 texture and from the pier piling layout, not from duplicate world geometry. Debug hooks (`window.bayside.water()`, `renderOnce()`) and `tools/smoke-water.cjs` exist for repeatable headless checks.
