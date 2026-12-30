@@ -1,7 +1,7 @@
 ## [0.6.9] - 2026-12-30 (graphics/aaa-development – Phase 1 terrain final polish)
 
 ### Changed
-- **Terrain roadbed and LOD tuning:** Replaced the fixed 1.4 m LOW road depression with LOD-specific feathered roadbed clearance: 0.65 m for LOW cells and 0.15 m for HIGH cells (9–25 m taper). Both LODs now use the clearance consistently for positions, normals, concavity AO, biome colours and wet-shore height. The HIGH-LOW interior transition at a road crossing drops from 1.4 m to 0.50 m.
+- **Terrain roadbed and LOD tuning:** Replaced the fixed 1.4 m LOW road depression with LOD-specific feathered roadbed clearance: 0.65 m for LOW cells (9–25 m taper) and 0.15 m for HIGH cells within the 6 m carriageway, fading out by 9 m so outer sidewalk edges meet the terrain at grade. Both LODs now use the clearance consistently for positions, normals, concavity AO, biome colours and wet-shore height. The HIGH-LOW interior transition at a road crossing drops from 1.4 m to 0.50 m.
 - Changed the LOW lattice from 14 to 28 segments per 200 m cell while keeping HIGH at 56 segments (56 = 2 × 28). The finer LOW lattice reduces the worst raw road overlap from 1.21 m to 0.55 m and keeps all sampled LOW and HIGH roadbed points below the road surface.
 - Added live LOD diagnostics to `materialDiagnostics()`: `highStep`, `lowStep`, `roadBedClearance`, `highRoadBedClearance`, `lowTrianglesPerCell`, `highTrianglesPerCell`, `renderedTriangles` and `geometryBytes`.
 - Added a single-query `vA.sample(x, z)` ground sampler (height and road distance) and used it for terrain cell generation; `heightAt()` and `roadDistance()` return the same values through it.

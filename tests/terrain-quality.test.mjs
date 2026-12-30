@@ -44,6 +44,9 @@ test('low-detail terrain roadbed clearance feathers smoothly at 0.65m', () => {
   assert.equal(HIGH_ROAD_BED_CLEARANCE, 0.15);
   assert.equal(computeRoadbedClearance(true, 0), ROAD_BED_CLEARANCE);
   assert.equal(computeRoadbedClearance(false, 0), HIGH_ROAD_BED_CLEARANCE);
+  assert.equal(computeRoadbedClearance(false, 6), HIGH_ROAD_BED_CLEARANCE);
+  assert.equal(computeRoadbedClearance(false, 7.5), HIGH_ROAD_BED_CLEARANCE * 0.5, 'HIGH clearance feather midpoint');
+  assert.equal(computeRoadbedClearance(false, 9), 0, 'outer sidewalk edge stays at grade');
   assert.equal(computeRoadbedClearance(false, 25), 0);
   assert.equal(computeLoRoadDepression(true, 0), ROAD_BED_CLEARANCE);
   assert.equal(computeLoRoadDepression(true, 9), ROAD_BED_CLEARANCE);

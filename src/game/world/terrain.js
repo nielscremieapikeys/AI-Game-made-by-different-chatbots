@@ -232,13 +232,14 @@ function evaluateTerrainBiome(x, z, y, slope, roadDist, outColor) {
 }
 
 /**
- * Computes the roadbed clearance for either LOD. LOW cells use 0.65 m to keep
- * their 7.14 m triangle interpolation below road meshes; HIGH uses 0.15 m for
- * steep junctions. The feather (9 m to 25 m) turns it into a shallow swale.
+ * Computes the roadbed clearance for either LOD. LOW cells use 0.65 m with a
+ * 9–25 m feather to keep their 7.14 m triangle interpolation below road meshes.
+ * HIGH uses 0.15 m within the 6 m carriageway and fades out by 9 m, protecting
+ * steep junctions while the outer sidewalk edge meets the terrain at grade.
  */
 export function computeRoadbedClearance(isLoCell, roadDist) {
-  const clearance = isLoCell ? ROAD_BED_CLEARANCE : HIGH_ROAD_BED_CLEARANCE;
-  return clearance * (1 - Ex(9, 25, roadDist));
+  if (isLoCell) return ROAD_BED_CLEARANCE * (1 - Ex(9, 25, roadDist));
+  return HIGH_ROAD_BED_CLEARANCE * (1 - Ex(6, 9, roadDist));
 }
 
 /** Backwards-compatible LOW-only helper. */
