@@ -161,8 +161,8 @@ void main() {
   vec4 scene = texture2D(tDiffuse, vUv);
   vec4 vol = texture2D(tVolume, vUv);
   float blend = vol.a * uIntensity;
-  vec3 out = mix(scene.rgb, vol.rgb, blend);
-  gl_FragColor = vec4(out, 1.0);
+  vec3 compositeColor = mix(scene.rgb, vol.rgb, blend);
+  gl_FragColor = vec4(compositeColor, 1.0);
 }
 `;
 
