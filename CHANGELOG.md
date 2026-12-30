@@ -1,3 +1,15 @@
+## [0.8.0] - 2026-12-30 (graphics/module-7-volumetrics - Graphics Module 7: volumetric lighting & fog)
+
+### Added
+- **Volumetric fog model:** `src/game/render/volumeModel.js` (new, pure JS) with low/medium/high presets (resolutionScale 0.5/0.75/1, maxSteps 4/8/16, jitterSamples 1/2/4, maxDistance 60/110/170, filterRadius 0.5/1.0/1.5, intensity 0.5/0.7/0.9), sample counts (4/16/64), resolution scaling, memory estimates and local volume definitions (city canyon, harbor, tunnel) with `volumeAt`, `volumeHorizon` and `volumeSettingsFor`.
+- **Volumetric fog pass:** `src/game/render/volumeFog.js` (new) exports `VolumeFogPass`, a screen-space ray marching pass over the scene depth buffer: first-hit detection, optical depth integration, blue-noise jitter, horizon fade, local volume density, rain density increase, sun/ practical light scattering and night dimming. It reads the scene color/depth from the composer read buffer and writes the fogged image through a composite.
+- **Tests:** `tests/volume-fog.test.mjs` (5 tests) covers preset monotonicity, sample counts, resolution and memory estimates, local volumes, horizon fade, settings snapshot, pass configuration/resize/uniform updates/dispose and source assertions for the shader and post-chain wiring.
+- **Docs:** `docs/graphics/VOLUMETRIC_LIGHTING.md`.
+
+### Changed
+- `src/game/render/postprocessing.js`: every quality tier now also adds the `VolumeFogPass` to the composer chain (scene -> ao -> volume -> bloom (high only) -> output); `passOrder` gains `volume`; `volumeFogDiagnostics()` added.
+- `src/game/game/Game.js`: pushes sky fog, horizon, sun and weather (rain/night) state into the volume pass each frame (`volumeFog?.setEnvironment(...)`) and exposes `volumeFogDiagnostics()`.
+
 ## [0.7.3] - 2026-12-30 (graphics/aaa-development – Graphics Module 6: advanced PBR materials)
 
 ### Added

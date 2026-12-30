@@ -1,8 +1,14 @@
 # Current project state
 
-**Project revision:** 0.7.3 (branch `graphics/aaa-development`)
-**Updated:** 2026-12-30 (Graphics Module 6 – Advanced PBR materials)
+**Project revision:** 0.8.0 (branch `graphics/module-7-volumetrics`)
+**Updated:** 2026-12-30 (Graphics Module 7 – Volumetric lighting & fog)
 **Phase:** Playable Bayside/Vice Coast runtime branched from `origin/integration/cybercab-player-vehicles` (`1351998`, preserving full `main` history @ `f77fd26` and all 256 commits from PR #2) with **Phase 1 AAA Terrain & Landscape** implemented: 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & sheen, feathered urban/beach/gravel-verge biome transitions, baked local concavity AO, smooth feathered `lo`-cell road depression (eliminating the 1.4 m cliff seam), subtle Vice Beach coastal dune relief outside seawall/marina, distance-faded micro-normal perturbation, and rain-wetness shader sync. Both LODs now apply a feathered roadbed clearance (LOW 0.65 m over a 9–25 m taper, HIGH 0.15 m over 6–9 m) to positions, normals, AO, biome colours and wet-shore height. The lattice uses 56 HIGH segments and 28 LOW segments; HIGH edges facing LOW cells conform exactly to the LOW border, with live boundary refresh on cell load/unload and collider-safe base caching. The HIGH-LOW road-centre transition is 0.50 m instead of 1.4 m.
+
+## Graphics Module 7 - Volumetric lighting & fog verification (2026-12-30)
+- Implemented on `graphics/module-7-volumetrics`: a screen-space ray marching volumetric fog pass (`src/game/render/volumeFog.js`, new) with first-hit detection, optical depth integration, blue-noise jitter, horizon fade, local volume density (city canyon/harbor/tunnel boxes from `src/game/render/volumeModel.js`), rain density increase, sun/ practical light scattering and night dimming; pure JS model `src/game/render/volumeModel.js` (low/medium/high presets, sample counts, resolution and memory estimates, `volumeAt`, `volumeHorizon`, `volumeSettingsFor`); the pass is wired into the composer chain on every tier (scene -> ao -> volume -> bloom (high only) -> output) and `Game.js` pushes sky/weather state into it each frame; `volumeFogDiagnostics()` debug API added. Modules 1-6 are untouched (Module 2 stays analysis-only).
+- `npm test`: **122/122 passed** (117 existing + 5 new tests in `tests/volume-fog.test.mjs`).
+- `npm run build`: passed.
+- Browser smoke could not be executed in this environment (headless Chromium missing the system library `libglib-2.0.so.0`); real-GPU visual review still open.
 
 ## Graphics Module 6 – Advanced PBR materials verification (2026-12-30)
 - Implemented on `graphics/aaa-development`: a deterministic pure-JS procedural PBR texture synthesizer (`src/game/render/pbrTextures.js`, new; 21 tileable texture families, albedo sRGB / normal-roughness-metalness linear `NoColorSpace`, full mipmaps, anisotropy 4/8/16) and a central material library (`src/game/render/pbrMaterials.js`, new; 34 presets, colour variants, `get()` cache, in-place `enhance()` preserving authored maps/emissives, `setQuality()` with old-set disposal, `dispose()`, `diagnostics()`, `createCarPaint()`). Details: [docs/graphics/PBR_MATERIALS.md](docs/graphics/PBR_MATERIALS.md).

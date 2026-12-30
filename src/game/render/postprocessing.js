@@ -19,6 +19,7 @@ import {
 import { CD, ED, RenderPassBase, TD } from '../traffic/pedestrians.js';
 import { __bsGfx } from '../game/visualExtras.js';
 import { AmbientOcclusionPass } from './ambientOcclusion.js';
+import { VolumeFogPass } from './volumeFog.js';
 export var eO = class {
   constructor(e) {
     this._mesh = new Mesh(ED, e);
@@ -729,6 +730,7 @@ export var uO = class {
       this.composer.dispose();
       this.composer = null;
       this.ao = null;
+      this.volumeFog = null;
     }
     const tier = this.quality;
     const samples = tier === `low` ? 2 : 4;
@@ -738,7 +740,12 @@ export var uO = class {
     ao.setSize(1, 1);
     composer.addPass(new sO(this.scene, this.camera));
     composer.addPass(ao);
+    const volume = new VolumeFogPass(this.camera, tier);
+    volume.setSize(1, 1);
+    composer.addPass(volume);
     this.passOrder = [`scene`, `ao`];
+    this.passOrder.push(`volume`);
+    this.volumeFog = volume;
     if (tier === `high`) {
       composer.addPass(new UnrealBloomPass(new Vector2(innerWidth, innerHeight), 0.18, 0.35, 4.5));
       this.passOrder.push(`bloom`);
@@ -765,6 +772,17 @@ export var uO = class {
     };
     return {
       ...this.ao.diagnostics(),
+      composer: !!this.composer,
+      passOrder: this.passOrder ? [...this.passOrder] : [],
+    };
+  }
+  volumeFogDiagnostics() {
+    if (!this.volumeFog) return {
+      enabled: false, technique: `SSVF`, quality: this.quality,
+      passOrder: this.passOrder ? [...this.passOrder] : [], composer: !!this.composer, volume: false,
+    };
+    return {
+      ...this.volumeFog.diagnostics(),
       composer: !!this.composer,
       passOrder: this.passOrder ? [...this.passOrder] : [],
     };

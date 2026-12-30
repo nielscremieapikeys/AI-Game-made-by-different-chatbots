@@ -249,3 +249,16 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - Quality tiers: low 128 px / 4x, medium 256 px / 8x, high 512 px / 16x; tier switches update texture bindings and factors only (no geometry rebuild, no draw-call increase, no shader recompile). `Game.start()` selects the saved tier before world construction; `applySettings({ quality })` switches it alongside sky/renderer quality.
 - Scope limits: `aoMap` is not attached because batched world geometry has no `uv1`; AO is supplied by Module 5 GTAO and contact decals. Triplanar mapping stays terrain-only (props/buildings/vehicles have usable UVs). `terrain.js` and its LOD/shader systems are deliberately untouched. Generated `brick` exists and is tested but is not forced onto the existing vertex-coloured facade atlases. Module 2 reflections remain analysis-only.
 - Verification: Node tests (117/117) and Vite build (80 modules) pass; browser smoke runs in headless Chromium SwiftShader (software rendering) with per-tier PBR diagnostics. Real-GPU visual quality and frame time are not verified.
+
+
+## DEC-026 - Screen-space ray marching volumetric fog as one extra uniform-only pass
+
+**Date:** 2026-12-30  
+**Status:** Implemented on `graphics/module-7-volumetrics` (Graphics Module 7)
+
+- Add a dedicated volumetric pass (`src/game/render/volumeFog.js`, new, `VolumeFogPass`) to the existing composer chain on every quality tier, after the GTAO pass and before bloom/output: scene -> ao -> volume -> (bloom high only) -> output. The pass reads the scene color and depth from the composer read buffer and writes the fogged image through a small composite, so no second geometry pass and no new depth prepass is needed.
+- Choose screen-space ray marching with depth-aware optical depth integration over froxel rendering: froxel needs a full 3D render target per volume and is too heavy here; temporal reprojection was rejected because it would add ghosting with the simple pass chain; bilateral filtering was rejected as unjustified cost.
+- Mist rules: horizon fade (mist ramps in over the last 45% of the march), first-hit detection so mist only appears between buildings, Beer-Lambert transmittance with blue-noise hash jitter per step, local volume density from world-space box tests (city canyon, harbor, tunnel), rain increases density, night reduces light scattering.
+- Local volumes are box definitions in `src/game/render/volumeModel.js` (`VOLUME_DEFINITIONS`), so the whole city never becomes a grey haze and the sky dome is untouched.
+- Quality presets are uniform-only (loop bounds fixed, runtime limits via uniform `break`), so tier switches never recompile the volume shader.
+- Modules 1-6 are untouched; Module 2 remains analysis-only. God rays from Module 1 keep priority.
