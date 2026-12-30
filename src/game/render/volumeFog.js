@@ -159,8 +159,7 @@ uniform vec2 uFullResolution;
 varying vec2 vUv;
 void main() {
   vec4 scene = texture2D(tDiffuse, vUv);
-  vec2 uvVolume = vUv * (uFullResolution / uVolumeResolution);
-  vec4 vol = texture2D(tVolume, uvVolume);
+  vec4 vol = texture2D(tVolume, vUv);
   float blend = vol.a * uIntensity;
   vec3 out = mix(scene.rgb, vol.rgb, blend);
   gl_FragColor = vec4(out, 1.0);
