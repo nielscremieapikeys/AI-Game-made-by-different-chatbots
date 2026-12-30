@@ -1,3 +1,20 @@
+## [0.6.9] - 2026-12-30 (graphics/aaa-development – Phase 1 terrain final polish)
+
+### Changed
+- **Terrain roadbed and LOD tuning:** Replaced the fixed 1.4 m LOW road depression with LOD-specific feathered roadbed clearance: 0.65 m for LOW cells and 0.15 m for HIGH cells (9–25 m taper). Both LODs now use the clearance consistently for positions, normals, concavity AO, biome colours and wet-shore height. The HIGH-LOW interior transition at a road crossing drops from 1.4 m to 0.50 m.
+- Changed the LOW lattice from 14 to 28 segments per 200 m cell while keeping HIGH at 56 segments (56 = 2 × 28). The finer LOW lattice reduces the worst raw road overlap from 1.21 m to 0.55 m and keeps all sampled LOW and HIGH roadbed points below the road surface.
+- Added live LOD diagnostics to `materialDiagnostics()`: `highStep`, `lowStep`, `roadBedClearance`, `highRoadBedClearance`, `lowTrianglesPerCell`, `highTrianglesPerCell`, `renderedTriangles` and `geometryBytes`.
+- Added a single-query `vA.sample(x, z)` ground sampler (height and road distance) and used it for terrain cell generation; `heightAt()` and `roadDistance()` return the same values through it.
+
+### Added
+- Behaviour checks in `tests/terrain-lod.test.mjs` for LOD-specific clearance, HIGH-LOW normal transitions (measured maximum 5.14° in the streaming scenario, test limit 7°), all-road LOW roadbed coverage, HIGH East Shore/Causeway junction coverage, and geometry memory/triangle diagnostics. Added a `vA.sample()` equivalence test in `tests/terrain-quality.test.mjs`.
+
+### Verification
+- `npm test`: 82/82 passed.
+- `npm run build`: passed (69 modules).
+- Node measurement on the shared CPU (not GPU frame time): terrain init 1.17 s, streaming 16 HIGH cells 275 ms, average HIGH cell load 10.2 ms, 487,648 visible terrain triangles, 22.0 MB terrain geometry/base cache with 16 HIGH cells loaded.
+- GitHub branch `graphics/aaa-development` only; no Vercel deployment and no real-GPU visual check were performed.
+
 ## [0.6.8] - 2026-12-30 (graphics/aaa-development – Phase 1 LOD seams)
 
 ### Changed

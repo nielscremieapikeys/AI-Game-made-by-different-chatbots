@@ -189,3 +189,16 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - Cell coordinates come from a global lattice so shared X/Z values are bit-identical across HIGH cells. Boundary refresh is triggered from `load()` and `unload()` via a 4-side + 4-corner constraint signature and only touches existing HIGH neighbours; Rapier colliders stay built once from the full-resolution base surface and are not rebuilt on neighbour updates.
 - Behaviour tests in `tests/terrain-lod.test.mjs` verify exact coincident vertices, dense edge continuity (position, height, normals, colour, biome/AO), road distances 0–40+ m, hillside heights, Vice Beach wet shoreline, load/unload switching, collider counts and streaming across Bayside and Vice Coast.
 
+
+## DEC-021 – LOD-specific roadbed clearance and 56/28 terrain lattice
+
+**Date:** 2026-12-30  
+**Status:** Implemented on `graphics/aaa-development` (Phase 1 terrain final polish)
+
+- Supersede the fixed 1.4 m LOW depression from DEC-020. Measured raw LOW road overlap was 1.21 m at 14 LOW segments and 0.55 m at 28 LOW segments; HIGH raw overlap peaked at 0.086 m at the East Shore/Causeway junction. A fixed 1.4 m depression was therefore three times larger than needed and produced a 1.4 m HIGH edge-to-interior ramp.
+- Use 56 HIGH segments and 28 LOW segments per 200 m cell (56 = 2 × 28). Every LOW edge vertex still coincides with a HIGH edge vertex, now with two HIGH segments per LOW segment.
+- Apply `computeRoadbedClearance`: LOW clearance 0.65 m, HIGH clearance 0.15 m, feathered from full clearance at 9 m to zero at 25 m. Both LODs feed the clearance into padded heights before computing positions, normals, concavity AO, biome colours and wet-shore height. `computeLoRoadDepression` remains as a LOW-only compatibility alias.
+- HIGH-LOW edges still copy LOW geometry, normals, colours and biome weights exactly. At a road centre the conformed edge sits 0.65 m below the undepressed road grade while the first HIGH row sits 0.15 m below it, so the interior transition is 0.50 m over 3.57 m. Measured maximum normal angle between a LOW-facing edge and the first HIGH row was 5.14°; the behaviour test caps it at 7°.
+- Add `vA.sample(x, z)` to compute terrain height and nearest-road distance in one `near()` query. `heightAt()` and `roadDistance()` delegate to it and are tested for exact equality. Terrain build uses the combined query and reuses pad road distances, reducing init time while supporting the finer LOW lattice.
+- Extend `materialDiagnostics()` with measured steps, clearances, per-cell triangle counts, currently rendered triangles and geometry/base-cache bytes. Node CPU measurement with 16 HIGH cells loaded: init 1.17 s, streaming 275 ms, average HIGH load 10.2 ms, 487,648 visible triangles, 22.0 MB. These are not real-GPU frame-time measurements.
+- Tests cover all 168 roads for LOW roadbed overlap, the worst HIGH junction, normal smoothness, memory/triangle accounting, shared vertices, load/unload switching, collider counts and Bayside/Vice Coast streaming.

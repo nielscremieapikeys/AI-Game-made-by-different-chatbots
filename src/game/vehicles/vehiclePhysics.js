@@ -302,23 +302,30 @@ export var vA = class {
     return n;
   }
   roadDistance(e, t) {
-    let n = 1 / 0;
-    for (let r of this.near(e, t).values()) n = Math.min(n, r.dist);
-    return n;
+    return this.sample(e, t).roadDist;
   }
-  heightAt(e, t) {
+  /**
+   * Samples terrain height and nearest-road distance in one spatial query.
+   * Terrain cell generation needs both values at every lattice point.
+   */
+  sample(e, t) {
     let n = xT(e, t),
       r = 0,
       i = 0,
-      a = 0;
+      a = 0,
+      d = 1 / 0;
     for (let [n, o] of this.near(e, t)) {
+      if (o.dist < d) d = o.dist;
       let e = this.roads[n].halfTotal + 6,
         t = 1 - Ex(e, e + 26, o.dist);
       if (t <= 0) continue;
       let s = t ** 4 + 1e-6;
       ((r += o.y * s), (i += s), (a = Math.max(a, t)));
     }
-    return a > 0 ? Tx(n, r / i, a) : n;
+    return { height: a > 0 ? Tx(n, r / i, a) : n, roadDist: d };
+  }
+  heightAt(e, t) {
+    return this.sample(e, t).height;
   }
   surfaceAt(e, t) {
     if (yA(e, t)) return `asphalt`;

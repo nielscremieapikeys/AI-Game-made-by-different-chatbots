@@ -50,18 +50,25 @@ export function tj(e, t, n, r, i) {
 var CELL_SIZE = 200;
 var HI_LOAD_RADIUS = 320;
 var HI_UNLOAD_RADIUS = 410;
-// 56 is a multiple of 14, so every LOW edge vertex coincides with a HIGH edge
-// vertex and each LOW boundary segment spans exactly four HIGH segments.
+// 56 is a multiple of 28, so every LOW edge vertex coincides with a HIGH edge
+// vertex and each LOW boundary segment spans exactly two HIGH segments.
+// The finer LOW lattice cuts the worst low-detail road deviation from 1.21 m
+// to 0.55 m, allowing a 0.65 m low roadbed clearance instead of the old 1.4 m.
+// HIGH keeps a small 0.15 m margin so steep junctions never poke through roads.
 var HI_SEGMENTS = 56;
-var LO_SEGMENTS = 14;
+var LO_SEGMENTS = 28;
 var GRID_CELLS = a7 / CELL_SIZE;
 var LO_VERTICES = LO_SEGMENTS + 1;
 var HI_VERTICES = HI_SEGMENTS + 1;
+export var ROAD_BED_CLEARANCE = 0.65;
+export var HIGH_ROAD_BED_CLEARANCE = 0.15;
 
 export const TERRAIN_LOD = Object.freeze({
   cellSize: CELL_SIZE,
   hiSegments: HI_SEGMENTS,
   loSegments: LO_SEGMENTS,
+  roadBedClearance: ROAD_BED_CLEARANCE,
+  highRoadBedClearance: HIGH_ROAD_BED_CLEARANCE,
 });
 
 // Every HIGH boundary vertex lies on the matching LOW boundary edge whenever
@@ -224,10 +231,19 @@ function evaluateTerrainBiome(x, z, y, slope, roadDist, outColor) {
   };
 }
 
-/** Computes smooth downward offset for low-detail cells beneath roads (no 1.4 m cliff seam). */
+/**
+ * Computes the roadbed clearance for either LOD. LOW cells use 0.65 m to keep
+ * their 7.14 m triangle interpolation below road meshes; HIGH uses 0.15 m for
+ * steep junctions. The feather (9 m to 25 m) turns it into a shallow swale.
+ */
+export function computeRoadbedClearance(isLoCell, roadDist) {
+  const clearance = isLoCell ? ROAD_BED_CLEARANCE : HIGH_ROAD_BED_CLEARANCE;
+  return clearance * (1 - Ex(9, 25, roadDist));
+}
+
+/** Backwards-compatible LOW-only helper. */
 export function computeLoRoadDepression(isLoCell, roadDist) {
-  if (!isLoCell) return 0;
-  return 1.4 * (1 - Ex(9, 25, roadDist));
+  return isLoCell ? computeRoadbedClearance(true, roadDist) : 0;
 }
 
 export var TerrainStreamer = class {
@@ -433,6 +449,16 @@ if (bumpFade > 0.01) {
 
   materialDiagnostics() {
     const img = this.detailTexture?.image;
+    const loaded = this.loadedCells;
+    const lowVisible = this.cells.length - loaded;
+    const lowVertices = LO_VERTICES * LO_VERTICES;
+    const highVertices = HI_VERTICES * HI_VERTICES;
+    const lowTriangles = LO_SEGMENTS * LO_SEGMENTS * 2;
+    const highTriangles = HI_SEGMENTS * HI_SEGMENTS * 2;
+    // 3+3+3+4 float attributes = 52 bytes per vertex; 3 uint32 indices per triangle.
+    const lowBytes = lowVertices * 52 + lowTriangles * 12;
+    const highBytes = highVertices * 52 + highTriangles * 12;
+    const highBaseBytes = highVertices * 52;
     return {
       roughness: this.material.roughness,
       envMapIntensity: this.material.envMapIntensity,
@@ -445,8 +471,16 @@ if (bumpFade > 0.01) {
       shaderWired: !!this.shaderUniforms,
       hiSegments: HI_SEGMENTS,
       loSegments: LO_SEGMENTS,
+      highStep: CELL_SIZE / HI_SEGMENTS,
+      lowStep: CELL_SIZE / LO_SEGMENTS,
+      roadBedClearance: ROAD_BED_CLEARANCE,
+      highRoadBedClearance: HIGH_ROAD_BED_CLEARANCE,
       terrainCells: this.cells.length,
-      loadedCells: this.loadedCells,
+      loadedCells: loaded,
+      lowTrianglesPerCell: lowTriangles,
+      highTrianglesPerCell: highTriangles,
+      renderedTriangles: lowVisible * lowTriangles + loaded * highTriangles,
+      geometryBytes: this.cells.length * lowBytes + loaded * (highBytes + highBaseBytes),
       boundaryRefreshes: this.boundaryRefreshes,
     };
   }
@@ -459,25 +493,32 @@ if (bumpFade > 0.01) {
   }
 
   /**
-   * Builds a cell on a global lattice. LOW cells include the road-clearance
-   * depression in positions, normals, AO, biome colours and wet-shore height.
-   * HIGH cells keep full-resolution heights; their low-facing edges are sampled
-   * from the LOW lattice later by refreshHighBoundaries().
+   * Builds a cell on a global lattice. Both LODs include their roadbed
+   * clearance in positions, normals, AO, biome colours and wet-shore height.
+   * LOW-facing HIGH edges are sampled from the LOW lattice later by
+   * refreshHighBoundaries().
    */
   buildGridData(x0, z0, isLow) {
     const segments = isLow ? LO_SEGMENTS : HI_SEGMENTS;
     const count = segments + 1;
     const step = CELL_SIZE / segments;
     const padCount = count + 2;
+    const gridX = Math.round((x0 + a7 / 2) / CELL_SIZE);
+    const gridZ = Math.round((z0 + a7 / 2) / CELL_SIZE);
     const heights = new Float32Array(padCount * padCount);
+    const roadDists = new Float64Array(padCount * padCount);
     for (let gz = 0; gz < padCount; gz++) {
       for (let gx = 0; gx < padCount; gx++) {
-        const hx = x0 + (gx - 1) * step;
-        const hz = z0 + (gz - 1) * step;
-        const baseHeight = this.ground.heightAt(hx, hz);
-        heights[gz * padCount + gx] = isLow
-          ? baseHeight - computeLoRoadDepression(true, this.ground.roadDistance(hx, hz))
-          : baseHeight;
+        // Use the same global lattice expression as the vertex loop so shared
+        // pad samples are bit-identical across neighbouring cells.
+        const hx = -a7 / 2 + (gridX * segments + gx - 1) * step;
+        const hz = -a7 / 2 + (gridZ * segments + gz - 1) * step;
+        const sample = this.ground.sample
+          ? this.ground.sample(hx, hz)
+          : { height: this.ground.heightAt(hx, hz), roadDist: this.ground.roadDistance(hx, hz) };
+        const pad = gz * padCount + gx;
+        roadDists[pad] = sample.roadDist;
+        heights[pad] = sample.height - computeRoadbedClearance(isLow, sample.roadDist);
       }
     }
 
@@ -491,9 +532,6 @@ if (bumpFade > 0.01) {
     const vertColor = new Color();
     const vertNormal = new Vector3();
     // Global lattice indices keep shared cell-edge X/Z values bit-identical.
-    const gridX = Math.round((x0 + a7 / 2) / CELL_SIZE);
-    const gridZ = Math.round((z0 + a7 / 2) / CELL_SIZE);
-
     for (let gz = 0; gz < count; gz++) {
       for (let gx = 0; gx < count; gx++) {
         const wxPos = -a7 / 2 + (gridX * segments + gx) * step;
@@ -509,7 +547,7 @@ if (bumpFade > 0.01) {
         const hU = hAt(0, 1);
 
         vertNormal.set(hL - hR, 2 * step, hD - hU).normalize();
-        const roadDist = this.ground.roadDistance(wxPos, wzPos);
+        const roadDist = roadDists[(gz + 1) * padCount + (gx + 1)];
 
         // Concavity-based local ambient occlusion from the actual rendered heights.
         const avgNeighbor = (hL + hR + hD + hU) * 0.25;

@@ -1,8 +1,15 @@
 # Current project state
 
-**Project revision:** 0.6.8 (branch `graphics/aaa-development`)
-**Updated:** 2026-12-30 (AAA Graphics Phase 1 – Terrain LOD seams)
-**Phase:** Playable Bayside/Vice Coast runtime branched from `origin/integration/cybercab-player-vehicles` (`1351998`, preserving full `main` history @ `f77fd26` and all 256 commits from PR #2) with **Phase 1 AAA Terrain & Landscape** implemented: 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & sheen, feathered urban/beach/gravel-verge biome transitions, baked local concavity AO, smooth feathered `lo`-cell road depression (eliminating the 1.4 m cliff seam), subtle Vice Beach coastal dune relief outside seawall/marina, distance-faded micro-normal perturbation, and rain-wetness shader sync. The LOW road depression now drives positions, normals, AO, biome colours and wet-shore height together; HIGH edges facing LOW cells conform exactly to the LOW border lattice (56 HIGH segments vs 14 LOW segments), with live boundary refresh on cell load/unload and collider-safe base caching.
+**Project revision:** 0.6.9 (branch `graphics/aaa-development`)
+**Updated:** 2026-12-30 (AAA Graphics Phase 1 – Terrain final polish)
+**Phase:** Playable Bayside/Vice Coast runtime branched from `origin/integration/cybercab-player-vehicles` (`1351998`, preserving full `main` history @ `f77fd26` and all 256 commits from PR #2) with **Phase 1 AAA Terrain & Landscape** implemented: 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & sheen, feathered urban/beach/gravel-verge biome transitions, baked local concavity AO, smooth feathered `lo`-cell road depression (eliminating the 1.4 m cliff seam), subtle Vice Beach coastal dune relief outside seawall/marina, distance-faded micro-normal perturbation, and rain-wetness shader sync. Both LODs now apply a feathered roadbed clearance (LOW 0.65 m, HIGH 0.15 m) to positions, normals, AO, biome colours and wet-shore height. The lattice uses 56 HIGH segments and 28 LOW segments; HIGH edges facing LOW cells conform exactly to the LOW border, with live boundary refresh on cell load/unload and collider-safe base caching. The HIGH-LOW road-centre transition is 0.50 m instead of 1.4 m.
+
+## Phase 1 terrain final polish verification (2026-12-30)
+- `npm test`: **82/82 passed** (including new roadbed, normal-smoothness, memory/triangle and `vA.sample()` checks).
+- `npm run build`: passed (69 modules).
+- Node measurement on the shared CPU: init 1.17 s, streaming 16 HIGH cells 275 ms, average HIGH load 10.2 ms, 487,648 visible terrain triangles, 22.0 MB geometry/base cache with 16 HIGH cells. These are CPU/memory measurements, not GPU frame times.
+- Verified LOW roadbed samples across all 168 roads and HIGH roadbed samples at the East Shore/Causeway junction stay below road surfaces; shared-border normals stay within 5.14° in the streaming scenario.
+- GitHub-only session: no Vercel deployment and no real-GPU visual review were performed.
 
 ## Phase 1 LOD verification (2026-12-30)
 - `npm test`: **80/80 passed** (including 4 new behaviour tests in `tests/terrain-lod.test.mjs`).
@@ -25,7 +32,7 @@
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (80)
+npm test               # TypeScript core + data and Cybercab tests (82)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 

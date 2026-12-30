@@ -3,10 +3,14 @@ import fs from 'node:fs/promises';
 import test from 'node:test';
 import { NoColorSpace, RepeatWrapping } from 'three';
 import {
+  HIGH_ROAD_BED_CLEARANCE,
+  ROAD_BED_CLEARANCE,
   computeLoRoadDepression,
+  computeRoadbedClearance,
   createTerrainDetailTexture,
 } from '../src/game/world/terrain.js';
 import { VICE, viceHeight } from '../src/game/world/viceLayout.js';
+import { vA } from '../src/game/vehicles/vehiclePhysics.js';
 
 test('terrain detail texture is a seamless 512px linear RGBA data map with mipmaps', () => {
   const tex = createTerrainDetailTexture(64);
@@ -33,18 +37,34 @@ test('terrain detail texture is a seamless 512px linear RGBA data map with mipma
   tex.dispose();
 });
 
-test('low-detail terrain road depression feathers smoothly with no 1.4m cliff seam', () => {
+test('low-detail terrain roadbed clearance feathers smoothly at 0.65m', () => {
   assert.equal(computeLoRoadDepression(false, 0), 0);
   assert.equal(computeLoRoadDepression(false, 12), 0);
-  assert.equal(computeLoRoadDepression(true, 0), 1.4);
-  assert.equal(computeLoRoadDepression(true, 9), 1.4);
+  assert.equal(ROAD_BED_CLEARANCE, 0.65);
+  assert.equal(HIGH_ROAD_BED_CLEARANCE, 0.15);
+  assert.equal(computeRoadbedClearance(true, 0), ROAD_BED_CLEARANCE);
+  assert.equal(computeRoadbedClearance(false, 0), HIGH_ROAD_BED_CLEARANCE);
+  assert.equal(computeRoadbedClearance(false, 25), 0);
+  assert.equal(computeLoRoadDepression(true, 0), ROAD_BED_CLEARANCE);
+  assert.equal(computeLoRoadDepression(true, 9), ROAD_BED_CLEARANCE);
   const mid = computeLoRoadDepression(true, 17);
-  assert.ok(mid > 0.2 && mid < 1.2, `expected smooth transition at 17m, got ${mid}`);
+  assert.ok(mid > 0.1 && mid < 0.55, `expected smooth transition at 17m, got ${mid}`);
   assert.equal(computeLoRoadDepression(true, 25), 0);
   assert.equal(computeLoRoadDepression(true, 40), 0);
   // Monotonic decrease between 9m and 25m
   assert.ok(computeLoRoadDepression(true, 13) > mid);
   assert.ok(mid > computeLoRoadDepression(true, 21));
+});
+
+test('ground sample returns height and road distance equal to the separate queries', () => {
+  const ground = new vA();
+  for (const [x, z] of [[0, 1080], [50, 1100], [2500, 400], [-430, 10], [1127, -100], [-1000, 3000]]) {
+    const sample = ground.sample(x, z);
+    assert.equal(sample.height, ground.heightAt(x, z), `height mismatch at ${x},${z}`);
+    assert.equal(sample.roadDist, ground.roadDistance(x, z), `road distance mismatch at ${x},${z}`);
+    assert.ok(Number.isFinite(sample.height), `height must be finite at ${x},${z}`);
+  }
+  assert.equal(ground.sample(-1000, 3000).roadDist, Infinity, 'far off-road point has no road distance');
 });
 
 test('Vice Coast beach dune relief stays bounded and keeps seawall and marina flat', () => {
