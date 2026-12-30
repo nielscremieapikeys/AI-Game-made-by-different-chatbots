@@ -9,6 +9,7 @@ export var Menus = class {
       (this.title.className = `screen`),
       (this.title.id = `title`),
       (this.title.innerHTML = `<div><h1>BAYSIDE</h1><h2>ISLAND GARAGE EDITION</h2>
+      <p class="build-tag" style="display:inline-block;margin:0 0 22px;padding:6px 11px;border:1px solid #8fd8ff66;border-radius:999px;background:#8fd8ff12;color:#8fd8ff;font-size:11px;font-weight:700;letter-spacing:.16em">PREVIEW BUILD · GRAPHICS v0.7</p>
       <button class="primary" data-a="play" disabled>Building the island…</button>
       <p class="note"></p>${xO()}</div>`),
       (this.pause.className = `screen`),
