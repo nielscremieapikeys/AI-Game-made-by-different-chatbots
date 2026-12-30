@@ -178,4 +178,14 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - Add subtle bounded coastal berm/dune relief to Vice Beach (`viceHeight`) strictly outside the seawall (`lx > 22`), waterline (`d > 8`), and marina pier approach (`|lz + 30| > 14`).
 - Branch `graphics/aaa-development` was created from `origin/integration/cybercab-player-vehicles` (`1351998`, strict descendant of `main` @ `f77fd26`) so all 256 commits from PR #2 remain intact without overwriting `main` or PR #2.
 
+## DEC-020 – HIGH/LOW terrain LOD boundaries conform to the LOW lattice
+
+**Date:** 2026-12-30  
+**Status:** Implemented on `graphics/aaa-development` (Phase 1 finalization)
+
+- LOW cells keep the feathered `computeLoRoadDepression` offset and now evaluate it once into padded heights before computing positions, normals, concavity AO, biome colours and wet-shore height. HIGH cells remain undepressed at full resolution in their interior and on HIGH-HIGH borders.
+- Use 56 HIGH segments and 14 LOW segments per 200 m cell. Because 56 = 4 × 14, every LOW edge vertex coincides with a HIGH edge vertex and each LOW boundary segment spans exactly four HIGH segments; this removes sub-millimetre kinks that occurred with the old 50/14 split.
+- HIGH cells cache their base X/Y/Z, normals, colours and biome attributes. Each HIGH side facing a LOW cell copies sampled LOW boundary positions (including X/Z), normalised normals, colours and biome/AO weights; shared corners follow a LOW source whenever any adjacent or diagonal cell is LOW. Cases without a LOW source restore the cached base values.
+- Cell coordinates come from a global lattice so shared X/Z values are bit-identical across HIGH cells. Boundary refresh is triggered from `load()` and `unload()` via a 4-side + 4-corner constraint signature and only touches existing HIGH neighbours; Rapier colliders stay built once from the full-resolution base surface and are not rebuilt on neighbour updates.
+- Behaviour tests in `tests/terrain-lod.test.mjs` verify exact coincident vertices, dense edge continuity (position, height, normals, colour, biome/AO), road distances 0–40+ m, hillside heights, Vice Beach wet shoreline, load/unload switching, collider counts and streaming across Bayside and Vice Coast.
 

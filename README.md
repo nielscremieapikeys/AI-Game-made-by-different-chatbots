@@ -8,8 +8,8 @@ Integrate the useful functionality of the Bayside Island Garage Edition and the 
 
 ## Current revision
 
-**Project revision:** 0.6.6  
-**Status:** Playable unified Bayside/Vice Coast game with Cybercab vehicles, animated entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering, all twelve source curb pickup/drop-off zones and the connected Hotel Return Street. The first VIS-001 lighting pass adds rounded clouds, softer lighting/shadows and day/night-controlled Vice Coast GLB lamp emissives. The first PBR material pass now adds linear roughness variation to roads, asphalt, paver sidewalks and concrete while preserving existing normal/albedo maps. Full visual-target work, water/models/effects, source-faithful vehicle physics, city parity and real-GPU profiling remain in progress.
+**Project revision:** 0.6.8  
+**Status:** Playable unified Bayside/Vice Coast game with Cybercab vehicles, animated entry/exit and cockpit, Robotaxi/Taxi Mode, police response, full clear-source palm/lamp rendering, all twelve source curb pickup/drop-off zones and the connected Hotel Return Street. The first VIS-001 lighting pass adds rounded clouds, softer lighting/shadows and day/night-controlled Vice Coast GLB lamp emissives. The first PBR material pass adds linear roughness variation to roads, asphalt, paver sidewalks and concrete while preserving existing normal/albedo maps. Phase 1 terrain adds packed detail shading, triplanar rock, wet shoreline, biome/AO variation, and seamless HIGH/LOW terrain LOD borders with live load/unload refresh. Full visual-target work, Phase 2 asphalt, water/models/effects, source-faithful vehicle physics, city parity and real-GPU profiling remain in progress.
 
 ## Run the game
 

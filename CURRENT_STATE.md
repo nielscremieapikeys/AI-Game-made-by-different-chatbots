@@ -1,8 +1,14 @@
 # Current project state
 
-**Project revision:** 0.6.7 (branch `graphics/aaa-development`)
-**Updated:** 2026-12-29 (AAA Graphics Phase 1 – Terrain & Landscape)
-**Phase:** Playable Bayside/Vice Coast runtime branched from `origin/integration/cybercab-player-vehicles` (`1351998`, preserving full `main` history @ `f77fd26` and all 256 commits from PR #2) with **Phase 1 AAA Terrain & Landscape** implemented: 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & sheen, feathered urban/beach/gravel-verge biome transitions, baked local concavity AO, smooth feathered `lo`-cell road depression (eliminating the 1.4 m cliff seam), subtle Vice Beach coastal dune relief outside seawall/marina, distance-faded micro-normal perturbation, and rain-wetness shader sync.
+**Project revision:** 0.6.8 (branch `graphics/aaa-development`)
+**Updated:** 2026-12-30 (AAA Graphics Phase 1 – Terrain LOD seams)
+**Phase:** Playable Bayside/Vice Coast runtime branched from `origin/integration/cybercab-player-vehicles` (`1351998`, preserving full `main` history @ `f77fd26` and all 256 commits from PR #2) with **Phase 1 AAA Terrain & Landscape** implemented: 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & sheen, feathered urban/beach/gravel-verge biome transitions, baked local concavity AO, smooth feathered `lo`-cell road depression (eliminating the 1.4 m cliff seam), subtle Vice Beach coastal dune relief outside seawall/marina, distance-faded micro-normal perturbation, and rain-wetness shader sync. The LOW road depression now drives positions, normals, AO, biome colours and wet-shore height together; HIGH edges facing LOW cells conform exactly to the LOW border lattice (56 HIGH segments vs 14 LOW segments), with live boundary refresh on cell load/unload and collider-safe base caching.
+
+## Phase 1 LOD verification (2026-12-30)
+- `npm test`: **80/80 passed** (including 4 new behaviour tests in `tests/terrain-lod.test.mjs`).
+- `npm run build`: passed (69 modules).
+- Verified shared LOW/HIGH borders in flat road, road-depression taper, hillside, Vice Beach wet shoreline, load/unload and Bayside/Vice Coast streaming scenarios: positions, normals, colours and biome weights match without gaps or height steps; existing colliders are not recreated during neighbour boundary refreshes.
+- GitHub-only session: no Vercel deployment was checked. Real-GPU visual review of LOD transitions remains recommended when a preview is available.
 
 ## Phase 1 verification (2026-12-29)
 - `npm test`: **76/76 passed** (including 4 new tests in `tests/terrain-quality.test.mjs` and a Windows CRLF-safe regex fix in `tests/sky-lighting.test.mjs`).
@@ -19,7 +25,7 @@
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data and Cybercab tests (72)
+npm test               # TypeScript core + data and Cybercab tests (80)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 ```
 

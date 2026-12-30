@@ -1,3 +1,20 @@
+## [0.6.8] - 2026-12-30 (graphics/aaa-development – Phase 1 LOD seams)
+
+### Changed
+- **Terrain LOD seams (Phase 1 finalization):** Reworked `src/game/world/terrain.js` so LOW cells apply the road depression consistently to positions, normals, concavity AO, biome colours and wet-shore height. HIGH cells keep full resolution in their interior and on HIGH-HIGH borders, while every HIGH edge facing a LOW cell now copies the exact LOW edge geometry, normals, colours and `aTerrainBiome` values, including X/Z coordinates and shared corner vertices.
+- Raised the HIGH lattice to 56 segments so it is an exact multiple of the 14-segment LOW lattice; each LOW edge segment spans four HIGH segments and shared vertices coincide without sub-millimetre kinks.
+- Added live boundary refresh on `load()` / `unload()`: existing HIGH neighbours conform or reset to their cached base when a neighbour switches LOD, without rebuilding colliders. Corners follow LOW when any adjacent or diagonal cell is LOW.
+- Replaced constant-true fields in `materialDiagnostics()` with measured fields (`shaderWired`, `hiSegments`, `loSegments`, `terrainCells`, `loadedCells`, `boundaryRefreshes`).
+
+### Added
+- `tests/terrain-lod.test.mjs` (4 behaviour tests using real cell geometry): exact HIGH-LOW/HIGH-HIGH/LOW-LOW shared vertices, dense edge sampling for heights, normals, colours and biome data, road-distance depression cases, hillside heights, Vice Beach wet shoreline continuity, load/unload transitions, collider counts and full streaming across Bayside and Vice Coast.
+
+### Verification
+- `npm test`: 80/80 passed (76 existing + 4 new terrain LOD tests).
+- `npm run build`: passed (69 modules).
+- GitHub branch `graphics/aaa-development` only; no Vercel deployment was checked.
+- Note: this entry also records the previously undocumented renderer commit `f042003` (pow(0) NaN guard and bloom input sanitisation in `postprocessing.js` / `water.js`).
+
 ## [0.6.7] - 2026-12-29 (graphics/aaa-development – Phase 1)
 
 ### Changed

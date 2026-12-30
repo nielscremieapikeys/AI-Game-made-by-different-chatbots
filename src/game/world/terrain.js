@@ -50,9 +50,35 @@ export function tj(e, t, n, r, i) {
 var CELL_SIZE = 200;
 var HI_LOAD_RADIUS = 320;
 var HI_UNLOAD_RADIUS = 410;
-var HI_SEGMENTS = 50;
+// 56 is a multiple of 14, so every LOW edge vertex coincides with a HIGH edge
+// vertex and each LOW boundary segment spans exactly four HIGH segments.
+var HI_SEGMENTS = 56;
 var LO_SEGMENTS = 14;
 var GRID_CELLS = a7 / CELL_SIZE;
+var LO_VERTICES = LO_SEGMENTS + 1;
+var HI_VERTICES = HI_SEGMENTS + 1;
+
+export const TERRAIN_LOD = Object.freeze({
+  cellSize: CELL_SIZE,
+  hiSegments: HI_SEGMENTS,
+  loSegments: LO_SEGMENTS,
+});
+
+// Every HIGH boundary vertex lies on the matching LOW boundary edge whenever
+// the opposite cell is not HIGH. The edge tables below map each side/corner of
+// a HIGH cell to the LOW geometry that can constrain it.
+var LOD_SIDES = [
+  { id: 'west', dx: -1, dz: 0 },
+  { id: 'east', dx: 1, dz: 0 },
+  { id: 'south', dx: 0, dz: -1 },
+  { id: 'north', dx: 0, dz: 1 },
+];
+var LOD_CORNERS = [
+  { gx: 0, gz: 0, sources: [[-1, 0, LO_SEGMENTS, 0], [0, -1, 0, LO_SEGMENTS], [-1, -1, LO_SEGMENTS, LO_SEGMENTS]] },
+  { gx: HI_SEGMENTS, gz: 0, sources: [[1, 0, 0, 0], [0, -1, LO_SEGMENTS, LO_SEGMENTS], [1, -1, 0, LO_SEGMENTS]] },
+  { gx: 0, gz: HI_SEGMENTS, sources: [[-1, 0, LO_SEGMENTS, LO_SEGMENTS], [0, 1, 0, 0], [-1, 1, LO_SEGMENTS, 0]] },
+  { gx: HI_SEGMENTS, gz: HI_SEGMENTS, sources: [[1, 0, 0, LO_SEGMENTS], [0, 1, LO_SEGMENTS, 0], [1, 1, 0, 0]] },
+];
 
 const color = (hex) => new Color(hex);
 const GRASS_DEEP = color(`#4a6b28`);
@@ -213,6 +239,8 @@ export var TerrainStreamer = class {
   detailTexture;
   shaderUniforms = null;
   wetLevel = 0;
+  cellByKey = new Map();
+  boundaryRefreshes = 0;
 
   constructor(e, t, n, r) {
     this.scene = e;
@@ -375,8 +403,22 @@ if (bumpFade > 0.01) {
           }
         }
         if (!hasLand) continue;
-        const loMesh = this.mesh(x0, z0, LO_SEGMENTS, false);
-        this.cells.push({ key: `${cx}:${cz}`, x0, z0, lo: loMesh, hi: null, collider: null });
+        const lowData = this.buildGridData(x0, z0, true);
+        const loMesh = this.wrapMesh(lowData.geometry);
+        const cell = {
+          key: `${cx}:${cz}`,
+          cx,
+          cz,
+          x0,
+          z0,
+          lo: loMesh,
+          hi: null,
+          collider: null,
+          base: null,
+          constraintSignature: null,
+        };
+        this.cells.push(cell);
+        this.cellByKey.set(cell.key, cell);
         e.add(loMesh);
       }
     }
@@ -400,22 +442,42 @@ if (bumpFade > 0.01) {
       detailColorSpace: this.detailTexture?.colorSpace ?? null,
       detailAnisotropy: this.detailTexture?.anisotropy ?? null,
       wetLevel: this.wetLevel,
-      triplanarRock: true,
-      wetShoreline: true,
-      sandRipples: true,
-      roadVerge: true,
-      cavityAO: true,
+      shaderWired: !!this.shaderUniforms,
+      hiSegments: HI_SEGMENTS,
+      loSegments: LO_SEGMENTS,
+      terrainCells: this.cells.length,
+      loadedCells: this.loadedCells,
+      boundaryRefreshes: this.boundaryRefreshes,
     };
   }
 
-  geometry(x0, z0, segments, isLoCell) {
+  wrapMesh(geometry) {
+    const mesh = new Mesh(geometry, this.material);
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    return mesh;
+  }
+
+  /**
+   * Builds a cell on a global lattice. LOW cells include the road-clearance
+   * depression in positions, normals, AO, biome colours and wet-shore height.
+   * HIGH cells keep full-resolution heights; their low-facing edges are sampled
+   * from the LOW lattice later by refreshHighBoundaries().
+   */
+  buildGridData(x0, z0, isLow) {
+    const segments = isLow ? LO_SEGMENTS : HI_SEGMENTS;
     const count = segments + 1;
     const step = CELL_SIZE / segments;
     const padCount = count + 2;
     const heights = new Float32Array(padCount * padCount);
     for (let gz = 0; gz < padCount; gz++) {
       for (let gx = 0; gx < padCount; gx++) {
-        heights[gz * padCount + gx] = this.ground.heightAt(x0 + (gx - 1) * step, z0 + (gz - 1) * step);
+        const hx = x0 + (gx - 1) * step;
+        const hz = z0 + (gz - 1) * step;
+        const baseHeight = this.ground.heightAt(hx, hz);
+        heights[gz * padCount + gx] = isLow
+          ? baseHeight - computeLoRoadDepression(true, this.ground.roadDistance(hx, hz))
+          : baseHeight;
       }
     }
 
@@ -423,15 +485,22 @@ if (bumpFade > 0.01) {
     const normals = new Float32Array(count * count * 3);
     const colors = new Float32Array(count * count * 3);
     const biomes = new Float32Array(count * count * 4);
+    const baseY = new Float32Array(count * count);
+    const baseX = new Float32Array(count * count);
+    const baseZ = new Float32Array(count * count);
     const vertColor = new Color();
     const vertNormal = new Vector3();
+    // Global lattice indices keep shared cell-edge X/Z values bit-identical.
+    const gridX = Math.round((x0 + a7 / 2) / CELL_SIZE);
+    const gridZ = Math.round((z0 + a7 / 2) / CELL_SIZE);
 
     for (let gz = 0; gz < count; gz++) {
       for (let gx = 0; gx < count; gx++) {
-        const wxPos = x0 + gx * step;
-        const wzPos = z0 + gz * step;
-        const idx3 = (gz * count + gx) * 3;
-        const idx4 = (gz * count + gx) * 4;
+        const wxPos = -a7 / 2 + (gridX * segments + gx) * step;
+        const wzPos = -a7 / 2 + (gridZ * segments + gz) * step;
+        const vertex = gz * count + gx;
+        const idx3 = vertex * 3;
+        const idx4 = vertex * 4;
         const hAt = (dx, dz) => heights[(gz + 1 + dz) * padCount + (gx + 1 + dx)];
         const hCenter = hAt(0, 0);
         const hL = hAt(-1, 0);
@@ -441,29 +510,46 @@ if (bumpFade > 0.01) {
 
         vertNormal.set(hL - hR, 2 * step, hD - hU).normalize();
         const roadDist = this.ground.roadDistance(wxPos, wzPos);
-        const loDrop = computeLoRoadDepression(isLoCell, roadDist);
 
-        // Concavity-based local ambient occlusion from neighbor height average
+        // Concavity-based local ambient occlusion from the actual rendered heights.
         const avgNeighbor = (hL + hR + hD + hU) * 0.25;
         const concavity = Math.max(0, avgNeighbor - hCenter);
         const cavityAO = Math.max(0.72, Math.min(1.0, 1.0 - concavity * 0.42));
 
-        positions.set([wxPos, hCenter - loDrop, wzPos], idx3);
-        normals.set([vertNormal.x, vertNormal.y, vertNormal.z], idx3);
+        positions[idx3] = wxPos;
+        positions[idx3 + 1] = hCenter;
+        positions[idx3 + 2] = wzPos;
+        baseX[vertex] = wxPos;
+        baseY[vertex] = hCenter;
+        baseZ[vertex] = wzPos;
+        normals[idx3] = vertNormal.x;
+        normals[idx3 + 1] = vertNormal.y;
+        normals[idx3 + 2] = vertNormal.z;
         const biome = evaluateTerrainBiome(wxPos, wzPos, hCenter, 1 - vertNormal.y, roadDist, vertColor);
-        colors.set([vertColor.r, vertColor.g, vertColor.b], idx3);
-        biomes.set([biome.beach, biome.urban, biome.verge, cavityAO], idx4);
+        colors[idx3] = vertColor.r;
+        colors[idx3 + 1] = vertColor.g;
+        colors[idx3 + 2] = vertColor.b;
+        biomes[idx4] = biome.beach;
+        biomes[idx4 + 1] = biome.urban;
+        biomes[idx4 + 2] = biome.verge;
+        biomes[idx4 + 3] = cavityAO;
       }
     }
 
-    const indices = [];
+    const indices = new Uint32Array(segments * segments * 6);
+    let cursor = 0;
     for (let gz = 0; gz < segments; gz++) {
       for (let gx = 0; gx < segments; gx++) {
         const a = gz * count + gx;
         const b = a + 1;
         const c = a + count;
         const d = c + 1;
-        indices.push(a, c, b, b, c, d);
+        indices[cursor++] = a;
+        indices[cursor++] = c;
+        indices[cursor++] = b;
+        indices[cursor++] = b;
+        indices[cursor++] = c;
+        indices[cursor++] = d;
       }
     }
 
@@ -472,30 +558,252 @@ if (bumpFade > 0.01) {
     geo.setAttribute('normal', new BufferAttribute(normals, 3));
     geo.setAttribute('color', new BufferAttribute(colors, 3));
     geo.setAttribute('aTerrainBiome', new BufferAttribute(biomes, 4));
-    geo.setIndex(indices);
+    geo.setIndex(new BufferAttribute(indices, 1));
     geo.computeBoundingSphere();
-    return geo;
+    return {
+      geometry: geo,
+      base: isLow ? null : {
+        x: baseX,
+        y: baseY,
+        z: baseZ,
+        normals: normals.slice(),
+        colors: colors.slice(),
+        biomes: biomes.slice(),
+      },
+    };
   }
 
-  mesh(x0, z0, segments, isHi) {
-    const mesh = new Mesh(this.geometry(x0, z0, segments, !isHi), this.material);
-    mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false;
-    return mesh;
+  cellAt(cx, cz) {
+    return this.cellByKey.get(`${cx}:${cz}`) ?? null;
+  }
+
+  neighbor(cell, dx, dz) {
+    return this.cellAt(cell.cx + dx, cell.cz + dz);
+  }
+
+  constraintSignature(cell) {
+    const sides = LOD_SIDES.map(({ dx, dz }) => {
+      const neighbor = this.neighbor(cell, dx, dz);
+      return neighbor && !neighbor.hi ? '1' : '0';
+    }).join('');
+    const corners = LOD_CORNERS.map(({ sources }) => {
+      const constrained = sources.some(([dx, dz]) => {
+        const neighbor = this.neighbor(cell, dx, dz);
+        return neighbor && !neighbor.hi;
+      });
+      return constrained ? '1' : '0';
+    }).join('');
+    return `${sides}|${corners}`;
+  }
+
+  /** Copies one LOW vertex (or an interpolated LOW edge sample) onto a HIGH vertex. */
+  writeLowSample(highGeo, lowGeo, highVertex, lowA, lowB, f) {
+    const highPos = highGeo.getAttribute('position').array;
+    const highNorm = highGeo.getAttribute('normal').array;
+    const highCol = highGeo.getAttribute('color').array;
+    const highBio = highGeo.getAttribute('aTerrainBiome').array;
+    const lowPos = lowGeo.getAttribute('position').array;
+    const lowNorm = lowGeo.getAttribute('normal').array;
+    const lowCol = lowGeo.getAttribute('color').array;
+    const lowBio = lowGeo.getAttribute('aTerrainBiome').array;
+    const h3 = highVertex * 3;
+    const h4 = highVertex * 4;
+
+    if (lowA === lowB || f <= 0 || f >= 1) {
+      const low = f >= 1 && lowA !== lowB ? lowB : lowA;
+      const l3 = low * 3;
+      const l4 = low * 4;
+      highPos[h3] = lowPos[l3];
+      highPos[h3 + 1] = lowPos[l3 + 1];
+      highPos[h3 + 2] = lowPos[l3 + 2];
+      highNorm[h3] = lowNorm[l3];
+      highNorm[h3 + 1] = lowNorm[l3 + 1];
+      highNorm[h3 + 2] = lowNorm[l3 + 2];
+      highCol[h3] = lowCol[l3];
+      highCol[h3 + 1] = lowCol[l3 + 1];
+      highCol[h3 + 2] = lowCol[l3 + 2];
+      highBio[h4] = lowBio[l4];
+      highBio[h4 + 1] = lowBio[l4 + 1];
+      highBio[h4 + 2] = lowBio[l4 + 2];
+      highBio[h4 + 3] = lowBio[l4 + 3];
+      return;
+    }
+
+    const a3 = lowA * 3;
+    const b3 = lowB * 3;
+    const a4 = lowA * 4;
+    const b4 = lowB * 4;
+    highPos[h3] = lowPos[a3] + (lowPos[b3] - lowPos[a3]) * f;
+    highPos[h3 + 1] = lowPos[a3 + 1] + (lowPos[b3 + 1] - lowPos[a3 + 1]) * f;
+    highPos[h3 + 2] = lowPos[a3 + 2] + (lowPos[b3 + 2] - lowPos[a3 + 2]) * f;
+    let nx = lowNorm[a3] + (lowNorm[b3] - lowNorm[a3]) * f;
+    let ny = lowNorm[a3 + 1] + (lowNorm[b3 + 1] - lowNorm[a3 + 1]) * f;
+    let nz = lowNorm[a3 + 2] + (lowNorm[b3 + 2] - lowNorm[a3 + 2]) * f;
+    const invLength = 1 / (Math.hypot(nx, ny, nz) || 1);
+    nx *= invLength;
+    ny *= invLength;
+    nz *= invLength;
+    highNorm[h3] = nx;
+    highNorm[h3 + 1] = ny;
+    highNorm[h3 + 2] = nz;
+    highCol[h3] = lowCol[a3] + (lowCol[b3] - lowCol[a3]) * f;
+    highCol[h3 + 1] = lowCol[a3 + 1] + (lowCol[b3 + 1] - lowCol[a3 + 1]) * f;
+    highCol[h3 + 2] = lowCol[a3 + 2] + (lowCol[b3 + 2] - lowCol[a3 + 2]) * f;
+    highBio[h4] = lowBio[a4] + (lowBio[b4] - lowBio[a4]) * f;
+    highBio[h4 + 1] = lowBio[a4 + 1] + (lowBio[b4 + 1] - lowBio[a4 + 1]) * f;
+    highBio[h4 + 2] = lowBio[a4 + 2] + (lowBio[b4 + 2] - lowBio[a4 + 2]) * f;
+    highBio[h4 + 3] = lowBio[a4 + 3] + (lowBio[b4 + 3] - lowBio[a4 + 3]) * f;
+  }
+
+  applySideFromLow(cell, side, lowCell) {
+    const highGeo = cell.hi.geometry;
+    const lowGeo = lowCell.lo.geometry;
+    for (let k = 0; k <= HI_SEGMENTS; k++) {
+      const numerator = k * LO_SEGMENTS;
+      const lowSegment = Math.min(LO_SEGMENTS - 1, Math.floor(numerator / HI_SEGMENTS));
+      const f = (numerator - lowSegment * HI_SEGMENTS) / HI_SEGMENTS;
+      let highGx;
+      let highGz;
+      let lowA;
+      let lowB;
+      if (side === 'west') {
+        highGx = 0;
+        highGz = k;
+        lowA = lowSegment * LO_VERTICES + LO_SEGMENTS;
+        lowB = (lowSegment + 1) * LO_VERTICES + LO_SEGMENTS;
+      } else if (side === 'east') {
+        highGx = HI_SEGMENTS;
+        highGz = k;
+        lowA = lowSegment * LO_VERTICES;
+        lowB = (lowSegment + 1) * LO_VERTICES;
+      } else if (side === 'south') {
+        highGx = k;
+        highGz = 0;
+        lowA = LO_SEGMENTS * LO_VERTICES + lowSegment;
+        lowB = lowA + 1;
+      } else {
+        highGx = k;
+        highGz = HI_SEGMENTS;
+        lowA = lowSegment;
+        lowB = lowSegment + 1;
+      }
+      this.writeLowSample(highGeo, lowGeo, highGz * HI_VERTICES + highGx, lowA, lowB, f);
+    }
+  }
+
+  /** Restores a full-resolution HIGH edge that no longer borders a LOW cell. */
+  resetSideFromBase(cell, side) {
+    const geo = cell.hi.geometry;
+    const base = cell.base;
+    const pos = geo.getAttribute('position').array;
+    const norm = geo.getAttribute('normal').array;
+    const col = geo.getAttribute('color').array;
+    const bio = geo.getAttribute('aTerrainBiome').array;
+    for (let k = 0; k <= HI_SEGMENTS; k++) {
+      let gx;
+      let gz;
+      if (side === 'west') {
+        gx = 0;
+        gz = k;
+      } else if (side === 'east') {
+        gx = HI_SEGMENTS;
+        gz = k;
+      } else if (side === 'south') {
+        gx = k;
+        gz = 0;
+      } else {
+        gx = k;
+        gz = HI_SEGMENTS;
+      }
+      const vertex = gz * HI_VERTICES + gx;
+      const idx3 = vertex * 3;
+      const idx4 = vertex * 4;
+      pos[idx3] = base.x[vertex];
+      pos[idx3 + 1] = base.y[vertex];
+      pos[idx3 + 2] = base.z[vertex];
+      norm[idx3] = base.normals[idx3];
+      norm[idx3 + 1] = base.normals[idx3 + 1];
+      norm[idx3 + 2] = base.normals[idx3 + 2];
+      col[idx3] = base.colors[idx3];
+      col[idx3 + 1] = base.colors[idx3 + 1];
+      col[idx3 + 2] = base.colors[idx3 + 2];
+      bio[idx4] = base.biomes[idx4];
+      bio[idx4 + 1] = base.biomes[idx4 + 1];
+      bio[idx4 + 2] = base.biomes[idx4 + 2];
+      bio[idx4 + 3] = base.biomes[idx4 + 3];
+    }
+  }
+
+  /**
+   * Makes every LOW-facing HIGH edge follow the exact LOW edge geometry and
+   * attributes. Shared corners follow LOW whenever any cell around the corner
+   * is LOW, so diagonal neighbours cannot open a one-point gap.
+   */
+  refreshHighBoundaries(cell) {
+    if (!cell.hi) return false;
+    const signature = this.constraintSignature(cell);
+    if (cell.constraintSignature === signature) return false;
+    const highGeo = cell.hi.geometry;
+    for (const side of LOD_SIDES) {
+      const neighbor = this.neighbor(cell, side.dx, side.dz);
+      if (neighbor && !neighbor.hi) this.applySideFromLow(cell, side.id, neighbor);
+      else this.resetSideFromBase(cell, side.id);
+    }
+    for (const corner of LOD_CORNERS) {
+      const source = corner.sources
+        .map(([dx, dz, gx, gz]) => ({ cell: this.neighbor(cell, dx, dz), gx, gz }))
+        .find((entry) => entry.cell && !entry.cell.hi);
+      if (!source) continue;
+      const lowVertex = source.gz * LO_VERTICES + source.gx;
+      this.writeLowSample(
+        highGeo,
+        source.cell.lo.geometry,
+        corner.gz * HI_VERTICES + corner.gx,
+        lowVertex,
+        lowVertex,
+        0,
+      );
+    }
+    for (const name of ['position', 'normal', 'color', 'aTerrainBiome']) {
+      highGeo.getAttribute(name).needsUpdate = true;
+    }
+    highGeo.computeBoundingSphere();
+    cell.constraintSignature = signature;
+    this.boundaryRefreshes += 1;
+    return true;
+  }
+
+  refreshHighNeighbors(cell) {
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dz === 0) continue;
+        const neighbor = this.neighbor(cell, dx, dz);
+        if (neighbor?.hi) this.refreshHighBoundaries(neighbor);
+      }
+    }
   }
 
   load(cell) {
-    cell.hi = this.mesh(cell.x0, cell.z0, HI_SEGMENTS, true);
-    this.scene.add(cell.hi);
+    if (cell.hi) return;
+    const data = this.buildGridData(cell.x0, cell.z0, false);
+    const hi = this.wrapMesh(data.geometry);
+    cell.base = data.base;
+    cell.hi = hi;
+    cell.constraintSignature = null;
+    this.scene.add(hi);
     cell.lo.visible = false;
-    const geo = cell.hi.geometry;
+    const geo = hi.geometry;
+    // The collider keeps the full-resolution HIGH surface. Conformed edges only
+    // face unloaded cells at least 320 m away, outside the playable collision zone.
     cell.collider = this.world.createCollider(
       RAPIER.ColliderDesc.trimesh(
-        geo.getAttribute('position').array,
+        new Float32Array(geo.getAttribute('position').array),
         new Uint32Array(geo.getIndex().array),
         RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES,
       ).setFriction(0.8),
     );
+    this.refreshHighBoundaries(cell);
+    this.refreshHighNeighbors(cell);
   }
 
   unload(cell) {
@@ -508,7 +816,10 @@ if (bumpFade > 0.01) {
       this.world.removeCollider(cell.collider, false);
       cell.collider = null;
     }
+    cell.base = null;
+    cell.constraintSignature = null;
     cell.lo.visible = true;
+    this.refreshHighNeighbors(cell);
   }
 
   update(x, z, budget = 1) {
