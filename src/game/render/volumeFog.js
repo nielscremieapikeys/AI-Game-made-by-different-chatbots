@@ -84,7 +84,7 @@ vec3 viewPositionAt(vec2 uv, float d) {
 // Local volumetric volume density at a world point.
 float volumeDensityAt(vec3 p) {
   for (int i = 0; i < 4; i++) {
-    if (float(i) >= uVolumeCount) break;
+    if (i >= uVolumeCount) break;
     if (p.x >= uVolumeMin[i].x && p.x <= uVolumeMax[i].x &&
         p.y >= uVolumeMin[i].y && p.y <= uVolumeMax[i].y &&
         p.z >= uVolumeMin[i].z && p.z <= uVolumeMax[i].z) {
@@ -143,11 +143,11 @@ void main() {
   float fogAmount = 1.0 - transmittance;
   vec3 mist = mix(uHorizonColor, uFogColor, fogAmount);
   vec3 col = texture2D(tColor, uv).rgb;
-  vec3 out = mix(col, mist, fogAmount);
+  vec3 finalColor = mix(col, mist, fogAmount);
   // Light scattering: practical lights and the sun add glow to the mist.
   vec3 lightContribution = vec3(0.0);
   for (int i = 0; i < ${MAX_LIGHTS}; i++) {
-    if (float(i) >= uLightCount) break;
+    if (i >= uLightCount) break;
     if (dot(rd, uLightDir[i]) > 0.2) {
       float coneScatter = 1.0 - exp(-opticalDepth);
       float nightFactor = 1.0 - uNight * 0.6;
@@ -155,8 +155,8 @@ void main() {
       lightContribution += uLightColor[i] * factor;
     }
   }
-  out += lightContribution;
-  gl_FragColor = vec4(out, fogAmount);
+  finalColor += lightContribution;
+  gl_FragColor = vec4(finalColor, fogAmount);
 }
 `;
 
