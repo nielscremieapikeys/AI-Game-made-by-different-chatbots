@@ -7,6 +7,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { viceAssets } from './viceData.js';
 import { VICE, VICE_LAND, VICE_PLACES } from './viceLayout.js';
+import { pbrLibrary } from '../render/pbrMaterials.js';
 import { CYBERCAB_ROBOTAXI_STOPS } from '../robotaxi/cybercabStops.js';
 import { addContactDecalBatch } from '../render/contactShadows.js';
 
@@ -187,6 +188,9 @@ export function buildViceCity(scene, physics, ground) {
   });
   const trimMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
   const neonMaterial = new MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.2 });
+  // Module 6: stucco facades (day/night window atlas preserved) and stone trim.
+  (pbrLibrary.enhance(walls, 'stucco', { maps: ['normal', 'roughness'] }),
+    pbrLibrary.enhance(trimMaterial, 'stone', { maps: ['normal', 'roughness'] }));
   // Neon glows in its own colour.
   neonMaterial.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -306,6 +310,7 @@ export function buildViceCity(scene, physics, ground) {
     bench: new BoxGeometry(1.8, 0.5, 0.6).translate(0, 0.45, 0),
   };
   const furnitureMaterial = new MeshStandardMaterial({ roughness: 0.6 });
+  pbrLibrary.enhance(furnitureMaterial, 'plastic', { maps: ['normal', 'roughness'] });
   let placedFurnitureCount = 0;
   for (const [kind, geometry] of Object.entries(shapes)) {
     const items = data.furniture.filter(([k, x, z]) => k === kind && clear(x + VICE.ox, z + VICE.oz, 6.6));

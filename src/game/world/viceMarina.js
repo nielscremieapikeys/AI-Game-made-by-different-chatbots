@@ -13,6 +13,7 @@ import {
 } from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { VICE } from './viceLayout.js';
+import { pbrLibrary } from '../render/pbrMaterials.js';
 
 const DOCK_TOP = 1.15;
 const PIER_LENGTH = 80;
@@ -104,21 +105,26 @@ function makeBoat(group, materials, x, z, variant) {
 export function buildViceMarina(scene, physics, ground) {
   const group = new Group();
   group.name = 'vice-coast-marina';
+  // Module 6: timber pier, weathered/russet steel, clearcoated hull paint and
+  // physical glass come from the central PBR library (shared maps, cached).
   const materials = {
-    timber: new MeshStandardMaterial({ color: 0x70513b, roughness: 0.76 }),
-    plank: new MeshStandardMaterial({ color: 0x8b674b, roughness: 0.72 }),
-    darkWood: new MeshStandardMaterial({ color: 0x3e3029, roughness: 0.84 }),
-    metal: new MeshStandardMaterial({ color: 0x313d43, metalness: 0.78, roughness: 0.32 }),
-    chrome: new MeshStandardMaterial({ color: 0xb9c4c6, metalness: 0.82, roughness: 0.22 }),
-    hullNavy: new MeshStandardMaterial({ color: 0x162c42, metalness: 0.22, roughness: 0.3 }),
-    hullWhite: new MeshStandardMaterial({ color: 0xe7e5df, metalness: 0.12, roughness: 0.32 }),
-    deck: new MeshStandardMaterial({ color: 0xb9a68c, roughness: 0.78 }),
-    cabin: new MeshStandardMaterial({ color: 0xe9e5db, roughness: 0.42 }),
-    glass: new MeshStandardMaterial({
-      color: 0x86a9b8, roughness: 0.17, metalness: 0.18,
-      transparent: true, opacity: 0.82,
+    timber: pbrLibrary.get('timber', { name: 'marina:timber' }),
+    plank: pbrLibrary.get('plank', { name: 'marina:plank' }),
+    darkWood: pbrLibrary.get('darkWood', { name: 'marina:darkWood' }),
+    metal: pbrLibrary.get('rust', { name: 'marina:weatheredSteel', color: 0xa8a4a0 }),
+    chrome: pbrLibrary.get('chrome', { name: 'marina:chrome' }),
+    hullNavy: pbrLibrary.get('paintedMetal', {
+      name: 'marina:hullNavy', color: 0x162c42, metalness: 0.22, roughness: 0.3, envMapIntensity: 1.2,
     }),
-    buoy: new MeshStandardMaterial({ color: 0xdf7439, roughness: 0.58 }),
+    hullWhite: pbrLibrary.get('paintedMetal', {
+      name: 'marina:hullWhite', color: 0xe7e5df, metalness: 0.12, roughness: 0.32, envMapIntensity: 1.1,
+    }),
+    deck: pbrLibrary.get('deck', { name: 'marina:deck' }),
+    cabin: pbrLibrary.get('paintedMetal', {
+      name: 'marina:cabin', color: 0xe9e5db, metalness: 0.05, roughness: 0.42, envMapIntensity: 0.9,
+    }),
+    glass: pbrLibrary.get('glass', { name: 'marina:glass', color: 0x86a9b8, opacity: 0.82 }),
+    buoy: pbrLibrary.get('plastic', { name: 'marina:buoy', color: 0xdf7439, roughness: 0.58 }),
     light: new MeshStandardMaterial({
       color: 0xffe6bc, emissive: 0xffb95d, emissiveIntensity: 1.7, roughness: 0.2,
     }),

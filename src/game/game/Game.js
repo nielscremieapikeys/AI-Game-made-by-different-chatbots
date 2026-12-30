@@ -31,6 +31,7 @@ import { vS, yS } from '../world/buildingKit.js';
 import { SS } from '../world/garageBuilding.js';
 import { GarageScreen, dC, pC } from '../garage/garageUi.js';
 import { ChaseCamera } from '../render/chaseCamera.js';
+import { pbrLibrary } from '../render/pbrMaterials.js';
 import { LaneNetwork, environmentState, lw, ow, wC } from '../traffic/laneNetwork.js';
 import { vw } from '../traffic/driverModel.js';
 import { TrafficSim } from '../traffic/trafficSim.js';
@@ -167,6 +168,7 @@ var gameApp = new (class {
       (this.physics.timestep = Ej),
       (this.sky = new DayNightSky(this.scene, this.renderer.gl)),
       (this.sky.time = this.save.time),
+      pbrLibrary.setQuality(this.save.settings.quality),
       (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`)),
       (this.vice = buildViceCity(this.scene, this.physics, this.world.ground)),
       (this.viceInteriors = buildViceInteriors(this.scene, this.physics, this.world.ground)),
@@ -894,7 +896,7 @@ var gameApp = new (class {
   applySettings(e) {
     Object.assign(this.save.settings, e);
     let t = this.save.settings.quality;
-    (e.quality !== void 0 && (this.sky.setQuality(t), this.renderer.setQuality(t)),
+    (e.quality !== void 0 && (this.sky.setQuality(t), this.renderer.setQuality(t), pbrLibrary.setQuality(t)),
       (this.sky.dayMinutes = this.save.settings.dayMinutes),
       this.traffic && (this.traffic.density = this.save.settings.traffic),
       this.audio.setVolume(this.save.settings.volume),
@@ -2055,12 +2057,20 @@ var gameApp = new (class {
             hasRoughnessMap: !!material.roughnessMap,
             roughnessColorSpace: material.roughnessMap?.colorSpace ?? null,
             roughnessRepeat: material.roughnessMap?.repeat?.toArray?.() ?? null,
+            roughnessSize: material.roughnessMap?.image?.width ?? null,
             hasNormalMap: !!material.normalMap,
+            normalColorSpace: material.normalMap?.colorSpace ?? null,
+            normalSize: material.normalMap?.image?.width ?? null,
+            normalRepeat: material.normalMap?.repeat?.toArray?.() ?? null,
+            pbrPreset: material.userData?.pbrPreset ?? null,
+            pbrQuality: material.userData?.pbrQuality ?? null,
           }];
         }));
         result.terrain = this.world.terrain.materialDiagnostics?.() ?? null;
+        result.pbr = pbrLibrary.diagnostics();
         return result;
       },
+      pbrDiagnostics: () => pbrLibrary.diagnostics(),
       marinaDiagnostics: () => this.viceMarina.diagnostics(),
       updateMarina: (time) => this.viceMarina.update(time),
       play: () => this.play(),

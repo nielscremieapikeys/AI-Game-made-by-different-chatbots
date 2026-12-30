@@ -33,6 +33,7 @@ import { bT, vT, yT } from '../ui/mapDrawing.js';
 import { vA } from '../vehicles/vehiclePhysics.js';
 import { EA, TA } from '../render/water.js';
 import { TerrainStreamer, ej, tj, vj, yj } from './terrain.js';
+import { pbrLibrary } from '../render/pbrMaterials.js';
 export async function buildWorld(e, t, n, r) {
   let i = () => new Promise((e) => setTimeout(e, 16)),
     a = new vA(),
@@ -244,8 +245,20 @@ export async function buildWorld(e, t, n, r) {
           water: e({ roughness: 0.05, metalness: 0.3, transparent: !0, opacity: 0.85 }),
           window: l9({ roughness: 0.08, metalness: 0.6, envMapIntensity: 1.3 }),
           neon: l9({ roughness: 0.4 }),
-        },
-        o = new MeshBasicMaterial({
+        };
+      // Graphics Module 6: procedural PBR detail for the shared Bayside kit.
+      // Existing photo/canvas maps (albedo, emissive night windows, normal maps)
+      // stay untouched; generated tileable maps add micro-surface variation.
+      (pbrLibrary.enhance(a.classic, `stucco`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(a.modern, `facadePanel`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(a.plain, `stucco`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(a.roof, `roofTile`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(a.metal, `brushedSteel`),
+        pbrLibrary.enhance(a.paver, `paver`, { maps: [`roughness`] }),
+        pbrLibrary.enhance(a.road, `asphalt`, { maps: [`roughness`] }),
+        pbrLibrary.enhance(a.asphalt, `asphalt`, { maps: [`roughness`] }),
+        pbrLibrary.enhance(a.concrete, `concrete`, { maps: [`roughness`] }));
+      let o = new MeshBasicMaterial({
           map: i,
           color: 0xffc987,
           transparent: !0,
@@ -873,8 +886,17 @@ export async function buildWorld(e, t, n, r) {
             m: o({ color: 8485488, roughness: 1, flatShading: !0 }),
             shadow: !0,
           },
-        },
-        d = new Map(),
+        };
+      // Module 6: vegetation, bark and rock share the central PBR library too.
+      (pbrLibrary.enhance(c, `foliage`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(u.palmTrunk.m, `bark`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(u.palmLeaves.m, `foliage`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(u.oakTrunk.m, `bark`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(u.oakLeaves.m, `foliage`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(u.pine.m, `foliage`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(u.bush.m, `foliage`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(u.rock.m, `rock`, { maps: [`normal`, `roughness`] }));
+      let d = new Map(),
         f = (e, t, n, r, a, o, s = 0.18) => {
           let c = `${e}:${Math.floor(t / vj)}:${Math.floor(r / vj)}`,
             l = d.get(c);

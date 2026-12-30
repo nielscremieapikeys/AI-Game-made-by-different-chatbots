@@ -43,9 +43,20 @@ module.exports = async (page, out) => {
     assert.equal(surfaceMaterials[name].hasRoughnessMap, true, `${name} should use a roughness map`);
     assert.equal(surfaceMaterials[name].hasNormalMap, true, `${name} should retain its normal map`);
     assert.equal(surfaceMaterials[name].roughnessColorSpace, '', `${name} roughness data must not be sRGB colour data`);
+    assert.equal(surfaceMaterials[name].normalColorSpace, '', `${name} normal data must be linear`);
+    assert.ok(surfaceMaterials[name].pbrPreset, `${name} should come from the Module 6 PBR library`);
+    assert.ok(surfaceMaterials[name].roughnessSize >= 128, `${name} roughness texture should have a real data map`);
   }
   assert.deepEqual(surfaceMaterials.road.roughnessRepeat, [4, 4]);
   assert.deepEqual(surfaceMaterials.asphalt.roughnessRepeat, [4, 4]);
+  // Graphics Module 6: central PBR library is active on the world materials.
+  assert.equal(surfaceMaterials.pbr.module, 'PBR_MATERIALS');
+  assert.equal(surfaceMaterials.pbr.quality, 'high');
+  assert.ok(surfaceMaterials.pbr.enhancedMaterials >= 20, 'world, building, vegetation and interior materials should be enhanced');
+  assert.ok(surfaceMaterials.pbr.createdMaterials > 0, 'marina, car and wheel materials should be library-owned');
+  for (const preset of ['asphalt', 'stucco', 'roofTile', 'brushedSteel', 'bark', 'foliage', 'wood', 'glass', 'carPaint']) {
+    assert.ok(surfaceMaterials.pbr.presetsUsed.includes(preset), `PBR preset ${preset} should be in use`);
+  }
 
   const cybercabStops = await page.evaluate(() => window.bayside.cybercabStopDiagnostics());
   assert.equal(cybercabStops.count, 10, 'all source Cybercab Robotaxi stops should be selectable');
@@ -655,6 +666,7 @@ module.exports = async (page, out) => {
   const qualitySky = {};
   const qualityShadows = {};
   const qualityAo = {};
+  const qualityPbr = {};
   for (const tier of ['low', 'medium', 'high']) {
     await page.evaluate((value) => window.bayside.setting({ quality: value }), tier);
     await page.evaluate(() => window.bayside.renderSky());
@@ -663,6 +675,31 @@ module.exports = async (page, out) => {
     qualitySky[tier] = await page.evaluate(() => window.bayside.skyDiagnostics());
     qualityShadows[tier] = await page.evaluate(() => window.bayside.shadowDiagnostics());
     qualityAo[tier] = await page.evaluate(() => window.bayside.aoDiagnostics());
+    qualityPbr[tier] = await page.evaluate(() => window.bayside.pbrDiagnostics());
+  }
+  // Graphics Module 6: each quality tier swaps procedural PBR texture resolution,
+  // anisotropy and memory for every registered material.
+  assert.equal(qualityPbr.low.textureSize, 128);
+  assert.equal(qualityPbr.low.anisotropy, 4);
+  assert.equal(qualityPbr.medium.textureSize, 256);
+  assert.equal(qualityPbr.medium.anisotropy, 8);
+  assert.equal(qualityPbr.high.textureSize, 512);
+  assert.equal(qualityPbr.high.anisotropy, 16);
+  assert.ok(qualityPbr.low.textureBytes > 0);
+  assert.ok(qualityPbr.low.textureBytes < qualityPbr.medium.textureBytes
+    && qualityPbr.medium.textureBytes < qualityPbr.high.textureBytes,
+    'PBR texture memory increases with quality');
+  for (const tier of ['low', 'medium', 'high']) {
+    assert.equal(qualityPbr[tier].module, 'PBR_MATERIALS');
+    assert.equal(qualityPbr[tier].quality, tier);
+    assert.ok(qualityPbr[tier].textureSets >= 10, `${tier} should reuse cached texture sets`);
+    assert.ok(qualityPbr[tier].enhancedMaterials >= 20, `${tier} should keep enhanced materials registered`);
+    assert.ok(qualityPbr[tier].createdMaterials > 0, `${tier} should keep library-owned materials registered`);
+  }
+  const surfaceHigh = await page.evaluate(() => window.bayside.surfaceMaterialDiagnostics());
+  for (const name of ['road', 'asphalt', 'paver', 'concrete']) {
+    assert.equal(surfaceHigh[name].roughnessSize, 512, `${name} roughness should be re-applied at 512px on high`);
+    assert.equal(surfaceHigh[name].pbrQuality, 'high');
   }
   // Graphics Module 5: GTAO on every tier, always after the scene and before bloom/output.
   assert.equal(qualityAo.low.technique, 'GTAO');

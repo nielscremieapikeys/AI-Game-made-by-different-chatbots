@@ -21,6 +21,7 @@ import {
 import { i7 } from './catalog.js';
 import { w7 } from '../economy/save.js';
 import { __bsBlob } from '../game/visualExtras.js';
+import { pbrLibrary } from '../render/pbrMaterials.js';
 import { createCybercabModel, addPoliceLightbar, setPoliceLightbar } from './cybercabModel.js';
 export var T7 = class e extends BoxGeometry {
   constructor(e = 1, t = 1, n = 1, r = 2, i = 0.1) {
@@ -97,6 +98,13 @@ var r9 = new MeshStandardMaterial({ color: 1316120, roughness: 0.92 });
 var i9 = new MeshStandardMaterial({ color: 0xe4e8ea, roughness: 0.12, metalness: 1 });
 var a9 = new MeshStandardMaterial({ color: 9212052, roughness: 0.4, metalness: 0.9 });
 var o9 = new MeshStandardMaterial({ color: 0xc92a1d, roughness: 0.4, metalness: 0.3 });
+// Module 6: shared vehicle trim materials get procedural PBR maps + quality tiers.
+n9.side = 2; // shared trim is double-sided so no per-car material clone is needed
+pbrLibrary.enhance(n9, 'plastic', { maps: ['normal', 'roughness'] });
+pbrLibrary.enhance(r9, 'rubber', { maps: ['normal', 'roughness'] });
+pbrLibrary.enhance(i9, 'chrome', { maps: ['normal', 'roughness', 'metalness'] });
+pbrLibrary.enhance(a9, 'aluminium', { maps: ['normal', 'roughness', 'metalness'] });
+pbrLibrary.enhance(o9, 'paintedMetal', { maps: ['normal', 'roughness'] });
 function s9(e, t, n) {
   let r = [],
     i = [],
@@ -162,50 +170,7 @@ export var CarVisual = class {
     let r = this.low ? 26 : E7,
       i = t.parts;
     this.paint = (function (e, t) {
-      return t9(`paint:${e}:${t}`, () => {
-        let n = (function (e, t) {
-          let n = { color: new Color(e), envMapIntensity: 1.15 };
-          switch (t) {
-            case `metallic`:
-              return new MeshPhysicalMaterial({
-                ...n,
-                metalness: 0.72,
-                roughness: 0.34,
-                clearcoat: 1,
-                clearcoatRoughness: 0.09,
-              });
-            case `matte`:
-              return new MeshPhysicalMaterial({
-                ...n,
-                metalness: 0.15,
-                roughness: 0.68,
-                clearcoat: 0,
-                envMapIntensity: 0.55,
-              });
-            case `pearl`:
-              return new MeshPhysicalMaterial({
-                ...n,
-                metalness: 0.4,
-                roughness: 0.22,
-                clearcoat: 1,
-                clearcoatRoughness: 0.03,
-                sheen: 1,
-                sheenColor: new Color(`#bfe4ff`),
-                iridescence: 0.5,
-                iridescenceIOR: 1.4,
-              });
-            default:
-              return new MeshPhysicalMaterial({
-                ...n,
-                metalness: 0.05,
-                roughness: 0.32,
-                clearcoat: 1,
-                clearcoatRoughness: 0.09,
-              });
-          }
-        })(e, t);
-        return ((n.side = 2), n);
-      });
+      return t9(`paint:${e}:${t}`, () => pbrLibrary.createCarPaint(e, t));
     })(t.paint, t.finish);
     let a = { 'lights.halogen': 0xffe2ae, 'lights.xenon': 0xf4f8ff, 'lights.ice': 0x9fd4ff }[i.lights] ?? 0xffe2ae;
     ((this.head = new MeshStandardMaterial({
@@ -316,7 +281,7 @@ export var CarVisual = class {
     this.add(
       new Mesh(
         s9(b, () => !0, !1),
-        Object.assign(n9.clone(), { side: 2 }),
+        n9,
       ),
     );
     let x = { 'tint.clear': 0.56, 'tint.smoke': 0.76, 'tint.dark': 0.94 }[i.tint] ?? 0.56,
@@ -534,7 +499,8 @@ export var CarVisual = class {
   buildInterior(e) {
     let t = this.spec.shape,
       n = t.cabin,
-      r = new MeshStandardMaterial({
+      r = pbrLibrary.get('leather', {
+        name: 'car:interior',
         color: { 'interior.tan': 0xa9774a, 'interior.red': 8200224 }[e] ?? 1842465,
         roughness: e === `interior.black` ? 0.95 : 0.55,
       }),
@@ -572,8 +538,8 @@ export var CarVisual = class {
     this.driverHands = new Group();
     this.driverHands.position.set(driverX, a - 0.08, wheelZ - 0.02);
     this.driverHands.visible = false;
-    const sleeve = new MeshStandardMaterial({ color: 0x263344, roughness: 0.82 });
-    const glove = new MeshStandardMaterial({ color: 0x8c624b, roughness: 0.9 });
+    const sleeve = pbrLibrary.get('fabric', { name: 'car:sleeve', color: 0x263344, roughness: 0.82 });
+    const glove = pbrLibrary.get('leather', { name: 'car:glove', color: 0x8c624b, roughness: 0.9 });
     const addArm = (from, to) => {
       const start = new Vector3(...from);
       const end = new Vector3(...to);
@@ -613,15 +579,13 @@ export var CarVisual = class {
         ].map(([e, t]) => new Vector2(e, t)),
         this.low ? 12 : 40,
       ).rotateZ(Math.PI / 2),
-      s = new MeshStandardMaterial(
-        e === `wheels.multi`
-          ? { color: 1513499, metalness: 0.85, roughness: 0.3 }
-          : e === `wheels.bronze`
-            ? { color: 0xa9793d, metalness: 0.9, roughness: 0.32 }
-            : e === `wheels.classic`
-              ? { color: 0xf0f2f4, metalness: 1, roughness: 0.08 }
-              : { color: 0xc3c8cc, metalness: 0.95, roughness: 0.24 },
-      ),
+      s = e === `wheels.multi`
+        ? pbrLibrary.get('aluminium', { name: 'wheel:multi', color: 0x17171b, metalness: 0.85, roughness: 0.3, side: 2 })
+        : e === `wheels.bronze`
+          ? pbrLibrary.get('brushedSteel', { name: 'wheel:bronze', color: 0xa9793d, metalness: 0.9, roughness: 0.32, side: 2 })
+          : e === `wheels.classic`
+            ? pbrLibrary.get('chrome', { name: 'wheel:classic', color: 0xf0f2f4, metalness: 1, roughness: 0.08, side: 2 })
+            : pbrLibrary.get('aluminium', { name: 'wheel:alloy', color: 0xc3c8cc, metalness: 0.95, roughness: 0.24, side: 2 }),
       c = new CylinderGeometry(a, a, r * 0.9, this.low ? 10 : 32, 1, !0).rotateZ(Math.PI / 2),
       l = new TorusGeometry(a - 0.008, 0.016, this.low ? 3 : 8, this.low ? 10 : 40).rotateY(Math.PI / 2),
       u = new BoxGeometry(r * 0.82, 0.03, 0.07);
@@ -639,7 +603,7 @@ export var CarVisual = class {
             r = m(u, r9);
           (r.position.set(0, Math.cos(t) * n, Math.sin(t) * n), (r.rotation.x = t));
         }
-      (m(c, Object.assign(s.clone(), { side: 2 })), m(l, s, d * r * 0.47));
+      (m(c, s), m(l, s, d * r * 0.47));
       let h = d * r * 0.34;
       if (e === `wheels.classic`)
         m(

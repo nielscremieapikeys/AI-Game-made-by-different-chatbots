@@ -9,6 +9,7 @@ import {
   Vector3,
 } from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { pbrLibrary } from '../render/pbrMaterials.js';
 
 const FLOOR_Y = 3;
 const ROOM_WIDTH = 24;
@@ -157,7 +158,7 @@ function furnishBoutique(group, materials) {
 function createMaterials() {
   const standard = (color, roughness = 0.65, metalness = 0.05, extra = {}) =>
     new MeshStandardMaterial({ color, roughness, metalness, ...extra });
-  return {
+  const materials = {
     floor: standard('#d6d0c4', 0.26, 0.12),
     wall: standard('#e8dece', 0.78),
     ceiling: standard('#f2e8d8', 0.82),
@@ -172,6 +173,18 @@ function createMaterials() {
     neon: standard('#39d9e7', 0.24, 0.1, { emissive: '#15b9d1', emissiveIntensity: 2.6 }),
     dance: standard('#2b2742', 0.32, 0.12, { emissive: '#241a56', emissiveIntensity: 0.6 }),
   };
+  // Module 6: polished tile floor, plaster walls, brushed brass and woven fabrics.
+  pbrLibrary.enhance(materials.floor, 'ceramic', { maps: ['normal', 'roughness'] });
+  pbrLibrary.enhance(materials.wall, 'plaster', { maps: ['normal', 'roughness'] });
+  pbrLibrary.enhance(materials.ceiling, 'plaster', { maps: ['normal', 'roughness'] });
+  pbrLibrary.enhance(materials.trim, 'brass');
+  pbrLibrary.enhance(materials.brass, 'brass');
+  pbrLibrary.enhance(materials.wood, 'wood', { maps: ['normal', 'roughness'] });
+  pbrLibrary.enhance(materials.dark, 'plastic', { maps: ['normal', 'roughness'] });
+  pbrLibrary.enhance(materials.velvet, 'fabric', { maps: ['normal', 'roughness'] });
+  pbrLibrary.enhance(materials.rug, 'fabric', { maps: ['normal', 'roughness'] });
+  pbrLibrary.enhance(materials.leaf, 'foliage', { maps: ['normal', 'roughness'] });
+  return materials;
 }
 
 function addPortal(scene, entrance, y, materials) {
