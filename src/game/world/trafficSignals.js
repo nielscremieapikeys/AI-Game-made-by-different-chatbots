@@ -118,17 +118,9 @@ export var TrafficSignals = class {
       });
       (this.lamps.set(t, r), e.add(new Mesh(mergeGeometries(n), r)));
     }
-    for (let e of r.lanes) {
-      if (!e.end || e.end.control === `none`) continue;
-      let t = e.pts[e.pts.length - 1],
-        n = e.pts[e.pts.length - 2],
-        r = Math.atan2(t[0] - n[0], t[1] - n[1]),
-        i = e.end.control === `yield`;
-      for (let e of i ? [-2, -1, 0, 1, 2] : [0]) {
-        let n = new PlaneGeometry(i ? 0.7 : 5.4, 0.35).rotateX(-Math.PI / 2);
-        (n.translate(e * 1.15, 0, -0.25), o.push(n.rotateY(r).translate(t[0], 3.065, t[1])));
-      }
-    }
+    // Stop lines, yield lines, crosswalks and roundabout guide markings are owned by
+    // the Module 12 road system (src/game/world/roads/); this class keeps signals, signs,
+    // poles and the roundabout island only.
     ROAD_GRID_NODES.forEach((e, n) => {
       if (xC(n) === `roundabout`) {
         (s.push(new CylinderGeometry(3.8, 3.8 + 0.15, 0.3, 32).translate(e.x, 3.19, e.z)),
@@ -138,11 +130,6 @@ export var TrafficSignals = class {
               .translate(e.x, 3.33, e.z),
           ),
           t.createCollider(RAPIER.ColliderDesc.cylinder(0.2, 3.8).setTranslation(e.x, 3.2, e.z)));
-        for (let t = 0; t < 24; t++) {
-          let n = new PlaneGeometry(0.16, 0.8).rotateX(-Math.PI / 2).rotateY((t / 24) * Math.PI * 2 + Math.PI / 2),
-            r = (t / 24) * Math.PI * 2;
-          o.push(n.translate(e.x + Math.sin(r) * (3.8 + 0.6), 3.065, e.z + Math.cos(r) * (3.8 + 0.6)));
-        }
       }
     });
     let p = (t, n, r) => {

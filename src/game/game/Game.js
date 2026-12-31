@@ -164,6 +164,7 @@ var gameApp = new (class {
         p7.z + p7.depth / 2,
       ])));
     this.world.terrain.setWeather(this.weather);
+    this.world.roads.setWeather(this.weather);
     let e = this.world.kit.materials;
     for (let [t, n, r] of [
       [`road`, 1, 0.45],
@@ -879,7 +880,7 @@ var gameApp = new (class {
     Object.assign(this.save.settings, e);
     let t = this.save.settings.quality;
     (e.quality !== void 0 &&
-      (this.sky.setShadowQuality(t === `high` ? 2048 : t === `medium` ? 1024 : 0), this.renderer.setQuality(t), this.world?.ocean?.setQuality(t), this.world?.terrain?.setQuality?.(t)),
+      (this.sky.setShadowQuality(t === `high` ? 2048 : t === `medium` ? 1024 : 0), this.renderer.setQuality(t), this.world?.ocean?.setQuality(t), this.world?.terrain?.setQuality?.(t), this.world?.roads?.setQuality?.(t)),
       (this.sky.dayMinutes = this.save.settings.dayMinutes),
       this.traffic && (this.traffic.density = this.save.settings.traffic),
       this.audio.setVolume(this.save.settings.volume),
@@ -1325,6 +1326,8 @@ var gameApp = new (class {
     let u = n || this.mode === `garage` ? 0 : e;
     (this.weather.follow(l.position),
       this.world.terrain.syncWeather(this.weather),
+      this.world.roads.syncWeather(this.weather),
+      this.world.roads.update(s.x, s.z),
       this.world.terrain.material.color.setScalar(1 - 0.22 * environmentState.wet),
       (this.sky.overcast = this.weather.rain),
       (this.sky.flash = this.weather.flash),
@@ -1886,6 +1889,7 @@ var gameApp = new (class {
       sounds: () => this.audio.loaded,
       water: () => this.world.ocean.info(),
       terrain: () => this.world.terrain.info(),
+      roads: () => this.world.roads.info(),
       heightAt: (e, t) => this.world.ground.heightAt(e, t),
       surfaceAt: (e, t) => this.world.ground.surfaceAt(e, t),
       renderInfo: () => ({

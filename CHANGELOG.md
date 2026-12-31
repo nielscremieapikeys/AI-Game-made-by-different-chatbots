@@ -1,5 +1,26 @@
 # Changelog
 
+## [Unreleased] - 2026-12-31 - Module 12: AAA Roads & Street Infrastructure
+
+### Added
+- New road module `src/game/world/roads/` (11 files + wrapper `roads.js`): road classification (`highway`, `bridge`, `mountain`, `arterial`, `street`), curvature-following road/sidewalk/curb/shoulder geometry, 20 terrain-following junctions with crosswalks, stop bars and arrow decals, roundabout markings, causeway bridge deck/soffit/parapets/piers, W-beam guardrails, and all pavement markings (edge, double/dashed centre, bike lanes with decals, parking ticks, manholes, repair patches).
+- Procedural PBR road materials (canvas at 512 px medium/high, 256 px low): asphalt albedo/normal/roughness, paver sidewalk, curb and bridge concrete, paint wear alpha, decal atlas, lamp glow. One shared `MeshStandardMaterial` shader patch adds world-space macro variation, tyre wear bands, gutter dirt, wet darkening, puddle roughness and rain response driven by the existing weather uniforms.
+- Street infrastructure: 205 new instanced streetlights (lens glow and additive ground pools at night, shadows on high), 7 merged bus shelters, 206 parking meters, 160 benches, 160 bins, 161 hydrants and 84 utility boxes planned around junctions, bus stops and the garage forecourt.
+- `RoadChunkStore`: 300 m chunks grouped by material bucket (56 chunks, 215 meshes, 208,484 triangles), frustum-cullable meshes, one static Rapier trimesh collider per road chunk (52) plus 112 prop colliders, marking/decal distance LOD, quality tiers and full disposal.
+- `tests/roads.test.mjs` (7 tests), `tools/smoke-roads.cjs` (19 headless scenarios with screenshots and `results.json`), debug hook `window.bayside.roads()`.
+- `docs/graphics/ROADS.md` with architecture, shading, markings, furniture, physics, performance, testing, limits and integration notes.
+
+### Changed
+- `buildWorld.js`: the inline road-building IIFE is replaced by `new RoadSystem(scene, physics, ground, terrainQuality)` after `TerrainStreamer`; the world exposes `roads` and the night hook calls `roads.setNight`.
+- `Game.js`: forwards weather and quality to the road system, calls `roads.syncWeather` and `roads.update(x, z)` each frame, and adds `roads()` to the debug API.
+- `trafficSignals.js`: old stop lines and roundabout dashes removed; the road system now owns all pavement markings. Signals, poles, signs and the roundabout island are unchanged.
+- Causeway road heights are arched by +2.3 m (road points only; Module 11 height field `xT` untouched), so player cars, traffic, Robotaxi and pedestrians climb the bridge ramps through the existing live height query.
+
+### Verification
+- `npm test`: 43/43 pass (36 existing + 7 road tests). `npm run typecheck`: exit 0. `npm run build`: OK, Game chunk 2,648.90 kB (gzip 981.41 kB).
+- `tools/smoke-roads.cjs` (Playwright Chromium headless, SwiftShader software WebGL, 1152x648, built `dist/`): 19/19 scenarios, `errors: []`, every frame `gl.getError() === 0`, screenshots and `results.json` in `out/roads-preview/`. Covers day street, signal junction, roundabout, bus shelter sidewalk, Vice Coast Ocean Drive, ring highway, causeway shore and deck views, sunset, night street and highway, rain/wet (wet 0.91, rain 1.0), low/medium/high tiers and restore (frame triangles 3.95 M / 13.27 M / 17.83 M; calls 1,087 / 3,468 / 4,704), gameplay drive across a junction (102.7 km/h, upright 1.0), road collision rest (0.047 m above surface), on-foot sidewalk walk (2.6 m, 0.04 m ground error) and resize to 880x495. Single-frame software times 9.8-381 ms with `gl.finish()`. Real-GPU frame time not measured.
+- `tools/smoke-water.cjs` regression on the same build (`out/smoke-water-m12/`): all 9 water scenarios pass, `errors: []`.
+
 ## [Unreleased] - 2026-12-31 - Module 11: Advanced Terrain & Landscape Rendering
 
 ### Added

@@ -31,6 +31,7 @@ import { bT, vT, yT } from '../ui/mapDrawing.js';
 import { vA } from '../vehicles/vehiclePhysics.js';
 import { EA, TA, createPierFoamSources } from '../render/water.js';
 import { TerrainStreamer, createLandscapeDetail, ej, tj } from './terrain.js';
+import { RoadSystem } from './roads/index.js';
 export async function buildWorld(e, t, n, r) {
   let i = () => new Promise((e) => setTimeout(e, 16)),
     a = new vA(),
@@ -247,93 +248,8 @@ export async function buildWorld(e, t, n, r) {
   await i();
   let terrainQuality = typeof r === 'string' ? r : r === false ? 'low' : 'high';
   let u = new TerrainStreamer(e, t, a, terrainQuality);
+  const roads = new RoadSystem(e, t, a, terrainQuality);
   (await i(),
-    (function (e, t, n) {
-      let r = [],
-        i = (e, n, i, a = !0) => {
-          (a && r.push(n.clone()), t.add(e, n, i));
-        },
-        a = (e, t, n, r, i, a) => {
-          let o = e.points.slice(i, a + 1),
-            s = (e) => o.map((t) => new Vector3(t.x - t.tz * e, t.y + r, t.z + t.tx * e));
-          return { a: s(t), b: s(n), v: o.map((e) => e.s / 12) };
-        };
-      for (let t of e.roads)
-        for (let e = 0; e < t.points.length - 1; e += 50) {
-          let n = Math.min(t.points.length - 1, e + 50),
-            r = a(t, -6, 6, t.def.id === `hill` ? 0.045 : EA, e, n);
-          if ((i(`road`, tj(r.a, r.b, r.v, 0, 1)), !t.def.sidewalk))
-            for (let r of [-1, 1]) {
-              let o = a(t, r < 0 ? -7.6 : 6, r < 0 ? -6 : 7.6, 0.02, e, n);
-              i(`asphalt`, tj(o.a, o.b, o.v, 0, 0.14), `#a79c88`, !1);
-            }
-          else
-            for (let r of [-1, 1]) {
-              let o = r * 6,
-                s = r * 9,
-                c = a(t, Math.min(o, s), Math.max(o, s), 0.17, e, n);
-              i(
-                `paver`,
-                tj(
-                  c.a,
-                  c.b,
-                  c.v.map((e) => e * 4),
-                  0,
-                  1,
-                ),
-              );
-              let l = a(t, o, o, 0.17, e, n).a,
-                u = a(t, o, o, EA, e, n).a;
-              i(`plain`, r < 0 ? tj(l, u, c.v, 0, 1) : tj(u, l, c.v, 0, 1), `#c9c4ba`, !1);
-            }
-        }
-      let o = (e, t, n, r, a, o, s, c = 3, l = !0) => {
-        let u = new PlaneGeometry(r - t, a - n);
-        (u.rotateX(-Math.PI / 2), u.translate((t + r) / 2, o, (n + a) / 2));
-        let d = u.getAttribute(`uv`);
-        for (let e = 0; e < d.count; e++) d.setXY(e, (d.getX(e) * (r - t)) / c, (d.getY(e) * (a - n)) / c);
-        i(e, u, s, l);
-      };
-      for (let e of ROAD_GRID_NODES) {
-        let { x: t, z: n } = e,
-          r = 3 + EA;
-        o(`asphalt`, t - 6, n - 6, t + 6, n + 6, r, void 0, 12);
-        for (let e of [-1, 1])
-          for (let i of [-1, 1])
-            o(
-              `paver`,
-              t + Math.min(e * 6, e * 9),
-              n + Math.min(i * 6, i * 9),
-              t + Math.max(e * 6, e * 9),
-              n + Math.max(i * 6, i * 9),
-              r + ej,
-            );
-        let i = [
-          { open: e.open.n, x0: -6, z0: -9, x1: 6, z1: -6, alongX: !0 },
-          { open: e.open.s, x0: -6, z0: 6, x1: 6, z1: 9, alongX: !0 },
-          { open: e.open.w, x0: -9, z0: -6, x1: -6, z1: 6, alongX: !1 },
-          { open: e.open.e, x0: 6, z0: -6, x1: 9, z1: 6, alongX: !1 },
-        ];
-        for (let a of i)
-          if (!a.open) o(`paver`, t + a.x0, n + a.z0, t + a.x1, n + a.z1, r + ej);
-          else if (
-            (o(`asphalt`, t + a.x0, n + a.z0, t + a.x1, n + a.z1, r, void 0, 12),
-            xC(ROAD_GRID_NODES.indexOf(e)) !== `roundabout`)
-          )
-            for (let e = -5.3; e < 5.5; e += 1.35)
-              a.alongX
-                ? o(`plain`, t + e, n + a.z0 + 0.4, t + e + 0.6, n + a.z1 - 0.4, r + 0.012, `#d8d6cc`, 3, !1)
-                : o(`plain`, t + a.x0 + 0.4, n + e, t + a.x1 - 0.4, n + e + 0.6, r + 0.012, `#d8d6cc`, 3, !1);
-      }
-      for (let e of r) {
-        let t = e.getAttribute(`position`).array,
-          r = e.index ? new Uint32Array(e.index.array) : Uint32Array.from({ length: t.length / 3 }, (e, t) => t);
-        (n.createCollider(
-          RAPIER.ColliderDesc.trimesh(new Float32Array(t), r, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setFriction(0.8),
-        ),
-          e.dispose());
-      }
-    })(a, s, t),
     (function (e) {
       let t = seededRandom(2024),
         n = (t, n, r = 0) => new p9(e.batch, t, 3, n, r),
@@ -665,10 +581,12 @@ export async function buildWorld(e, t, n, r) {
       ground: a,
       kit: o,
       terrain: u,
+      roads,
       ocean: new TA(e, n, { foamSources: createPierFoamSources() }),
       garage: d,
       setNight(e) {
         o.setNight(e);
+        roads.setNight(e);
         for (let t of c) t.emissiveIntensity = 0.1 + e * 0.9;
       },
     }
