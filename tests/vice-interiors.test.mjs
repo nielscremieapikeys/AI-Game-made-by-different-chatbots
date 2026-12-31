@@ -487,7 +487,7 @@ test('diner meals, club drinks/VIP and track requests apply economy and counters
   assert.equal(vip.ok, true);
   assert.equal(save.money, 500 - 18 - 14 - 22 - 180);
   assert.equal(save.venueState.vipBookings, 1);
-  assert.match(vip.message, /Vera Nyx seats you at the velvet VIP booth/);
+  assert.match(vip.message, /Vera Nyx seats you at the velvet VIP booth with a tray of premium alcohol-free mocktails/);
   assert.equal(save.venueState.totalSpent, 234);
 
   const poor = freshSave({ money: 5 });
