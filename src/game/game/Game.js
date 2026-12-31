@@ -171,7 +171,7 @@ var gameApp = new (class {
       (this.sky = new DayNightSky(this.scene, this.renderer.gl)),
       (this.sky.time = this.save.time),
       pbrLibrary.setQuality(this.save.settings.quality),
-      (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`)),
+      (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`, this.save.settings.quality)),
       (this.vice = buildViceCity(this.scene, this.physics, this.world.ground)),
       (this.viceInteriors = buildViceInteriors(this.scene, this.physics, this.world.ground)),
       (this.viceMarina = buildViceMarina(this.scene, this.physics, this.world.ground)),
@@ -2092,6 +2092,7 @@ var gameApp = new (class {
       renderFrame: () => this.renderer.render(),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
       viceCityDiagnostics: () => this.vice.cityDiagnostics(),
+      streetscapeDiagnostics: () => this.world.streetscapeDiagnostics(),
       surfaceMaterialDiagnostics: () => {
         const materials = this.world.kit.materials;
         const result = Object.fromEntries(['road', 'asphalt', 'paver', 'concrete'].map((name) => {

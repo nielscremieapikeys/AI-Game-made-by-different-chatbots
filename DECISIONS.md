@@ -266,3 +266,15 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - The history pass is inserted into the composer at run time, so `postprocessing.js` is not edited by this module.
 - Quality tiers switch passes on and off with uniforms; material shaders are not rebuilt on a tier change.
 - The history pass sits right after the scene pass, ahead of the light-shaft and GTAO passes (Modules 1 and 5), where the read buffer still holds the scene depth. The copied colour therefore has no AO or light shafts, and AO also darkens wet reflections.
+
+## DEC-028 – Module 15 streetscape is an additive, deterministic 3D world layer
+
+**Date:** 2026-12-31
+**Status:** Implemented on `graphics/module-15-streetscape-detail`
+
+- The authoritative road, lane, junction, pedestrian and collision graphs remain owned by the existing world/gameplay systems. Module 15 only reads `ground.roads` and adds presentation geometry; it does not rewrite roads, traffic signals or vehicle physics.
+- Placement uses hashed per-item PRNG seeds and stable road/junction ordering. Commercial, residential, industrial, harbor and intersection profiles select different existing PBR surface materials and furniture mixes. Roads without sidewalks do not receive sidewalk furniture or inspection covers.
+- Furniture stays outside the carriageway and pedestrian clearance corridors. Large-object collision proxies are limited to safe outer-side/back/pole/cabinet shapes; small visual props do not create route-blocking colliders. Existing source lamps, palms, furniture and Vice Coast building footprints are avoidance inputs.
+- All new visible content is real Three.js 3D geometry built from shared box/cylinder/sphere/torus primitives. There is no canvas or top-down replacement. Spatial base chunks are distance-culled and near chunks add detail; instancing keeps the material/geometry batches bounded.
+- Existing road/asphalt/paver/concrete materials retain the weather and reflection hooks. New prop materials use the central PBR library with authored roughness/metalness/env factors preserved across quality changes. New lamp heads follow the shared night level and join the existing bounded light pool.
+- Junction ramps and tactile pads are placed at both sidewalk edges of a crossing. Roundabout zebra bars are real thin boxes, long along traffic and repeated across the carriageway; legacy signal/crossing meshes are not duplicated or removed.

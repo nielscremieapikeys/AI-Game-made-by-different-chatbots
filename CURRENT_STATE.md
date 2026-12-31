@@ -1,8 +1,14 @@
 # Current project state
 
-**Project revision:** 0.8.0 (branch `graphics/aaa-development`)
-**Updated:** 2026-12-31 (Graphics Module 2 – reflections, not yet tested in a browser)
+**Project revision:** 0.9.0 (branch `graphics/module-15-streetscape-detail`)
+**Updated:** 2026-12-31 (Graphics Module 15 – AAA streetscape and urban environment)
 **Phase:** Playable Bayside/Vice Coast runtime branched from `origin/integration/cybercab-player-vehicles` (`1351998`, preserving full `main` history @ `f77fd26` and all 256 commits from PR #2) with **Phase 1 AAA Terrain & Landscape** implemented: 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & sheen, feathered urban/beach/gravel-verge biome transitions, baked local concavity AO, smooth feathered `lo`-cell road depression (eliminating the 1.4 m cliff seam), subtle Vice Beach coastal dune relief outside seawall/marina, distance-faded micro-normal perturbation, and rain-wetness shader sync. Both LODs now apply a feathered roadbed clearance (LOW 0.65 m over a 9–25 m taper, HIGH 0.15 m over 6–9 m) to positions, normals, AO, biome colours and wet-shore height. The lattice uses 56 HIGH segments and 28 LOW segments; HIGH edges facing LOW cells conform exactly to the LOW border, with live boundary refresh on cell load/unload and collider-safe base caching. The HIGH-LOW road-centre transition is 0.50 m instead of 1.4 m.
+
+## Graphics Module 15 – AAA streetscape and urban environment (2026-12-31)
+- Implemented on `graphics/module-15-streetscape-detail` from base `graphics/aaa-development` commit `81f0f474a2721dc4f46838532b926d6124bf07df`: deterministic real-3D road details, curbs/gutters, markings and roundabout zebra geometry; commercial, residential, industrial, harbor and intersection profiles; benches, bins, signs, bus stops, bike racks, utility cabinets, lamps, bollards and barriers.
+- `streetscapeModel.js` owns seeded placement and clearance; `streetscape.js` owns instanced 3D geometry, PBR materials, spatial base/detail LOD, diagnostics and disposal. Existing road/lane/pedestrian graphs and weather hooks remain authoritative. `buildWorld.js` integration is additive and avoids existing source props; `Game.js` only passes the actual quality tier and exposes diagnostics.
+- `npm test`: **140/140 passed** (130 existing + 10 new targeted tests). `npm run build`: passed (92 modules).
+- Targeted Chromium smoke: `ready: true`, `errors: []`; measured 5,658 placements, 142 draw calls, 80,072 visible triangles, 43 safe collision proxies, night state and representative Robotaxi/curb routes. Day/night in-game snapshots were captured and inspected. The full gameplay smoke did not complete (default RAF timeout; extended wrapper stopped without a result), and real-GPU visual/frame-time review remains open; no claim of hardware performance is made. `main` and production were not changed.
 
 ## Graphics Module 2 – reflections (2026-12-31)
 - Implemented on `graphics/aaa-development`: local reflection probe for glossy and metallic materials (medium/high), wet-ground screen-space reflections (high), planar road mirror (medium/high) and planar sea mirror (high). Details: [docs/graphics/REFLECTIONS.md](docs/graphics/REFLECTIONS.md).
