@@ -155,7 +155,7 @@ var gameApp = new (class {
       (this.physics.timestep = Ej),
       (this.sky = new DayNightSky(this.scene, this.renderer.gl)),
       (this.sky.time = this.save.time),
-      (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`)),
+      (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality)),
       (this.vice = buildViceCity(this.scene, this.physics, this.world.ground)),
       (this.weather = new Weather(this.scene, [
         p7.x - p7.width / 2,
@@ -163,6 +163,7 @@ var gameApp = new (class {
         p7.x + p7.width / 2,
         p7.z + p7.depth / 2,
       ])));
+    this.world.terrain.setWeather(this.weather);
     let e = this.world.kit.materials;
     for (let [t, n, r] of [
       [`road`, 1, 0.45],
@@ -878,7 +879,7 @@ var gameApp = new (class {
     Object.assign(this.save.settings, e);
     let t = this.save.settings.quality;
     (e.quality !== void 0 &&
-      (this.sky.setShadowQuality(t === `high` ? 2048 : t === `medium` ? 1024 : 0), this.renderer.setQuality(t), this.world?.ocean?.setQuality(t)),
+      (this.sky.setShadowQuality(t === `high` ? 2048 : t === `medium` ? 1024 : 0), this.renderer.setQuality(t), this.world?.ocean?.setQuality(t), this.world?.terrain?.setQuality?.(t)),
       (this.sky.dayMinutes = this.save.settings.dayMinutes),
       this.traffic && (this.traffic.density = this.save.settings.traffic),
       this.audio.setVolume(this.save.settings.volume),
@@ -1323,6 +1324,7 @@ var gameApp = new (class {
     }
     let u = n || this.mode === `garage` ? 0 : e;
     (this.weather.follow(l.position),
+      this.world.terrain.syncWeather(this.weather),
       this.world.terrain.material.color.setScalar(1 - 0.22 * environmentState.wet),
       (this.sky.overcast = this.weather.rain),
       (this.sky.flash = this.weather.flash),
@@ -1883,6 +1885,9 @@ var gameApp = new (class {
       perceive: () => this.perceive(),
       sounds: () => this.audio.loaded,
       water: () => this.world.ocean.info(),
+      terrain: () => this.world.terrain.info(),
+      heightAt: (e, t) => this.world.ground.heightAt(e, t),
+      surfaceAt: (e, t) => this.world.ground.surfaceAt(e, t),
       renderInfo: () => ({
         calls: this.renderer.gl.info.render.calls,
         triangles: this.renderer.gl.info.render.triangles,

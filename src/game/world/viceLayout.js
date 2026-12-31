@@ -1,6 +1,7 @@
 // Vice Coast: the Cybercab Robotaxi city, placed east of Bayside Island and joined by a causeway.
 // Pure layout data and geometry tests (no rendering), shared by terrain, roads, traffic, map and HUD.
 // Coordinates: "local" = Cybercab source metres; "world" = local + (VICE.ox, VICE.oz).
+import { viceBeachDunes } from './terrain/shape.js';
 export const VICE = { ox: 2450, oz: 25 };
 
 const COLUMNS = [-725, -625, -525, -425, -325, -225, -125, 0]; // local x of the avenues, west to east
@@ -36,7 +37,10 @@ export function viceHeight(x, z) {
   const d = viceShore(x, z);
   if (d <= 0) return Math.max(-22, d * 0.12);
   const ramp = x > wx(14) ? 60 : 8; // gentle beach on the ocean side, quay wall elsewhere
-  return Math.min(3, (d / ramp) * 3);
+  const base = Math.min(3, (d / ramp) * 3);
+  if (ramp !== 60) return base;
+  // Module 11: low coastal dunes across the beach, zero at the waterline and the sea wall.
+  return Math.max(0, base + viceBeachDunes(x, z, d));
 }
 
 const junctions = [];

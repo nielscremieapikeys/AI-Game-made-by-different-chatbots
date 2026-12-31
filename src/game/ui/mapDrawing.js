@@ -2,6 +2,7 @@
 import { VICE, VICE_LAND, onViceBeach, viceHeight, viceShore } from '../world/viceLayout.js';
 import { Ex, Tx, a5, i5, t5, wx } from '../audio/audioEngine.js';
 import { f7 } from '../world/layout.js';
+import { islandRelief, urbanFlatMask } from '../world/terrain/shape.js';
 var hT = {
   timer: `<circle cx="12" cy="13" r="8"/><path d="M12 13l3-4M9 2h6M12 2v3"/>`,
   calc: `<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8 6.5h8M8.5 11.5h.1M12 11.5h.1M15.5 11.5h.1M8.5 15h.1M12 15h.1M15.5 15h.1M8.5 18.3h.1M12 18.3h.1M15.5 18.3h.1"/>`,
@@ -71,6 +72,7 @@ export function xT(e, t) {
     r < 9 && (o += n.h * Math.exp(-r));
   }
   (o > 0 && (a += o * (1 + i5(e * 0.011, t * 0.011) * 0.14) * Ex(40, 320, n)),
+    (a += islandRelief(e, t, n, r, urbanFlatMask(e, t, n))),
     (a = Math.max(a, Math.min(1.5, n * 0.05))));
   let s = Math.max(Math.abs(e) - 460, 0),
     c = Math.max(905 - t, 0),
