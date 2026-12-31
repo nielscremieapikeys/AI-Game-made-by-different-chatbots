@@ -47,6 +47,7 @@ uniform float uMaxDistance;
 uniform float uPhaseG;
 uniform float uPhaseFloor;
 uniform float uShadowBias;
+uniform float uHazeBaseline;
 varying vec2 vUv;
 
 // 4x4 ordered jitter: the 4x4 filter in the resolve pass averages it out exactly.
@@ -91,6 +92,7 @@ void main() {
     scattered += transmittance * (1.0 - segment) * sunVisibility(samplePosition, travelled * depthPerMetre);
     transmittance *= segment;
   }
+  scattered = max(scattered - uHazeBaseline * (1.0 - transmittance), 0.0);
   // Henyey-Greenstein forward scattering, normalised to 1 when looking into the sun.
   float mu = dot(worldDirection, uSunDirection);
   float side = max(1.0 + uPhaseG * uPhaseG - 2.0 * uPhaseG * mu, 1e-4);
@@ -267,6 +269,7 @@ export class GodRaysPass {
       uPhaseG: { value: GOD_RAY_TUNING.phaseG },
       uPhaseFloor: { value: GOD_RAY_TUNING.phaseFloor },
       uShadowBias: { value: -0.0006 },
+      uHazeBaseline: { value: GOD_RAY_TUNING.hazeBaseline },
     }, { GOD_RAY_STEPS: VOLUME_STEPS, SHADOW_CASCADES: MAX_CASCADES });
     this.maskMaterial = material('BaysideGodRayMask', MASK_FRAGMENT, {
       tScene: { value: null },

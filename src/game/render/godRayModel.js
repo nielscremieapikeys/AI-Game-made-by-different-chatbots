@@ -9,13 +9,16 @@ export const GOD_RAY_LEVELS = ['off', 'low', 'high'];
 // Screen-space rays are used by both levels; 'high' adds the shadow-mapped volume march.
 export const GOD_RAY_TUNING = Object.freeze({
   volumetricStrength: 0.9,
-  radialStrength: 0.55,
+  radialStrength: 0.42,
   // Extinction per metre of the near-ground air in clear weather.
   clearDensity: 0.0065,
   // Metres above the player at which the air has thinned to 37%.
   heightFalloff: 24,
   // March length in metres, well inside the 180 m cascaded shadow distance of high graphics.
   maxDistance: 75,
+  // Share of the unshadowed haze removed from the march: the scene fog already covers
+  // uniform haze, so the march mainly adds what the shadows carve into beams.
+  hazeBaseline: 0.55,
   // Henyey-Greenstein anisotropy and the isotropic share that stays visible off-axis.
   phaseG: 0.62,
   phaseFloor: 0.05,
