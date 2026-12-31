@@ -1,328 +1,357 @@
-import {
-  BoxGeometry,
-  CylinderGeometry,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  PointLight,
-  TorusGeometry,
-  Vector3,
-} from 'three';
+// Graphics Module 9 — Vice Coast venue builder + runtime.
+// Builds every catalog venue (shell, furnishing, doorway, NPC rigs, practical
+// lights, exterior portal gateway) and exposes the old entrance/exit contract
+// plus doors, LOD zones, interactions and diagnostics. World placement lives in
+// the catalog; this module only turns data into scene/physics objects.
+import { Group, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight } from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { pbrLibrary } from '../render/pbrMaterials.js';
+import {
+  DOOR_HEIGHT,
+  DOOR_WIDTH,
+  FLOOR_Y,
+  INTERIORS_MODULE,
+  VENUES,
+  getVenueInteraction,
+} from '../interiors/venueCatalog.js';
+import {
+  advanceDoorAngle,
+  getVenueOffer,
+  lodDetailVisible,
+  nextDoorState,
+  performVenueInteraction,
+  practicalLightIntensity,
+  selectActiveLightIndices,
+  windowBackdropMode,
+} from '../interiors/venueRuntime.js';
+import { buildDoorway, buildShell, createVenueKit, rawBox, setDoorSwing } from './interiorKit.js';
+import { marqueeTexture } from './interiorCanvas.js';
+import { buildNpcRig, reactNpc, updateNpcRig } from './interiorNpc.js';
+import { furnishHotel } from './interiorHotel.js';
+import { furnishClub } from './interiorClub.js';
+import { furnishBoutique } from './interiorBoutique.js';
+import { furnishDiner } from './interiorDiner.js';
+import { furnishGarage } from './interiorGarage.js';
+import { furnishArcade } from './interiorArcade.js';
 
-const FLOOR_Y = 3;
-const ROOM_WIDTH = 24;
-const ROOM_DEPTH = 18;
-const ROOM_HEIGHT = 4;
-const DOOR_WIDTH = 2.8;
-const DOOR_HEIGHT = 2.85;
-const ROOM_ORIGINS = [
-  { x: 6200, z: 6200 },
-  { x: 6235, z: 6200 },
-  { x: 6270, z: 6200 },
-];
+const FURNISHERS = {
+  'hotel-lobby': furnishHotel,
+  'neon-club': furnishClub,
+  'boutique-shop': furnishBoutique,
+  'neon-flamingo-diner': furnishDiner,
+  'vice-garage': furnishGarage,
+  'coral-arcade': furnishArcade,
+};
+const DOOR_SOLID_ANGLE = 0.95;
+const EXIT_RADIUS = 2.8;
 
-function addBox(group, geometry, material, x, y, z, castShadow = true) {
-  const mesh = new Mesh(geometry, material);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = castShadow;
-  mesh.receiveShadow = true;
-  group.add(mesh);
-  return mesh;
-}
-
-function addRoomBox(group, colliders, material, x, y, z, width, height, depth, options = {}) {
-  const mesh = addBox(
-    group,
-    new BoxGeometry(width, height, depth),
-    material,
-    x,
-    y,
-    z,
-    options.castShadow !== false,
-  );
-  if (options.collision !== false) {
-    colliders.push({
-      x, y, z,
-      hx: width / 2, hy: height / 2, hz: depth / 2,
-    });
-  }
-  return mesh;
-}
-
-function addCylinder(group, material, x, y, z, radiusTop, radiusBottom, height, segments = 16) {
-  const mesh = new Mesh(new CylinderGeometry(radiusTop, radiusBottom, height, segments), material);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  group.add(mesh);
-  return mesh;
-}
-
-function makeRoomShell(group, materials, colliders, accent) {
-  addRoomBox(group, colliders, materials.floor, 0, FLOOR_Y - 0.18, 0, ROOM_WIDTH, 0.36, ROOM_DEPTH);
-  addRoomBox(group, colliders, materials.wall, -ROOM_WIDTH / 2 + 0.15, FLOOR_Y + ROOM_HEIGHT / 2, 0, 0.3, ROOM_HEIGHT, ROOM_DEPTH);
-  addRoomBox(group, colliders, materials.wall, ROOM_WIDTH / 2 - 0.15, FLOOR_Y + ROOM_HEIGHT / 2, 0, 0.3, ROOM_HEIGHT, ROOM_DEPTH);
-  addRoomBox(group, colliders, materials.wall, 0, FLOOR_Y + ROOM_HEIGHT / 2, -ROOM_DEPTH / 2 + 0.15, ROOM_WIDTH, ROOM_HEIGHT, 0.3);
-
-  // The front wall is split around a real 2.8 m wide, 2.85 m high doorway.
-  const sideWidth = (ROOM_WIDTH - DOOR_WIDTH) / 2;
-  addRoomBox(group, colliders, materials.wall, -(DOOR_WIDTH / 2 + sideWidth / 2), FLOOR_Y + ROOM_HEIGHT / 2, ROOM_DEPTH / 2 - 0.15, sideWidth, ROOM_HEIGHT, 0.3);
-  addRoomBox(group, colliders, materials.wall, DOOR_WIDTH / 2 + sideWidth / 2, FLOOR_Y + ROOM_HEIGHT / 2, ROOM_DEPTH / 2 - 0.15, sideWidth, ROOM_HEIGHT, 0.3);
-  addRoomBox(group, colliders, materials.trim, 0, FLOOR_Y + DOOR_HEIGHT + (ROOM_HEIGHT - DOOR_HEIGHT) / 2, ROOM_DEPTH / 2 - 0.15, DOOR_WIDTH, ROOM_HEIGHT - DOOR_HEIGHT, 0.3);
-
-  // Ceiling is visual only, so the camera never clips against an unseen roof collider.
-  addBox(group, new BoxGeometry(ROOM_WIDTH, 0.18, ROOM_DEPTH), materials.ceiling, 0, FLOOR_Y + ROOM_HEIGHT + 0.08, 0, false);
-  addRoomBox(group, colliders, materials.trim, 0, FLOOR_Y + 0.08, ROOM_DEPTH / 2 - 0.04, DOOR_WIDTH + 0.8, 0.16, 0.18, { collision: false });
-  addRoomBox(group, colliders, materials.trim, 0, FLOOR_Y + DOOR_HEIGHT + 0.08, ROOM_DEPTH / 2 - 0.04, DOOR_WIDTH + 0.8, 0.12, 0.18, { collision: false });
-
-  const light = new PointLight(accent, 38, 22, 2);
-  light.position.set(0, FLOOR_Y + 3.1, -1.5);
-  group.add(light);
-  const fill = new PointLight(0xffe6c8, 20, 17, 2);
-  fill.position.set(-6, FLOOR_Y + 2.6, 4);
-  group.add(fill);
-
-  const doorway = new Mesh(
-    new TorusGeometry(1.46, 0.045, 8, 40),
-    materials.glow,
-  );
-  doorway.position.set(0, FLOOR_Y + 1.45, ROOM_DEPTH / 2 - 0.05);
-  group.add(doorway);
-}
-
-function furnishHotel(group, materials) {
-  addRoomBox(group, [], materials.wood, 0, FLOOR_Y + 0.58, -6.4, 8.5, 1.16, 1.15, { collision: false });
-  addRoomBox(group, [], materials.brass, 0, FLOOR_Y + 1.25, -6.4, 8.5, 0.12, 1.22, { collision: false });
-  addRoomBox(group, [], materials.dark, 0, FLOOR_Y + 1.7, -6.1, 5.5, 0.65, 0.14, { collision: false });
-  for (const x of [-8.7, 8.7]) {
-    addCylinder(group, materials.brass, x, FLOOR_Y + 1.65, -5.9, 0.18, 0.24, 3.1, 12);
-    addCylinder(group, materials.trim, x, FLOOR_Y + 3.28, -5.9, 0.42, 0.42, 0.12, 16);
-  }
-  for (const x of [-5.5, 5.5]) {
-    addRoomBox(group, [], materials.velvet, x, FLOOR_Y + 0.65, 1.5, 4.4, 1.3, 1.6, { collision: false });
-    addRoomBox(group, [], materials.velvet, x, FLOOR_Y + 1.45, 0.85, 4.4, 0.28, 0.35, { collision: false });
-    addRoomBox(group, [], materials.wood, x, FLOOR_Y + 0.38, -1.8, 2.5, 0.25, 1.6, { collision: false });
-    addCylinder(group, materials.brass, x, FLOOR_Y + 0.65, -1.8, 0.12, 0.12, 0.55, 12);
-  }
-  for (const x of [-9.2, 9.2]) {
-    addCylinder(group, materials.dark, x, FLOOR_Y + 0.48, 5.2, 0.6, 0.7, 0.9);
-    addCylinder(group, materials.leaf, x, FLOOR_Y + 1.65, 5.2, 0.08, 0.72, 1.7);
-    addCylinder(group, materials.leaf, x - 0.45, FLOOR_Y + 2.3, 5.2, 0.02, 0.44, 1.1);
-    addCylinder(group, materials.leaf, x + 0.42, FLOOR_Y + 2.15, 5.2, 0.02, 0.4, 1.0);
-  }
-  addRoomBox(group, [], materials.rug, 0, FLOOR_Y + 0.02, 1.1, 8.5, 0.05, 5.8, { collision: false });
-  addCylinder(group, materials.brass, 0, FLOOR_Y + 1.85, -0.5, 0.62, 0.62, 0.08, 24);
-  for (const x of [-4, -2, 0, 2, 4]) addCylinder(group, materials.glow, x, FLOOR_Y + 3.82, -0.5, 0.045, 0.045, 0.08, 10);
-}
-
-function furnishClub(group, materials) {
-  addRoomBox(group, [], materials.dark, 0, FLOOR_Y + 0.6, -6.7, 11, 1.2, 1.4, { collision: false });
-  addRoomBox(group, [], materials.neon, 0, FLOOR_Y + 1.25, -6.0, 10.5, 0.12, 0.18, { collision: false });
-  addRoomBox(group, [], materials.dark, 0, FLOOR_Y + 1.45, -7.7, 5.5, 0.75, 0.65, { collision: false });
-  addRoomBox(group, [], materials.glow, 0, FLOOR_Y + 2.0, -7.3, 5.7, 0.12, 0.12, { collision: false });
-  addRoomBox(group, [], materials.dance, 0, FLOOR_Y + 0.025, 0.7, 11.5, 0.06, 8.2, { collision: false });
-  for (let i = 0; i < 6; i++) {
-    const x = -8.7 + i * 3.48;
-    addCylinder(group, materials.brass, x, FLOOR_Y + 1.5, 4.0, 0.14, 0.14, 3, 12);
-    addCylinder(group, materials.neon, x, FLOOR_Y + 3.06, 4.0, 0.19, 0.19, 0.12, 12);
-  }
-  for (const x of [-8, 8]) {
-    addRoomBox(group, [], materials.velvet, x, FLOOR_Y + 0.55, -1.8, 2.2, 1.1, 3.2, { collision: false });
-  }
-  const beam = new Mesh(new TorusGeometry(3.2, 0.055, 8, 48), materials.neon);
-  beam.rotation.x = Math.PI / 2;
-  beam.position.set(0, FLOOR_Y + 3.92, 0.6);
-  group.add(beam);
-}
-
-function furnishBoutique(group, materials) {
-  addRoomBox(group, [], materials.wood, 0, FLOOR_Y + 0.55, -6.8, 8.2, 1.1, 1.5, { collision: false });
-  addRoomBox(group, [], materials.brass, 0, FLOOR_Y + 1.15, -6.0, 8.0, 0.08, 1.15, { collision: false });
-  for (const x of [-7.8, -3.8, 3.8, 7.8]) {
-    addCylinder(group, materials.brass, x, FLOOR_Y + 1.55, -1.7, 0.045, 0.045, 3.0, 10);
-    addCylinder(group, materials.brass, x, FLOOR_Y + 3.05, -1.7, 0.05, 0.05, 0.08, 10);
-    for (let i = 0; i < 4; i++) {
-      const hue = [materials.velvet, materials.neon, materials.trim, materials.leaf][i];
-      addRoomBox(group, [], hue, x + (i - 1.5) * 0.25, FLOOR_Y + 2.15, -1.7, 0.2, 1.0, 0.18, { collision: false });
-    }
-  }
-  for (const x of [-6.4, 6.4]) {
-    addRoomBox(group, [], materials.rug, x, FLOOR_Y + 0.035, 3.8, 3.2, 0.07, 3.4, { collision: false });
-    addCylinder(group, materials.dark, x, FLOOR_Y + 0.5, 3.8, 0.5, 0.65, 0.9);
-    addCylinder(group, materials.brass, x, FLOOR_Y + 1.2, 3.8, 0.05, 0.05, 0.6, 10);
+function shellOptions(venue, kit) {
+  const m = kit.mats;
+  switch (venue.category) {
+    case 'nightclub':
+      return { wainscotH: 0.95, lowerMat: m.dark, baseMat: m.dark };
+    case 'diner':
+      return { wainscotH: 1.0, lowerMat: m.vinyl, baseMat: m.chrome, surroundMat: m.chrome };
+    case 'garage':
+      return { wainscotH: 0.95, lowerMat: m.iron, baseMat: m.dark, surroundMat: m.steel };
+    case 'arcade':
+      return { wainscotH: 1.0, lowerMat: m.wallLower, baseMat: m.dark };
+    case 'boutique':
+      return { wainscotH: 1.05 };
+    default:
+      return {};
   }
 }
 
-function createMaterials() {
-  const standard = (color, roughness = 0.65, metalness = 0.05, extra = {}) =>
-    new MeshStandardMaterial({ color, roughness, metalness, ...extra });
-  const materials = {
-    floor: standard('#d6d0c4', 0.26, 0.12),
-    wall: standard('#e8dece', 0.78),
-    ceiling: standard('#f2e8d8', 0.82),
-    trim: standard('#b88a52', 0.32, 0.72),
-    brass: standard('#bd9658', 0.25, 0.84),
-    wood: standard('#67483b', 0.42),
-    dark: standard('#202531', 0.48),
-    velvet: standard('#753b5d', 0.84),
-    rug: standard('#294d56', 0.92),
-    leaf: standard('#2e694d', 0.8),
-    glow: standard('#f7d28f', 0.25, 0.1, { emissive: '#ffb84e', emissiveIntensity: 1.8 }),
-    neon: standard('#39d9e7', 0.24, 0.1, { emissive: '#15b9d1', emissiveIntensity: 2.6 }),
-    dance: standard('#2b2742', 0.32, 0.12, { emissive: '#241a56', emissiveIntensity: 0.6 }),
-  };
-  // Module 6: polished tile floor, plaster walls, brushed brass and woven fabrics.
-  pbrLibrary.enhance(materials.floor, 'ceramic', { maps: ['normal', 'roughness'] });
-  pbrLibrary.enhance(materials.wall, 'plaster', { maps: ['normal', 'roughness'] });
-  pbrLibrary.enhance(materials.ceiling, 'plaster', { maps: ['normal', 'roughness'] });
-  pbrLibrary.enhance(materials.trim, 'brass');
-  pbrLibrary.enhance(materials.brass, 'brass');
-  pbrLibrary.enhance(materials.wood, 'wood', { maps: ['normal', 'roughness'] });
-  pbrLibrary.enhance(materials.dark, 'plastic', { maps: ['normal', 'roughness'] });
-  pbrLibrary.enhance(materials.velvet, 'fabric', { maps: ['normal', 'roughness'] });
-  pbrLibrary.enhance(materials.rug, 'fabric', { maps: ['normal', 'roughness'] });
-  pbrLibrary.enhance(materials.leaf, 'foliage', { maps: ['normal', 'roughness'] });
-  return materials;
-}
-
-function addPortal(scene, entrance, y, materials) {
+/** Exterior gateway + illuminated marquee standing at the catalog portal. */
+function buildPortal(venue, y, kit, portalMats) {
   const group = new Group();
-  group.position.set(entrance.x, y, entrance.z);
-  group.rotation.y = entrance.heading;
-  const glow = materials.neon;
-  const pillar = new BoxGeometry(0.18, 2.8, 0.18);
-  const header = new BoxGeometry(2.6, 0.2, 0.22);
-  addBox(group, pillar, glow, -1.18, 1.4, 0);
-  addBox(group, pillar, glow, 1.18, 1.4, 0);
-  addBox(group, header, glow, 0, 2.78, 0);
-  const ring = new Mesh(new TorusGeometry(1.1, 0.035, 8, 36), glow);
-  ring.position.set(0, 1.42, -0.04);
-  group.add(ring);
-  const base = new Mesh(new CylinderGeometry(1.55, 1.55, 0.055, 28), materials.glow);
-  base.position.y = 0.035;
-  group.add(base);
-  scene.add(group);
+  group.name = `venue-portal:${venue.id}`;
+  group.position.set(venue.portal.x, y, venue.portal.z);
+  group.rotation.y = venue.portal.heading;
+  const m = kit.mats;
+  const glow = kit.glowMat(venue.theme.glow, 1.15);
+  const accent = kit.glowMat(venue.marquee.accent, 1.1);
+
+  // Threshold deck + welcome mat.
+  rawBox(group, m.trimMatte, 0, 0.02, -0.35, 3.9, 0.05, 1.7, { cast: false });
+  rawBox(group, m.accentSoft, 0, 0.05, -0.35, 3.2, 0.03, 1.3, { cast: false });
+  // Columns + inner light bars.
+  for (const side of [-1, 1]) {
+    rawBox(group, m.dark, side * 2.2, 1.55, -0.1, 0.3, 3.1, 0.3);
+    rawBox(group, m.trimMatte, side * 2.2, 0.14, -0.1, 0.44, 0.28, 0.44);
+    rawBox(group, m.trimMatte, side * 2.2, 2.98, -0.1, 0.42, 0.16, 0.42);
+    rawBox(group, side < 0 ? glow : accent, side * 2.04, 1.7, 0.06, 0.05, 2.2, 0.05, { cast: false });
+  }
+  // Header canopy, marquee housing + neon rails.
+  rawBox(group, m.dark, 0, 3.3, -0.1, 4.7, 0.16, 0.5);
+  rawBox(group, m.dark, 0, 3.02, 0, 4.5, 0.96, 0.22);
+  rawBox(group, glow, 0, 2.5, 0.11, 4.5, 0.06, 0.05, { cast: false });
+  rawBox(group, accent, 0, 3.54, 0.11, 4.5, 0.06, 0.05, { cast: false });
+
+  const texture = marqueeTexture(venue);
+  const material = new MeshStandardMaterial({
+    ...(texture ? { map: texture } : {}),
+    color: texture ? 0xffffff : venue.marquee.fg,
+    emissive: 0xffffff,
+    ...(texture ? { emissiveMap: texture } : {}),
+    emissiveIntensity: 0.45,
+    roughness: 0.45,
+    metalness: 0.05,
+    name: `interior:${venue.id}:marquee`,
+  });
+  portalMats.push({ material, base: 0.45 });
+  if (texture) {
+    const sign = new Mesh(new PlaneGeometry(4.2, 0.84), material);
+    sign.position.set(0, 3.02, 0.125);
+    group.add(sign);
+  } else {
+    rawBox(group, accent, 0, 3.02, 0.13, 4.2, 0.84, 0.03, { cast: false });
+  }
   return group;
 }
 
 export function buildViceInteriors(scene, physics, ground) {
-  const materials = createMaterials();
-  const definitions = [
-    {
-      id: 'hotel-lobby',
-      name: 'Oceanfront Hotel Lobby',
-      archetype: 'hotel',
-      portal: { x: 2378.4, z: -251.17, heading: -Math.PI / 2 },
-      spawnOffset: { x: 0, z: 4.8 },
-      exitOffset: { x: 0, z: 7.2 },
-      accent: 0xffc98d,
-    },
-    {
-      id: 'neon-club',
-      name: 'Neon Club',
-      archetype: 'club',
-      portal: { x: 2116.6, z: -160.75, heading: -Math.PI / 2 },
-      spawnOffset: { x: 0, z: 4.8 },
-      exitOffset: { x: 0, z: 7.2 },
-      accent: 0x40eaff,
-    },
-    {
-      id: 'boutique-shop',
-      name: 'Ocean Drive Boutique',
-      archetype: 'boutique',
-      portal: { x: 2190.1, z: 195.07, heading: Math.PI / 2 },
-      spawnOffset: { x: 0, z: 4.8 },
-      exitOffset: { x: 0, z: 7.2 },
-      accent: 0xff9ecb,
-    },
-  ];
-
   const rooms = new Map();
   const entrances = [];
-  definitions.forEach((definition, index) => {
-    const origin = ROOM_ORIGINS[index];
-    const group = new Group();
-    group.name = `vice-interior:${definition.id}`;
-    group.position.set(origin.x, 0, origin.z);
-    group.visible = false;
-    const colliders = [];
-    makeRoomShell(group, materials, colliders, definition.accent);
-    if (definition.archetype === 'hotel') furnishHotel(group, materials);
-    else if (definition.archetype === 'club') furnishClub(group, materials);
-    else furnishBoutique(group, materials);
+  let activeInterior = null;
+  let night = 0;
+  let nightApplied = false;
+  let quality = 'high';
+  let lastTime = 0;
+  let lastInteraction = null;
 
-    scene.add(group);
-    for (const collider of colliders) {
-      physics.createCollider(
-        RAPIER.ColliderDesc.cuboid(collider.hx, collider.hy, collider.hz)
-          .setTranslation(origin.x + collider.x, collider.y, origin.z + collider.z),
+  for (const venue of VENUES) {
+    const origin = venue.room.origin;
+    const kit = createVenueKit(venue);
+    kit.group.position.set(origin.x, 0, origin.z);
+    kit.group.visible = false;
+    buildShell(kit, venue, shellOptions(venue, kit));
+    const furnish = FURNISHERS[venue.id];
+    if (furnish) furnish(kit, venue);
+    const doorway = buildDoorway(kit, venue);
+
+    // Animated NPC rigs live inside the hidden room group.
+    const npcs = venue.npcs.map((def) => {
+      const rig = buildNpcRig(def, venue);
+      kit.group.add(rig.group);
+      return { def, rig };
+    });
+
+    // Practical point lights (budgeted per quality tier inside update()).
+    const lights = venue.lights.map((def, index) => {
+      const light = new PointLight(def.color, 0, def.distance, 2);
+      light.position.set(def.x, FLOOR_Y + def.h, def.z);
+      light.name = `venue-light:${venue.id}:${def.id}`;
+      light.visible = false;
+      kit.group.add(light);
+      return { def, light, index, active: false };
+    });
+
+    // Portal gateway lives in world space and stays visible from the street.
+    const portalMats = [];
+    const portalY = ground.heightAt(venue.portal.x, venue.portal.z) + 0.04;
+    const portalGroup = buildPortal(venue, portalY, kit, portalMats);
+    scene.add(portalGroup);
+    scene.add(kit.group);
+
+    let meshes = 0;
+    kit.group.traverse((object) => {
+      if (object.isMesh) meshes += 1;
+    });
+
+    // Static collision: floor, walls, doorway (toggleable) and furniture boxes.
+    const addStatic = (x, y, z, hx, hy, hz) => {
+      const collider = physics.createCollider(
+        RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(origin.x + x, y, origin.z + z),
       );
+      return collider;
+    };
+    const W = venue.room.width;
+    const D = venue.room.depth;
+    const H = venue.room.height;
+    addStatic(0, FLOOR_Y - 0.15, 0, W / 2 + 0.3, 0.15, D / 2 + 0.3);
+    addStatic(-W / 2 - 0.15, FLOOR_Y + H / 2, 0, 0.15, H / 2, D / 2 + 0.3);
+    addStatic(W / 2 + 0.15, FLOOR_Y + H / 2, 0, 0.15, H / 2, D / 2 + 0.3);
+    addStatic(0, FLOOR_Y + H / 2, -D / 2 - 0.15, W / 2 + 0.3, H / 2, 0.15);
+    const sideW = (W - DOOR_WIDTH) / 2;
+    addStatic(-(DOOR_WIDTH / 2 + sideW / 2), FLOOR_Y + H / 2, D / 2 + 0.15, sideW / 2, H / 2, 0.15);
+    addStatic(DOOR_WIDTH / 2 + sideW / 2, FLOOR_Y + H / 2, D / 2 + 0.15, sideW / 2, H / 2, 0.15);
+    addStatic(
+      0,
+      FLOOR_Y + DOOR_HEIGHT + (H - DOOR_HEIGHT) / 2,
+      D / 2 + 0.15,
+      DOOR_WIDTH / 2,
+      (H - DOOR_HEIGHT) / 2,
+      0.15,
+    );
+    const doorCollider = addStatic(0, FLOOR_Y + DOOR_HEIGHT / 2, D / 2 + 0.1, DOOR_WIDTH / 2, DOOR_HEIGHT / 2, 0.16);
+    for (const box of venue.colliders) {
+      addStatic(box.x, FLOOR_Y + box.h / 2, box.z, box.w / 2, box.h / 2, box.d / 2);
     }
 
-    const externalY = ground.heightAt(definition.portal.x, definition.portal.z) + 0.04;
-    const portal = { ...definition.portal, y: externalY };
-    addPortal(scene, portal, externalY, materials);
-
-    rooms.set(definition.id, {
-      ...definition,
-      group,
+    const room = {
+      venue,
+      kit,
+      doorway,
+      npcs,
+      lights,
+      portalGroup,
+      portalMats,
+      portalY,
+      activeLightSet: new Set(),
+      door: { open: false, manual: null, angle: 0, collider: doorCollider, solid: true },
+      meshes,
       origin,
       floorY: FLOOR_Y,
-      spawn: {
-        x: origin.x + definition.spawnOffset.x,
-        y: FLOOR_Y,
-        z: origin.z + definition.spawnOffset.z,
-        heading: 0,
-      },
-      exit: {
-        x: origin.x + definition.exitOffset.x,
-        y: FLOOR_Y,
-        z: origin.z + definition.exitOffset.z,
-      },
-      portal,
-    });
+      spawn: { ...venue.spawn },
+      exit: { ...venue.exit },
+    };
+    rooms.set(venue.id, room);
     entrances.push({
-      id: definition.id,
-      name: definition.name,
-      x: portal.x,
-      z: portal.z,
-      y: portal.y,
-      radius: 5.2,
+      id: venue.id,
+      name: venue.name,
+      x: venue.portal.x,
+      z: venue.portal.z,
+      y: portalY,
+      heading: venue.portal.heading,
+      radius: venue.portalRadius,
+      category: venue.category,
     });
-  });
+  }
 
-  let activeInterior = null;
+  function zoneState(room, playerLocal) {
+    for (const zone of room.venue.zones) {
+      const group = room.kit.zoneGroups.get(zone.id);
+      if (group) group.visible = lodDetailVisible(zone, playerLocal, quality, true);
+    }
+  }
 
-  return {
+  function refreshLights(room, force = false) {
+    for (const entry of room.lights) {
+      const active = room.activeLightSet.has(entry.index);
+      if (force || entry.active !== active) {
+        entry.active = active;
+        entry.light.visible = active;
+      }
+      const intensity = practicalLightIntensity(entry.def, night, active);
+      if (force || Math.abs(entry.light.intensity - intensity) > 0.01) entry.light.intensity = intensity;
+    }
+  }
+
+  function selectLights(room, playerLocal, force = false) {
+    const next = selectActiveLightIndices(room.venue.lights, playerLocal.x, playerLocal.z, quality);
+    let changed = force || next.length !== room.activeLightSet.size;
+    if (!changed) {
+      for (const index of next) {
+        if (!room.activeLightSet.has(index)) {
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (!changed) return;
+    room.activeLightSet = new Set(next);
+    refreshLights(room, true);
+  }
+
+  function applyDoor(room, dt, playerLocal) {
+    const door = room.door;
+    const dx = playerLocal.x - room.doorway.x;
+    const dz = playerLocal.z - room.doorway.z;
+    const distance = Math.hypot(dx, dz);
+    const state = nextDoorState({ open: door.open, manual: door.manual, distance });
+    door.open = state.open;
+    door.manual = state.manual;
+    const angle = advanceDoorAngle(door.angle, door.open, dt);
+    if (angle !== door.angle) {
+      door.angle = angle;
+      setDoorSwing(room.doorway, angle);
+    }
+    const solid = angle < DOOR_SOLID_ANGLE;
+    if (solid !== door.solid) {
+      door.solid = solid;
+      door.collider.setEnabled(solid);
+    }
+  }
+
+  function updateNpcs(room, time, playerLocal) {
+    for (const entry of room.npcs) {
+      const dx = playerLocal.x - entry.def.x;
+      const dz = playerLocal.z - entry.def.z;
+      updateNpcRig(entry.rig, time, {
+        active: true,
+        distance: Math.hypot(dx, dz),
+        talking: time < entry.rig.reactUntil,
+      });
+    }
+  }
+
+  const api = {
+    module: INTERIORS_MODULE,
     enter(id) {
       const room = rooms.get(id);
       if (!room) return null;
-      if (activeInterior && rooms.has(activeInterior)) rooms.get(activeInterior).group.visible = false;
+      if (activeInterior && rooms.has(activeInterior)) {
+        const previous = rooms.get(activeInterior);
+        previous.kit.group.visible = false;
+        for (const entry of previous.lights) {
+          entry.active = false;
+          entry.light.visible = false;
+        }
+      }
       activeInterior = id;
-      room.group.visible = true;
-      return {
-        x: room.spawn.x,
-        y: room.spawn.y,
-        z: room.spawn.z,
-        heading: room.spawn.heading,
-      };
+      room.kit.group.visible = true;
+      const door = room.door;
+      door.open = false;
+      door.manual = null;
+      door.angle = 0;
+      setDoorSwing(room.doorway, 0);
+      if (!door.solid) {
+        door.solid = true;
+        door.collider.setEnabled(true);
+      }
+      const spawnLocal = { x: room.spawn.x - room.origin.x, z: room.spawn.z - room.origin.z };
+      room.lastLocal = spawnLocal;
+      zoneState(room, spawnLocal);
+      selectLights(room, spawnLocal, true);
+      updateNpcs(room, lastTime, spawnLocal);
+      applyDoor(room, 0.016, spawnLocal);
+      return { x: room.spawn.x, y: room.spawn.y, z: room.spawn.z, heading: room.spawn.heading };
     },
     leave(id) {
       const room = rooms.get(id ?? activeInterior);
-      if (room) room.group.visible = false;
-      activeInterior = null;
+      if (!room) return;
+      room.kit.group.visible = false;
+      for (const entry of room.lights) {
+        entry.active = false;
+        entry.light.visible = false;
+      }
+      const door = room.door;
+      door.open = false;
+      door.manual = null;
+      door.angle = 0;
+      setDoorSwing(room.doorway, 0);
+      if (!door.solid) {
+        door.solid = true;
+        door.collider.setEnabled(true);
+      }
+      if (!id || id === activeInterior) activeInterior = null;
     },
     room(id) {
       const room = rooms.get(id);
       if (!room) return null;
       return {
-        id: room.id,
-        name: room.name,
+        id: room.venue.id,
+        name: room.venue.name,
+        shortName: room.venue.shortName,
+        category: room.venue.category,
+        description: room.venue.description,
         floorY: room.floorY,
         spawn: { ...room.spawn },
         exit: { ...room.exit },
+        halfWidth: room.venue.halfWidth,
+        halfDepth: room.venue.halfDepth,
+        portal: { ...room.venue.portal, y: room.portalY },
       };
     },
     findEntrance(x, z) {
@@ -338,19 +367,153 @@ export function buildViceInteriors(scene, physics, ground) {
     findExit(id, x, z) {
       const room = rooms.get(id);
       if (!room) return null;
-      return Math.hypot(x - room.exit.x, z - room.exit.z) <= 2.8 ? { ...room.exit, name: room.name } : null;
+      return Math.hypot(x - room.exit.x, z - room.exit.z) <= EXIT_RADIUS
+        ? { ...room.exit, name: room.venue.name, shortName: room.venue.shortName }
+        : null;
     },
+    nearestInteraction(id, worldX, worldZ) {
+      const room = rooms.get(id);
+      if (!room) return null;
+      const lx = worldX - room.origin.x;
+      const lz = worldZ - room.origin.z;
+      let best = null;
+      for (const item of room.venue.interactions) {
+        const distance = Math.hypot(lx - item.x, lz - item.z);
+        if (distance <= item.radius && (!best || distance < best.distance)) best = { ...item, distance };
+      }
+      return best;
+    },
+    nearestOffer(id, worldX, worldZ, save) {
+      const interaction = api.nearestInteraction(id, worldX, worldZ);
+      return interaction ? getVenueOffer(interaction, save) : null;
+    },
+    findInteraction(id, interactionId) {
+      const def = getVenueInteraction(interactionId);
+      return def && def.venueId === id ? def : null;
+    },
+    /** Runs a venue interaction through the pure runtime and triggers NPC reactions. */
+    interact(id, interactionId, save, context = {}) {
+      const room = rooms.get(id);
+      if (!room) return null;
+      const def = api.findInteraction(id, interactionId);
+      if (!def) return { ok: false, reason: 'unknown', cost: 0, message: 'That counter is closed right now.' };
+      const result = performVenueInteraction(save, def, context);
+      lastInteraction = { id: def.id, ok: !!result.ok, at: lastTime };
+      if (result.ok) {
+        for (const entry of room.npcs) {
+          if (entry.def.interactId === def.id || (def.npcId && entry.def.id === def.npcId)) {
+            reactNpc(entry.rig, lastTime, 2.8);
+          }
+        }
+      }
+      return result;
+    },
+    /** Per-frame runtime update for the active interior (doors, LOD, NPCs, lights). */
+    update(dt, time, player = null) {
+      lastTime = time;
+      if (!activeInterior) return;
+      const room = rooms.get(activeInterior);
+      if (!room) return;
+      const step = Math.max(0, Number(dt) || 0);
+      const px = player && Number.isFinite(player.x) ? player.x - room.origin.x : room.spawn.x - room.origin.x;
+      const pz = player && Number.isFinite(player.z) ? player.z - room.origin.z : room.spawn.z - room.origin.z;
+      const local = { x: px, z: pz };
+      room.lastLocal = local;
+      applyDoor(room, step, local);
+      zoneState(room, local);
+      updateNpcs(room, time, local);
+      selectLights(room, local);
+      refreshLights(room);
+    },
+    setNight(value) {
+      const next = Math.max(0, Math.min(1, Number(value) || 0));
+      if (nightApplied && Math.abs(next - night) <= 0.001) return;
+      night = next;
+      nightApplied = true;
+      const mode = windowBackdropMode(next);
+      for (const room of rooms.values()) {
+        room.kit.setLighting(next);
+        if (room.kit.backdropMode !== mode) room.kit.setBackdropMode(mode);
+        for (const entry of room.portalMats) entry.material.emissiveIntensity = entry.base * (0.55 + 0.95 * next);
+        for (const entry of room.lights) {
+          const intensity = practicalLightIntensity(entry.def, next, entry.active);
+          if (Math.abs(entry.light.intensity - intensity) > 0.01) entry.light.intensity = intensity;
+        }
+      }
+    },
+    setQuality(value) {
+      quality = value === 'low' || value === 'medium' ? value : 'high';
+      if (activeInterior) {
+        const room = rooms.get(activeInterior);
+        if (room) {
+          selectLights(room, room.lastLocal ?? { x: room.spawn.x - room.origin.x, z: room.spawn.z - room.origin.z }, true);
+        }
+      }
+    },
+    getNight: () => night,
+    getQuality: () => quality,
     diagnostics() {
-      return {
-        activeInterior,
-        rooms: [...rooms.values()].map((room) => ({
-          id: room.id,
-          name: room.name,
-          visible: room.group.visible,
+      const list = [...rooms.values()].map((room) => {
+        const door = room.door;
+        return {
+          id: room.venue.id,
+          name: room.venue.name,
+          shortName: room.venue.shortName,
+          category: room.venue.category,
+          visible: room.kit.group.visible,
+          floorY: room.floorY,
+          spawn: { ...room.spawn },
           exit: { ...room.exit },
+          portal: { x: room.venue.portal.x, y: room.portalY, z: room.venue.portal.z, heading: room.venue.portal.heading },
+          room: { ...room.venue.room },
+          meshes: room.meshes,
+          colliders: room.venue.colliders.length + 8,
+          npcs: room.npcs.map((entry) => ({
+            id: entry.def.id,
+            name: entry.def.name,
+            role: entry.def.role,
+            idle: entry.def.idle,
+            reacting: lastTime < entry.rig.reactUntil,
+            nameplateVisible: !!entry.rig.nameplate?.visible,
+          })),
+          interactions: room.venue.interactions.map((item) => ({
+            id: item.id,
+            action: item.action,
+            x: item.x,
+            z: item.z,
+            radius: item.radius,
+            npcId: item.npcId ?? null,
+          })),
+          doors: { open: door.open, manual: door.manual, angle: Number(door.angle.toFixed(3)), colliderSolid: door.solid },
+          lights: room.lights.map((entry) => ({
+            id: entry.def.id,
+            active: entry.active,
+            visible: entry.light.visible,
+            intensity: Number(entry.light.intensity.toFixed(2)),
+          })),
+          lod: {
+            quality,
+            zones: room.venue.zones.map((zone) => ({
+              id: zone.id,
+              visible: !!room.kit.zoneGroups.get(zone.id)?.visible,
+            })),
+          },
+          backdrop: room.kit.backdropMode,
+          night: Number(room.kit.lightingState.night.toFixed(3)),
+        };
+      });
+      return {
+        module: INTERIORS_MODULE,
+        activeInterior,
+        night: Number(night.toFixed(3)),
+        quality,
+        lastInteraction: lastInteraction ? { ...lastInteraction } : null,
+        rooms: list,
+        entrances: entrances.map(({ id, name, x, z, y, heading, radius, category }) => ({
+          id, name, x, z, y, heading, radius, category,
         })),
-        entrances: entrances.map(({ id, name, x, z, y, radius }) => ({ id, name, x, z, y, radius })),
       };
     },
   };
+  return api;
 }

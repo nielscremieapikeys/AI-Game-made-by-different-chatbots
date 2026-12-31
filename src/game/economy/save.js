@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { E5, e7 } from '../garage/parts.js';
 import { VEHICLES } from '../vehicles/catalog.js';
 import { _7, createSave } from '../world/layout.js';
+import { normalizeVenueProgress } from '../interiors/venueRuntime.js';
 var y7 = (e, t, n = -1 / 0, r = 1 / 0) =>
   typeof e == `number` && Number.isFinite(e) ? Math.min(r, Math.max(n, e)) : t;
 var b7 = (e) => (e && typeof e == `object` ? e : {});
@@ -86,6 +87,7 @@ export function validateSave(e) {
       topSpeed: y7(t.topSpeed, 0, 0, 150),
       sprints: Object.fromEntries(Object.entries(b7(t.sprints)).filter((e) => typeof e[1] == `number` && e[1] > 0)),
       notes: typeof t.notes == `string` ? t.notes.slice(0, 2e3) : ``,
+      venueState: normalizeVenueProgress(t.venueState),
       stats: {
         rides: o(a.rides),
         fares: o(a.fares),

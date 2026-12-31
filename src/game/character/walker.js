@@ -47,6 +47,7 @@ export var Walker = class {
   collider;
   controller;
   limbs = [];
+  jacketMaterial = null;
   phase = 0;
   fall = 0;
   heading = 0;
@@ -65,11 +66,19 @@ export var Walker = class {
     }
     for (let e of f5(`person`)) {
       let t = new Mesh(e.geometry, m5[e.role]);
+      if (e.role === `jacket`) {
+        this.jacketMaterial ||= m5.jacket.clone();
+        t.material = this.jacketMaterial;
+      }
       t.castShadow = !0;
       let r = n.get(e.limb);
       (r?.position.copy(e.pivot), (r ?? this.root).add(t));
     }
     (t.add(this.root), this.hide());
+  }
+  // Graphics Module 9: purchased boutique outfits tint only the player's jacket.
+  setWardrobeColor(e) {
+    if (this.jacketMaterial && e !== null && e !== void 0) this.jacketMaterial.color.set(e);
   }
   show(e, t, n, r) {
     (this.collider.setEnabled(!0),

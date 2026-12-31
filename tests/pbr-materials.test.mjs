@@ -285,9 +285,10 @@ test('world, building, vehicle and interior sources use the central PBR library'
   assert.ok(city.includes('pbrLibrary.enhance(walls,'));
   assert.ok(city.includes('pbrLibrary.enhance(trimMaterial,'));
   assert.ok(city.includes('pbrLibrary.enhance(furnitureMaterial,'));
-  for (const material of ['materials.floor', 'materials.wall', 'materials.brass', 'materials.velvet', 'materials.leaf']) {
-    assert.ok(interiors.includes(`pbrLibrary.enhance(${material},`), `${material} should use the PBR library`);
-  }
+  const interiorKit = await read('src/game/world/interiorKit.js');
+  assert.ok(interiorKit.includes("import { pbrLibrary } from '../render/pbrMaterials.js'"));
+  assert.ok(interiorKit.includes('pbrLibrary.get('), 'Module 9 interior materials should use the central PBR library');
+  assert.ok(interiors.includes('createVenueKit'), 'Module 9 venue builder should use the shared interior kit');
   for (const preset of ["'timber'", "'rust'", "'chrome'", "'paintedMetal'", "'glass'"]) {
     assert.ok(marina.includes(`pbrLibrary.get(${preset},`), `marina should create ${preset} from the library`);
   }
