@@ -1,3 +1,9 @@
+## [0.8.0] - 2026-12-31 (graphics/module-8-vegetation - Graphics Module 8: vegetation & foliage)
+
+- New module `src/game/render/vegetation/`: five tree species with three LOD tiers, hedges, shrubs, streamed grass and undergrowth, weather-driven wind, translucency, collider/road/paving exclusion.
+- Replaces the card-based oak, pine and bush meshes; positions and colliders are unchanged. Palms sway with the same wind.
+- Details and limits: `docs/graphics/VEGETATION.md`.
+
 ## [0.7.3] - 2026-12-30 (graphics/aaa-development – Graphics Module 6: advanced PBR materials)
 
 ### Added

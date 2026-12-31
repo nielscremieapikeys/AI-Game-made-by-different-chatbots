@@ -2,7 +2,6 @@
 import { buildViceCity } from '../world/viceCity.js';
 import { buildViceInteriors } from '../world/viceInteriors.js';
 import { buildViceMarina } from '../world/viceMarina.js';
-import { viceAssets } from '../world/viceData.js';
 import {
   CanvasTexture,
   Color,
@@ -58,6 +57,8 @@ import { CYBERCAB_CURB_ZONES, nearestCybercabCurbPlace } from '../robotaxi/cyber
 import { VehiclePhysics } from '../vehicles/vehiclePhysics.js';
 import { buildWorld } from '../world/buildWorld.js';
 import { Weather } from '../render/weather.js';
+import { VegetationSystem, createExclusion, createWorldAdapter } from '../render/vegetation/index.js';
+import { viceAssets } from '../world/viceData.js';
 import { VEHICLE_ENTRY_DURATION, VEHICLE_EXIT_DURATION, vehicleTransitionFrame } from '../vehicles/vehicleInteraction.js';
 import { __bsFsd } from './visualExtras.js';
 var Ej = 1 / 60;
@@ -189,6 +190,7 @@ var gameApp = new (class {
       [`roof`, 0.3, 0.25],
     ])
       this.weather.wetten(e[t], n, r);
+    this.buildVegetation();
     ((this.walker = new Walker(this.physics, this.scene)),
       (this.garageUi = new GarageScreen(document.getElementById(`ui`), this.scene, this.physics, this)),
       (this.minimap = new Minimap(this.hud.map, this.world.ground)),
@@ -896,7 +898,7 @@ var gameApp = new (class {
   applySettings(e) {
     Object.assign(this.save.settings, e);
     let t = this.save.settings.quality;
-    (e.quality !== void 0 && (this.sky.setQuality(t), this.renderer.setQuality(t), pbrLibrary.setQuality(t)),
+    (e.quality !== void 0 && (this.sky.setQuality(t), this.renderer.setQuality(t), pbrLibrary.setQuality(t), this.vegetation?.setQuality(t)),
       (this.sky.dayMinutes = this.save.settings.dayMinutes),
       this.traffic && (this.traffic.density = this.save.settings.traffic),
       this.audio.setVolume(this.save.settings.volume),
@@ -1512,6 +1514,7 @@ var gameApp = new (class {
       (l.position.set(e, t, n), l.lookAt(r, i, a));
     }
     let u = n || this.mode === `garage` ? 0 : e;
+    this.updateVegetation(u, l);
     (this.weather.follow(l.position),
       this.world.terrain.setWet?.(environmentState.wet),
       this.world.terrain.material.color.setScalar(1 - 0.06 * environmentState.wet),
@@ -1609,6 +1612,35 @@ var gameApp = new (class {
         this.renderer.render(),
         this.weather.done(),
         this.cameraApp.afterRender(this.renderer.gl.domElement)));
+  }
+  // Module 8: built after every system that adds building colliders.
+  buildVegetation() {
+    const { authored, pavedRects, palmMaterials } = this.world.vegetation;
+    this.vegetation = new VegetationSystem({
+      scene: this.scene,
+      world: createWorldAdapter(this.world.ground),
+      exclusion: createExclusion(this.physics, pavedRects),
+      authored,
+      quality: this.save.settings.quality,
+      pbr: pbrLibrary,
+    });
+    this.vegetation.attachWind(this.scene, { materials: palmMaterials });
+    const palms = new Set();
+    for (const [name, model] of viceAssets.models) {
+      if (name.startsWith('palm_')) model.traverse((node) => node.isMesh && palms.add(node.geometry));
+    }
+    this.vegetation.attachWind(this.scene, { geometries: palms });
+  }
+  updateVegetation(dt, camera, force = false) {
+    this.vegetation.update(dt, {
+      camera,
+      force,
+      rain: this.weather.rain,
+      flash: this.weather.flash,
+      wet: environmentState.wet,
+      sun: this.sky.sun,
+      push: this.mode === `drive` ? this.model.root.position : this.mode === `foot` ? this.walker.root.position : null,
+    });
   }
   firstPersonActive() {
     return (
@@ -2017,6 +2049,7 @@ var gameApp = new (class {
         this.world.setNight(this.sky.night, focus);
         this.vice.setNight(this.sky.night, focus);
         this.viceMarina.setNight(this.sky.night);
+        this.updateVegetation(0, this.chase.camera, true);
       },
       syncWeatherView: () => {
         const camera = this.chase.camera;
@@ -2044,6 +2077,8 @@ var gameApp = new (class {
         ...this.sky.diagnostics(),
       }),
       shadowDiagnostics: () => this.sky.shadows.diagnostics(),
+      vegetationDiagnostics: () => this.vegetation.diagnostics(),
+      advanceWind: (seconds) => { for (let i = 0; i < seconds * 10; i++) this.vegetation.wind.update(0.1, { rain: this.weather.rain }); },
       aoDiagnostics: () => this.renderer.aoDiagnostics(),
       renderFrame: () => this.renderer.render(),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),

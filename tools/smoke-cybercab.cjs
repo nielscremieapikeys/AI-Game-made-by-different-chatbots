@@ -38,6 +38,19 @@ module.exports = async (page, out) => {
   await page.waitForFunction(() => window.bayside.state().mode === 'drive');
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
 
+  // Graphics Module 8: vegetation is live, streamed, windy and wired to the existing palms.
+  const vegetation = await page.evaluate(() => {
+    window.bayside.renderSky();
+    return window.bayside.vegetationDiagnostics();
+  });
+  assert.equal(vegetation.module, 'VEGETATION');
+  assert.ok(vegetation.trees > 3000, `trees: ${vegetation.trees}`);
+  assert.ok(Object.keys(vegetation.species).length >= 5, 'several tree species should be placed');
+  assert.ok(vegetation.groundInstances > 500, `ground cover: ${vegetation.groundInstances}`);
+  assert.ok(vegetation.hedges > 500 && vegetation.shrubs > 500);
+  assert.ok(vegetation.palmMeshes > 0, 'palms should share the wind system');
+  assert.ok(vegetation.wind.strength > 0.1);
+
   const surfaceMaterials = await page.evaluate(() => window.bayside.surfaceMaterialDiagnostics());
   for (const name of ['road', 'asphalt', 'paver', 'concrete']) {
     assert.equal(surfaceMaterials[name].hasRoughnessMap, true, `${name} should use a roughness map`);

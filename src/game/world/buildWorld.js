@@ -32,9 +32,13 @@ import { addContactDecalBatch } from '../render/contactShadows.js';
 import { bT, vT, yT } from '../ui/mapDrawing.js';
 import { vA } from '../vehicles/vehiclePhysics.js';
 import { EA, TA } from '../render/water.js';
-import { TerrainStreamer, ej, tj, vj, yj } from './terrain.js';
+import { TerrainStreamer, ej, tj, vj } from './terrain.js';
 import { pbrLibrary } from '../render/pbrMaterials.js';
 export async function buildWorld(e, t, n, r) {
+  // Module 8: ground cover must not grow through paving, and trees are rendered by the vegetation system.
+  const pavedRects = [[-557, -456, -533, -432]];
+  const authoredVegetation = { oak: [], pine: [], bush: [] };
+  const palmMaterials = new Set();
   let i = () => new Promise((e) => setTimeout(e, 16)),
     a = new vA(),
     o = (function () {
@@ -456,6 +460,7 @@ export async function buildWorld(e, t, n, r) {
         n = (t, n, r, i, a, o, s = `#ffffff`, c = 4) => {
           let l = new PlaneGeometry(i - n, a - r).rotateX(-Math.PI / 2);
           l.translate((n + i) / 2, m9 + o, (r + a) / 2);
+          if (t !== `plain`) pavedRects.push([n, r, i, a]);
           let u = l.getAttribute(`uv`);
           for (let e = 0; e < u.count; e++) u.setXY(e, (u.getX(e) * (i - n)) / c, (u.getY(e) * (a - r)) / c);
           e.batch.add(t, l, s);
@@ -749,25 +754,6 @@ export async function buildWorld(e, t, n, r) {
     await i(),
     (function (e, t, n, r) {
       let i = seededRandom(99),
-        a = S5(
-          canvasTexture(256, 256, 41, (e, t, n, r) => {
-            for (let i = 0; i < 620; i++) {
-              let i = r() * Math.PI * 2,
-                a = Math.sqrt(r()) * t * 0.45,
-                o = t / 2 + Math.cos(i) * a,
-                s = n / 2 + Math.sin(i) * a;
-              (e.save(), e.translate(o, s), e.rotate(r() * Math.PI * 2));
-              let c = 24 + r() * 26 - (s / n) * 8;
-              ((e.fillStyle = `hsl(${80 + r() * 35},${40 + r() * 25}%,${c}%)`),
-                e.beginPath(),
-                e.ellipse(0, 0, 10 + r() * 8, 4 + r() * 3, 0, 0, Math.PI * 2),
-                e.fill(),
-                e.restore());
-            }
-          }),
-          !0,
-          !1,
-        ),
         o = (e) => new MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 0.5, ...e }),
         s = { alphaTest: 0.45, side: 2 },
         c = o({ vertexColors: !0, side: 2 }),
@@ -843,32 +829,6 @@ export async function buildWorld(e, t, n, r) {
             }),
             shadow: !0,
           },
-          oakTrunk: {
-            g: new CylinderGeometry(0.18, 0.34, 3.4, 7).translate(0, 1.7, 0),
-            m: o({ color: 6047026 }),
-            shadow: !0,
-          },
-          oakLeaves: { g: yj(seededRandom(3), 38, 2.7, 2.2, 4.6, 2.2), m: o({ map: a, ...s }), shadow: !0 },
-          pine: {
-            g: (function () {
-              let e = seededRandom(5),
-                t = [];
-              for (let n = 0; n < 6; n++) {
-                let r = new ConeGeometry(2.5 - n * 0.34, 2.3, 11, 1, !0),
-                  i = r.getAttribute(`position`);
-                for (let t = 0; t < i.count; t++)
-                  if (i.getY(t) < 0) {
-                    let n = 0.7 + e() * 0.5;
-                    i.setXYZ(t, i.getX(t) * n, i.getY(t) + (e() - 0.5) * 0.6, i.getZ(t) * n);
-                  }
-                (r.translate(0, 2.2 + n * 1.05, 0), r.computeVertexNormals(), t.push(r));
-              }
-              return mergeGeometries(t);
-            })(),
-            m: o({ color: 3362865, side: 2, flatShading: !0 }),
-            shadow: !0,
-          },
-          bush: { g: yj(seededRandom(4), 12, 0.9, 0.55, 0.55, 1.1), m: o({ map: a, ...s }), shadow: !1 },
           rock: {
             g: (function () {
               let e = seededRandom(8),
@@ -891,11 +851,8 @@ export async function buildWorld(e, t, n, r) {
       (pbrLibrary.enhance(c, `foliage`, { maps: [`normal`, `roughness`] }),
         pbrLibrary.enhance(u.palmTrunk.m, `bark`, { maps: [`normal`, `roughness`] }),
         pbrLibrary.enhance(u.palmLeaves.m, `foliage`, { maps: [`normal`, `roughness`] }),
-        pbrLibrary.enhance(u.oakTrunk.m, `bark`, { maps: [`normal`, `roughness`] }),
-        pbrLibrary.enhance(u.oakLeaves.m, `foliage`, { maps: [`normal`, `roughness`] }),
-        pbrLibrary.enhance(u.pine.m, `foliage`, { maps: [`normal`, `roughness`] }),
-        pbrLibrary.enhance(u.bush.m, `foliage`, { maps: [`normal`, `roughness`] }),
         pbrLibrary.enhance(u.rock.m, `rock`, { maps: [`normal`, `roughness`] }));
+      for (const material of [c, u.palmTrunk.m, u.palmLeaves.m]) palmMaterials.add(material);
       let d = new Map(),
         f = (e, t, n, r, a, o, s = 0.18) => {
           let c = `${e}:${Math.floor(t / vj)}:${Math.floor(r / vj)}`,
@@ -972,15 +929,23 @@ export async function buildWorld(e, t, n, r) {
       }
       let contactItems = [];
       for (let { kind: t, list: n } of d.values()) {
-        let r = u[t],
-          i = new InstancedMesh(r.g, r.m, n.length);
-        (n.forEach((e, t) => {
-          (i.setMatrixAt(t, e.m), i.setColorAt(t, e.c));
-        }),
-          (i.castShadow = r.shadow),
-          (i.receiveShadow = t === `rock`),
-          i.computeBoundingSphere(),
-          e.add(i));
+        const authored = { oakTrunk: `oak`, pine: `pine`, bush: `bush` }[t];
+        if (authored) {
+          for (const p of n) {
+            const me = p.m.elements;
+            authoredVegetation[authored].push({ x: me[12], y: me[13], z: me[14], yaw: Math.atan2(-me[2], me[0]), scale: Math.hypot(me[0], me[1], me[2]) });
+          }
+        } else if (t !== `oakLeaves`) {
+          let r = u[t],
+            i = new InstancedMesh(r.g, r.m, n.length);
+          (n.forEach((e, t) => {
+            (i.setMatrixAt(t, e.m), i.setColorAt(t, e.c));
+          }),
+            (i.castShadow = r.shadow),
+            (i.receiveShadow = t === `rock`),
+            i.computeBoundingSphere(),
+            e.add(i));
+        }
         const contactRadius = { palmTrunk: 2.8, oakTrunk: 2.3, pine: 2.2, bush: 0.85, rock: 0.9 }[t];
         if (contactRadius) {
           const contactLift = { palmTrunk: 0.18, oakTrunk: 0.22, pine: 0.36, bush: 0.18, rock: 0.08 }[t];
@@ -996,6 +961,7 @@ export async function buildWorld(e, t, n, r) {
     })(e, t, a, r),
     await i(),
     {
+      vegetation: { authored: authoredVegetation, pavedRects, palmMaterials },
       ground: a,
       kit: o,
       terrain: u,
