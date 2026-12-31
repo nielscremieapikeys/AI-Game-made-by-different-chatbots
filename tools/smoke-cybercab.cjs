@@ -654,8 +654,21 @@ module.exports = async (page, out) => {
   assert.equal(trafficInfrastructure.viceCrosswalkStripes, 360);
 
   const interiorDiagnostics = await page.evaluate(() => window.bayside.interiorDiagnostics());
-  assert.equal(interiorDiagnostics.rooms.length, 3);
-  assert.equal(interiorDiagnostics.entrances.length, 3);
+  const expectedVenueIds = [
+    'hotel-lobby',
+    'neon-club',
+    'boutique-shop',
+    'neon-flamingo-diner',
+    'vice-garage',
+    'coral-arcade',
+  ];
+  assert.equal(interiorDiagnostics.rooms.length, expectedVenueIds.length);
+  assert.equal(interiorDiagnostics.entrances.length, expectedVenueIds.length);
+  assert.deepEqual(
+    interiorDiagnostics.rooms.map((room) => room.id).sort(),
+    [...expectedVenueIds].sort(),
+    'all six Module 9 venues should be available in the browser runtime',
+  );
   for (const entrance of interiorDiagnostics.entrances) {
     await page.evaluate(({ x, z }) => window.bayside.walk(x, z), { x: entrance.x, z: entrance.z });
     await page.evaluate(() => window.bayside.key('KeyE'));
