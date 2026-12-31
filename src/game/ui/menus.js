@@ -43,6 +43,7 @@ export var Menus = class {
       <h3>PAUSED</h3>
       <button class="primary" data-a="resume">Resume</button>
       <label class="field">Graphics <select data-s="quality">${n(`low`, `Low (fast shadows) · light AO`, e.quality)}${n(`medium`, `Medium (cascaded shadows) · AO`, e.quality)}${n(`high`, `High (full shadows and bloom) · full AO`, e.quality)}</select></label>
+      <label class="field">Light shafts <select data-s="godRays">${n(`off`, `Off`, e.godRays)}${n(`low`, `Low (screen-space)`, e.godRays)}${n(`high`, `High (volumetric on High graphics)`, e.godRays)}</select></label>
       <label class="field">Weather <select data-s="weather">${n(`clear`, `Clear`, e.weather)}${n(`rain`, `Rain`, e.weather)}</select></label>
       <label class="field">Volume <input type="range" min="0" max="1" step="0.05" value="${e.volume}" data-s="volume"></label>
       <label class="field">Full day lasts <select data-s="dayMinutes">${n(0, `Time frozen`, e.dayMinutes)}${n(12, `12 minutes`, e.dayMinutes)}${n(24, `24 minutes`, e.dayMinutes)}${n(96, `96 minutes`, e.dayMinutes)}</select></label>
@@ -73,7 +74,9 @@ export var Menus = class {
           this.actions.settings(
             t === `quality`
               ? { quality: e.value }
-              : { [t]: t === `profile` || t === `traffic` || t === `weather` ? e.value : Number(e.value) },
+              : {
+                  [t]: t === `profile` || t === `traffic` || t === `weather` || t === `godRays` ? e.value : Number(e.value),
+                },
           );
         }),
       ));

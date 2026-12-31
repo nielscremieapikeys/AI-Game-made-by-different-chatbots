@@ -72,6 +72,8 @@ export var DayNightSky = class {
     uCirrusOctaves: { value: 3 },
     uStormOctaves: { value: 2 },
     uCloudSelfShadow: { value: 1 },
+    // Painted sky bands: the light-shaft fallback when GodRaysPass is not running.
+    uSkyShafts: { value: 1 },
   };
   shadows;
   sun;

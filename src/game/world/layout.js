@@ -155,6 +155,7 @@ export function createSave() {
     footPose: null,
     settings: {
       quality: `high`,
+      godRays: `high`,
       volume: 0.6,
       dayMinutes: 24,
       camera: 1,

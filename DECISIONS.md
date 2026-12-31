@@ -249,3 +249,9 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - Quality tiers: low 128 px / 4x, medium 256 px / 8x, high 512 px / 16x; tier switches update texture bindings and factors only (no geometry rebuild, no draw-call increase, no shader recompile). `Game.start()` selects the saved tier before world construction; `applySettings({ quality })` switches it alongside sky/renderer quality.
 - Scope limits: `aoMap` is not attached because batched world geometry has no `uv1`; AO is supplied by Module 5 GTAO and contact decals. Triplanar mapping stays terrain-only (props/buildings/vehicles have usable UVs). `terrain.js` and its LOD/shader systems are deliberately untouched. Generated `brick` exists and is tested but is not forced onto the existing vertex-coloured facade atlases. Module 2 reflections remain analysis-only.
 - Verification: Node tests (117/117) and Vite build (80 modules) pass; browser smoke runs in headless Chromium SwiftShader (software rendering) with per-tier PBR diagnostics. Real-GPU visual quality and frame time are not verified.
+
+## DEC-026 – God rays: cascade-shadowed volume march plus depth-masked radial scattering
+
+- High graphics marches half-resolution view rays through the cascaded sun shadow maps and adds quarter-resolution radial scattering; Medium uses the radial layer only; Low keeps the painted sky bands.
+- The pass sits directly after the scene pass (before GTAO) so it always reads the current depth, and the output shader composites it in linear HDR before tone mapping.
+- No new dependencies and no change to shadows, AO or gameplay.

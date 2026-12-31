@@ -1,3 +1,16 @@
+## [0.7.4] - 2026-12-31 (graphics/aaa-development – Graphics Module 1: god rays and sun shafts)
+
+### Added
+- `src/game/render/godRayModel.js` and `godRays.js`: depth-occluded screen-space radial scattering plus a half-resolution volume march through the cascaded sun shadows; strength follows sun height, cloud, mist, rain and indoor state.
+- "Light shafts" setting (Off / Low / High, saved; also in the phone settings) and `godRayDiagnostics()`; `tests/god-rays.test.mjs`; `docs/graphics/GOD_RAYS.md`.
+
+### Changed
+- `postprocessing.js`: pass installed after the scene pass on Medium/High, composite in the output shader before tone mapping; painted sky bands remain only as fallback (`uSkyShafts` in `dayNight.js`).
+- `Game.js`, `menus.js`, `layout.js`, `save.js`: setting and per-frame update.
+
+### Verification
+- `npm test` 130/130, `npm run build` OK, headless Chromium (SwiftShader) shader check without errors. No real-GPU visual or performance test.
+
 ## [0.7.3] - 2026-12-30 (graphics/aaa-development – Graphics Module 6: advanced PBR materials)
 
 ### Added

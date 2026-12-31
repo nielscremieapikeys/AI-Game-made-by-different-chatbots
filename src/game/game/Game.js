@@ -549,6 +549,15 @@ var gameApp = new (class {
               ],
             ],
             [
+              `godRays`,
+              `Light shafts`,
+              [
+                [`Off`, `off`],
+                [`Low`, `low`],
+                [`High`, `high`],
+              ],
+            ],
+            [
               `traffic`,
               `Traffic`,
               [
@@ -897,6 +906,7 @@ var gameApp = new (class {
     Object.assign(this.save.settings, e);
     let t = this.save.settings.quality;
     (e.quality !== void 0 && (this.sky.setQuality(t), this.renderer.setQuality(t), pbrLibrary.setQuality(t)),
+      e.godRays !== void 0 && this.renderer.setGodRays(this.save.settings.godRays),
       (this.sky.dayMinutes = this.save.settings.dayMinutes),
       this.traffic && (this.traffic.density = this.save.settings.traffic),
       this.audio.setVolume(this.save.settings.volume),
@@ -1517,7 +1527,17 @@ var gameApp = new (class {
       this.world.terrain.material.color.setScalar(1 - 0.06 * environmentState.wet),
       (this.sky.overcast = this.weather.rain),
       (this.sky.flash = this.weather.flash),
+      (this.sky.uniforms.uSkyShafts.value = this.renderer.skyShaftFallback()),
       this.sky.update(u, l, s),
+      this.renderer.updateLightShafts({
+        sky: this.sky.state,
+        sun: this.sky.sun,
+        sunDirection: this.sky.sunDir,
+        wetness: environmentState.wet,
+        indoors: this.mode === `garage` || !!this.interiorId || c,
+        groundHeight: s.y,
+        dt: e,
+      }),
       this.renderer.setNight(this.sky.night),
       this.world.setNight(this.sky.night, s),
       this.vice.setNight(this.sky.night, s),
@@ -2008,6 +2028,7 @@ var gameApp = new (class {
       time: (e) => {
         ((this.sky.time = e), (this.sky.dayMinutes = 0));
       },
+      godRayDiagnostics: () => this.renderer.godRayDiagnostics(),
       renderSky: () => {
         const focus = this.focusPoint();
         this.sky.overcast = this.weather.rain;

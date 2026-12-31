@@ -19,6 +19,8 @@ import {
 import { CD, ED, RenderPassBase, TD } from '../traffic/pedestrians.js';
 import { __bsGfx } from '../game/visualExtras.js';
 import { AmbientOcclusionPass } from './ambientOcclusion.js';
+import { GodRaysPass } from './godRays.js';
+import { normalizeGodRayLevel } from './godRayModel.js';
 export var eO = class {
   constructor(e) {
     this._mesh = new Mesh(ED, e);
@@ -213,7 +215,17 @@ var EffectComposer = class {
 };
 var aO = {
   name: `OutputShader`,
-  uniforms: { tDiffuse: { value: null }, toneMappingExposure: { value: 1 } },
+  uniforms: {
+    tDiffuse: { value: null },
+    toneMappingExposure: { value: 1 },
+    // Light shafts from GodRaysPass; inert while uShaftsOn is 0.
+    tShafts: { value: null },
+    tShaftDepth: { value: null },
+    uShaftTexel: { value: new Vector2(1, 1) },
+    uShaftRange: { value: new Vector2(0.15, 6000) },
+    uShaftColor: { value: new Vector3(1, 1, 1) },
+    uShaftsOn: { value: 0 },
+  },
   vertexShader: `
 		precision highp float;
 
@@ -242,6 +254,36 @@ var aO = {
 
 		varying vec2 vUv;
 
+		uniform highp sampler2D tShafts;
+		uniform highp sampler2D tShaftDepth;
+		uniform vec2 uShaftTexel;
+		uniform vec2 uShaftRange;
+		uniform vec3 uShaftColor;
+		uniform float uShaftsOn;
+
+		// Depth-aware 2x2 upsample of the half-resolution shafts, so roof lines and
+		// trunks stay sharp against the glow.
+		vec3 lightShafts() {
+			float depth = texture2D( tShaftDepth, vUv ).x;
+			float z = uShaftRange.x * uShaftRange.y / ( uShaftRange.y - depth * ( uShaftRange.y - uShaftRange.x ) );
+			vec2 grid = vUv / uShaftTexel - 0.5;
+			vec2 base = floor( grid );
+			vec2 f = grid - base;
+			float sum = 0.0;
+			float total = 0.0;
+			for ( int i = 0; i < 4; i ++ ) {
+				vec2 corner = vec2( mod( float( i ), 2.0 ), floor( float( i ) / 2.0 ) );
+				vec2 s = texture2D( tShafts, ( base + corner + 0.5 ) * uShaftTexel ).rg;
+				vec2 bilinear = mix( 1.0 - f, f, corner );
+				float w = bilinear.x * bilinear.y * ( max( 0.0, 1.0 - abs( s.g - z ) / ( 0.05 * z + 0.25 ) ) + 0.001 );
+				sum += s.r * w;
+				total += w;
+			}
+			float shaft = total > 0.0 ? sum / total : 0.0;
+			// Soft shoulder: strong beams never clip into a flat white wedge.
+			return uShaftColor * ( shaft / ( 1.0 + 0.6 * shaft ) );
+		}
+
 		void main() {
 
 			gl_FragColor = texture2D( tDiffuse, vUv );
@@ -251,6 +293,8 @@ var aO = {
 			gl_FragColor.rgb = mix( vec3( sceneLuma ), gl_FragColor.rgb, 1.035 );
 
 			// tone mapping
+
+			if ( uShaftsOn > 0.5 ) gl_FragColor.rgb += lightShafts();
 
 			#ifdef LINEAR_TONE_MAPPING
 
@@ -708,6 +752,9 @@ export var uO = class {
   composer = null;
   quality = `high`;
   nightLevel = 0;
+  godRaysLevel = `high`;
+  lightShafts = null;
+  lightShaftsSupported = true;
   constructor(e, t, n) {
     ((this.canvas = e),
       (this.scene = t),
@@ -729,6 +776,7 @@ export var uO = class {
       this.composer.dispose();
       this.composer = null;
       this.ao = null;
+      this.lightShafts = null;
     }
     const tier = this.quality;
     const samples = tier === `low` ? 2 : 4;
@@ -754,6 +802,7 @@ export var uO = class {
     composer.renderTarget2.depthTexture = depthB;
     this.composer = composer;
     this.ao = ao;
+    this.installLightShafts();
     __bsGfx(this);
     this.setNight(this.nightLevel);
     this.resize();
@@ -767,6 +816,49 @@ export var uO = class {
       ...this.ao.diagnostics(),
       composer: !!this.composer,
       passOrder: this.passOrder ? [...this.passOrder] : [],
+    };
+  }
+  // God rays read the scene colour and depth straight after the scene pass (before the
+  // AO pass swaps the ping-pong buffers); the OutputPass adds them after AO and bloom.
+  // Low graphics keeps the painted sky bands instead.
+  installLightShafts() {
+    const extensions = this.gl.extensions;
+    this.lightShaftsSupported =
+      extensions.has('EXT_color_buffer_float') || extensions.has('EXT_color_buffer_half_float');
+    if (!this.lightShaftsSupported || this.quality === `low`) return;
+    const passes = this.composer.passes;
+    this.lightShafts = new GodRaysPass(this.camera, passes[passes.length - 1].uniforms);
+    this.lightShafts.setLevel(this.lightShaftLevel());
+    const scene = passes.findIndex((pass) => pass.isRenderPass);
+    this.composer.insertPass(this.lightShafts, scene + 1);
+    this.passOrder.splice(scene + 1, 0, `godRays`);
+  }
+  // The volume march needs the sharper PCF cascades of high graphics.
+  lightShaftLevel() {
+    return this.quality === `medium` && this.godRaysLevel === `high` ? `low` : this.godRaysLevel;
+  }
+  setGodRays(level) {
+    this.godRaysLevel = normalizeGodRayLevel(level);
+    this.lightShafts?.setLevel(this.lightShaftLevel());
+  }
+  updateLightShafts(input) {
+    this.lightShafts?.update(input);
+  }
+  // The painted sky bands stay only where real light shafts cannot run (low graphics
+  // or an unsupported GPU); 'off' removes both.
+  skyShaftFallback() {
+    if (this.godRaysLevel === 'off') return 0;
+    return this.lightShafts && !this.lightShafts.failed ? 0 : 1;
+  }
+  godRayDiagnostics() {
+    return {
+      level: this.godRaysLevel,
+      effectiveLevel: this.lightShafts ? this.lightShaftLevel() : null,
+      supported: this.lightShaftsSupported,
+      installed: !!this.lightShafts,
+      skyFallback: this.skyShaftFallback(),
+      passOrder: this.passOrder ? [...this.passOrder] : [],
+      pass: this.lightShafts?.diagnostics() ?? null,
     };
   }
   setNight(level) {
@@ -904,6 +996,7 @@ uniform float uCloudOctaves;
 uniform float uCirrusOctaves;
 uniform float uStormOctaves;
 uniform float uCloudSelfShadow;
+uniform float uSkyShafts;
 varying vec3 vDir;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -963,7 +1056,8 @@ void main() {
   float sunRayFalloff = (1.0 - smoothstep(0.035, 0.68, sunAngle)) * smoothstep(0.035, 0.12, sunAngle);
   float sunShafts = sunRayBands * sunRayFalloff * smoothstep(0.015, 0.18, d.y) * smoothstep(0.06, 0.5, uCloud);
   float hazeVariation = 0.55 + 0.45 * noise(d.xz * 9.0 + vec2(uTime * 0.0015, -uTime * 0.001));
-  col += uSunColor * sunShafts * hazeVariation * (1.0 - uNight) * (1.0 - uOvercast * 0.8) * 0.26;
+  // uSkyShafts is 0 while GodRaysPass draws real shafts (Graphics Module 1).
+  col += uSunColor * sunShafts * hazeVariation * (1.0 - uNight) * (1.0 - uOvercast * 0.8) * 0.26 * uSkyShafts;
 
   // Anti-aliased solar disc; hidden once the sun is below the horizon.
   float sunVisible = smoothstep(-0.035, 0.015, uSunDir.y);
