@@ -1,5 +1,27 @@
 # Changelog
 
+## [Unreleased] - 2026-12-31 - Module 11: Advanced Terrain & Landscape Rendering
+
+### Added
+- New terrain module `src/game/world/terrain/` (9 files): shared height-field shaping, 3-level LOD chunk streamer with Rapier near-chunk trimesh colliders, four-layer procedural PBR material, and instanced landscape detail.
+- `shape.js`: inland ridge/gully relief, non-beach coastal cliff band, flat city plateau mask and Vice Beach dunes added to the single shared height function `xT`, so mesh, physics, roads, maps and the Module 10 seabed all use one height field.
+- Procedural 4 x 256^2 PBR layer textures (`DataArrayTexture`: albedo + roughness, normal; 2,097,152 bytes) for grass, soil, sand and rock. Material blends by slope, height, shore/beach zone, coastal cliff and urban masks, with macro/micro variation, rotated anti-tiling sample, world-space normal mapping and coastal/rain wetness.
+- Landscape detail: 10 large kinds (3 palm variants, oak trunk + leaf-card crown, pine, 2 bushes, 2 rocks) planned deterministically (~12,500 placements), instanced per 700 m chunk (124 `InstancedMesh` groups), plus streamed 125 m small-detail chunks (grass, oats, flowers, pebbles, shells, driftwood) with wind sway and density by quality. Road-side trees and boulders get collider capsules.
+- Terrain quality tiers `low` / `medium` / `high` wired to the existing graphics setting: segment counts, near/mid ranges, cast shadows and small-detail range all scale.
+- `tests/terrain.test.mjs` (9 tests), `tools/smoke-terrain.cjs` (16 headless scenarios with screenshots and `results.json`), debug hooks `window.bayside.terrain()`, `heightAt(x, z)` and `surfaceAt(x, z)`.
+- `docs/graphics/TERRAIN.md` with architecture, shading, landscape, quality tiers, integration and limits.
+
+### Changed
+- `src/game/world/terrain.js` is now a compatibility wrapper around the new module (keeps `TerrainStreamer`, `ej`, `vj`, `tj`, `yj`).
+- `buildWorld.js` accepts the quality string, drops the old inline vegetation block and attaches landscape detail through `terrain.attachDetail(...)` after the street-furniture plant lists are ready.
+- `Game.js` passes quality to `buildWorld`, syncs terrain weather/wetness each frame before `ocean.update`, forwards quality changes and adds the debug hooks. Module 10 water code is not rewritten; its seabed and tests stay compatible.
+- `viceLayout.js` adds beach dunes; the Bayside city plateau keeps its original flat ground level.
+
+### Verification
+- `npm test`: 36/36 pass (27 existing + 9 terrain tests). `npm run typecheck`: exit 0. `npm run build`: OK, Game chunk 2,615.06 kB (gzip 969.61 kB).
+- `tools/smoke-terrain.cjs` (Playwright Chromium headless, SwiftShader software WebGL, 1152x648, built `dist/`): 16/16 scenarios pass with `errors: []`, every frame `gl.getError() === 0`, screenshots + `results.json` in `out/terrain-preview/`. Covers coast, hills (> 70 m), meadow detail, rocky cliff coast, shoreline close-up, Vice Beach, sunset, night hills/coast, low/medium/high tiers, vehicle drive, rain/wet (wet 0.92), resize to 880x495 and on-foot walking (3.29 m, 0.01 m ground error). Steady single-frame software times 4.4-78.7 ms with `gl.finish()`; terrain visible triangles 33,522 / 60,456 / 121,920 for low/medium/high. Real-GPU frame time not measured.
+- `tools/smoke-water.cjs` regression on the new terrain: 9/9 water scenarios pass, `errors: []`, `gl.getError() === 0`, reflection/refraction active on medium/high, gameplay chase 16.6 M frame triangles. All 11 water tests still pass.
+
 ## [Unreleased] - 2026-12-30 - Module 10: Advanced Ocean & Water Rendering
 
 ### Added

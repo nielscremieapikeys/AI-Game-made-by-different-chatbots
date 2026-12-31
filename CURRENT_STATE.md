@@ -1,17 +1,18 @@
 # Current project state
 
 **Project revision:** 0.2.0
-**Updated:** 2026-12-30 (Module 10 ocean on branch `graphics/module-10-water`)
-**Phase:** Playable browser game on the recovered Bayside runtime; Module 10 water integrated; Cybercab integration next
+**Updated:** 2026-12-31 (Module 11 terrain on branch `graphics/module-11-terrain`)
+**Phase:** Playable browser game on the recovered Bayside runtime; Modules 10 (water) and 11 (terrain) integrated; Cybercab vehicles/audio next
 
 ## Run it
 ```
 npm install
 npm run dev            # http://127.0.0.1:5173  (add ?debug for window.bayside)
 npm run build          # dist/
-npm test               # TypeScript core + data + ocean tests (27)
+npm test               # TypeScript core + data + ocean + terrain tests (36)
 npm run build && SMOKE_SCRIPT=tools/smoke-play.cjs node tools/smoke.cjs   # headless browser check (needs Playwright + Chromium)
 npm run build && node tools/smoke-water.cjs out/smoke-water               # headless ocean checks + screenshots (needs Playwright + Chromium)
+npm run build && node tools/smoke-terrain.cjs out/terrain-preview         # 16 headless terrain checks + screenshots + results.json
 ```
 
 ## What works now
@@ -22,6 +23,10 @@ Verified 2026-12-29 (headless Chromium, software WebGL): boots without console e
 ## Module 10 - Ocean & water (branch `graphics/module-10-water`)
 The legacy `TA` ocean was replaced by `src/game/render/water/` behind the `src/game/render/water.js` wrapper (same `TA`/`EA`/`bA` exports). It renders one camera-centred mesh with 8 Gerstner waves + 4 detail waves, shared sky uniforms, planar reflection and depth-aware refraction targets, seabed-depth colouring, shoreline breakers/swash, pier/object foam rings, rain ripples and lightning flash. Quality follows the game setting: `low` adds no passes, `medium` uses reduced targets and alternates passes, `high` renders both half-resolution passes every frame. Details and limits: `docs/graphics/WATER.md`.
 Verified 2026-12-30: `npm test` 27/27, `npm run typecheck` exit 0, `npm run build` OK; `tools/smoke-water.cjs` rendered 9 scenarios in headless Chromium (software WebGL) with no console errors and `gl.getError() === 0` at 1152x648, including low/medium/high switching and a 64 km/h gameplay drive. Real-GPU frame rate not measured. Vercel preview still needs credentials.
+
+## Module 11 - Terrain & landscape (branch `graphics/module-11-terrain`)
+The terrain system lives in `src/game/world/terrain/` behind the `src/game/world/terrain.js` compatibility wrapper (same `TerrainStreamer`, `ej`, `vj`, `tj`, `yj` exports). Terrain shaping is added to the single shared height function `xT` in `mapDrawing.js` through pure helpers in `shape.js` (inland ridges/gullies, non-beach cliffs, flat city plateau, Vice Beach dunes), so visual terrain, physics, roads, maps and Module 10's seabed share one height field. Chunks are 200 m cells with base, mid and near LOD meshes plus skirts; near cells own Rapier trimesh colliders; near/mid geometry and colliders are released with an 80 m margin and builds are budget-limited. The PBR `MeshStandardMaterial` blends four procedural 256^2 PBR layers (grass, soil, sand, rock; 2.0 MiB total) by slope, height, shore/beach and urban masks, with anti-tiling, world-space normals and coastal/rain wetness. Landscape detail is deterministic instanced large vegetation/rocks (10 kinds, ~12,500 placements, 124 chunk meshes, tree/boulder colliders) plus streamed 125 m small-detail chunks (grass, oats, flowers, pebbles, shells, driftwood with wind). Quality follows the game setting (`low`/`medium`/`high`), weather wetness/rain/time are synced each frame, and Module 10 water was not rewritten. Details and limits: `docs/graphics/TERRAIN.md`.
+Verified 2026-12-31: `npm test` 36/36 (9 terrain tests), `npm run typecheck` exit 0, `npm run build` OK; `tools/smoke-terrain.cjs` passed 16/16 headless Chromium scenarios (software WebGL) with no console errors, no `gl.getError()`, screenshots and `results.json` in `out/terrain-preview/`, including low/medium/high switching, rain wetness, window resize (880x495), coast drive and on-foot walk on terrain (0.01 m ground error); `tools/smoke-water.cjs` passed all 9 scenarios on the new terrain. Real-GPU frame rate not measured; Vercel preview still needs credentials.
 
 ## Source layout
 - `src/main.js` - preloads the model pack, then imports the game.
