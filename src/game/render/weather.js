@@ -3,19 +3,16 @@ import {
   BufferAttribute,
   BufferGeometry,
   DataTexture,
-  HalfFloatType,
   LineSegments,
-  Matrix4,
-  PerspectiveCamera,
-  Plane,
   ShaderMaterial,
-  Vector2,
   Vector3,
   Vector4,
-  WebGLRenderTarget,
 } from 'three';
 import { environmentState } from '../traffic/laneNetwork.js';
-var xj = 3.065;
+import { ROAD_MIRROR_HEIGHT } from './reflections/config.js';
+import { PlanarMirror } from './reflections/planar.js';
+import { createReflectionUniforms, injectProbe, injectWetReflections } from './reflections/shaders.js';
+var xj = ROAD_MIRROR_HEIGHT;
 var Sj = 4200;
 var Cj = new Vector3(48, 26, 48);
 var wj = `
@@ -34,17 +31,19 @@ export var Weather = class {
     uTime: { value: 0 },
     uMirror: { value: 0 },
     uReflection: { value: null },
-    uMirrorMatrix: { value: new Matrix4() },
+    uMirrorMatrix: { value: null },
     uDry: { value: new Vector4() },
     uEye: { value: new Vector3() },
   };
-  target = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
-  mirror = new PerspectiveCamera();
+  // Planar mirror of the street-level road surface.
+  plane = new PlanarMirror(xj, { scale: 0.5 });
+  target = this.plane.target;
   blank = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   drops;
   constructor(e, t) {
     (this.uniforms.uDry.value.set(...t),
       (this.uniforms.uReflection.value = this.target.texture),
+      (this.uniforms.uMirrorMatrix.value = this.plane.matrix),
       (this.blank.needsUpdate = !0));
     let n = new Float32Array(Sj * 6),
       r = new Float32Array(Sj * 2);
@@ -84,7 +83,9 @@ export var Weather = class {
       (this.drops.visible = !1),
       e.add(this.drops));
   }
-  wetten(e, t, n) {
+  // Rain changes the surface (darker, smoother, puddled); the reflection module
+  // supplies what the wet surface then reflects.
+  wetten(e, t, n, reflection = createReflectionUniforms()) {
     ((e.onBeforeCompile = (e) => {
       (Object.assign(e.uniforms, this.uniforms),
         (e.vertexShader = e.vertexShader
@@ -121,22 +122,9 @@ vWetUp = normalize(mat3(modelMatrix) * objectNormal).y;`,
             `#include <roughnessmap_fragment>`,
             `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, mix(${(0.85 - 0.6 * t).toFixed(2)}, ${(0.85 - 0.8 * t).toFixed(2)}, puddle), wetHere);`,
-          )
-          .replace(
-            `#include <opaque_fragment>`,
-            `
-          float flatHere = 1.0 - smoothstep(0.12, 0.35, abs(vWetPos.y - ${xj.toFixed(3)}));
-          if (uMirror > 0.5 && wetHere > 0.01 && flatHere > 0.0) {
-            vec4 m = uMirrorMatrix * vec4(vWetPos, 1.0);
-            vec2 ripple = vec2(wetNoise(vWetPos.xz * 3.1 + uTime * 2.3), wetNoise(vWetPos.zx * 2.7 - uTime * 2.0)) - 0.5;
-            vec2 at = m.xy / m.w + ripple * mix(0.03, 0.008, puddle) * (0.3 + uRain);
-            vec3 seen = texture2D(uReflection, clamp(at, 0.001, 0.999)).rgb;
-            float grazing = 1.0 - clamp(normalize(cameraPosition - vWetPos).y, 0.0, 1.0);
-            float amount = wetHere * flatHere * ${t.toFixed(2)} * mix(0.14, 0.72, puddle) * (0.25 + 0.75 * grazing * grazing);
-            outgoingLight = mix(outgoingLight, seen, clamp(amount, 0.0, 0.8));
-          }
-          #include <opaque_fragment>`,
           )));
+      injectProbe(e, reflection);
+      injectWetReflections(e, reflection);
     }),
       (e.customProgramCacheKey = () => `wet:${t}:${n}`),
       (e.needsUpdate = !0));
@@ -166,43 +154,10 @@ vWetUp = normalize(mat3(modelMatrix) * objectNormal).y;`,
     n.updateMatrixWorld();
     let r = new Vector3().setFromMatrixPosition(n.matrixWorld);
     if (environmentState.wet < 0.02 || r.y <= xj || Math.abs(r.y - xj) > 40) return;
-    let i = e.getDrawingBufferSize(new Vector2()),
-      a = Math.max(1, Math.floor(i.x / 2)),
-      o = Math.max(1, Math.floor(i.y / 2));
-    (this.target.width !== a || this.target.height !== o) && this.target.setSize(a, o);
-    let s = new Vector3(0, 1, 0),
-      c = new Vector3(r.x, xj, r.z),
-      l = new Matrix4().extractRotation(n.matrixWorld),
-      u = new Vector3(0, 0, -1).applyMatrix4(l).add(r),
-      d = this.mirror;
-    (d.position.set(r.x, 2 * xj - r.y, r.z),
-      d.up.set(0, 1, 0).applyMatrix4(l).reflect(s),
-      d.lookAt(u.x, 2 * xj - u.y, u.z),
-      (d.far = n.far),
-      d.updateMatrixWorld(),
-      d.projectionMatrix.copy(n.projectionMatrix),
-      this.uniforms.uMirrorMatrix.value
-        .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
-        .multiply(d.projectionMatrix)
-        .multiply(d.matrixWorldInverse));
-    let f = new Plane().setFromNormalAndCoplanarPoint(s, c).applyMatrix4(d.matrixWorldInverse),
-      p = new Vector4(f.normal.x, f.normal.y, f.normal.z, f.constant),
-      m = d.projectionMatrix.elements,
-      h = new Vector4((Math.sign(p.x) + m[8]) / m[0], (Math.sign(p.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14]);
-    (p.multiplyScalar(2 / p.dot(h)), (m[2] = p.x), (m[6] = p.y), (m[10] = p.z + 1), (m[14] = p.w));
-    let g = e.getRenderTarget(),
-      _ = e.shadowMap.autoUpdate;
-    ((e.shadowMap.autoUpdate = !1),
-      (this.drops.visible = !1),
-      (this.uniforms.uMirror.value = 0),
-      (this.uniforms.uReflection.value = this.blank),
-      e.setRenderTarget(this.target),
-      e.render(t, d),
-      e.setRenderTarget(g),
-      (e.shadowMap.autoUpdate = _),
-      (this.drops.visible = this.rain > 0.01),
-      (this.uniforms.uReflection.value = this.target.texture),
-      (this.uniforms.uMirror.value = 1));
+    // Nothing may sample the mirror while it is being drawn.
+    ((this.uniforms.uMirror.value = 0), (this.uniforms.uReflection.value = this.blank));
+    this.plane.render(e, t, n, [this.drops]);
+    ((this.uniforms.uReflection.value = this.target.texture), (this.uniforms.uMirror.value = 1));
   }
   done() {
     this.uniforms.uMirror.value = 0;

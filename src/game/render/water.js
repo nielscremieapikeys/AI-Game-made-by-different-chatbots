@@ -6,6 +6,7 @@ import {
   DataTexture,
   Float32BufferAttribute,
   LinearFilter,
+  Matrix4,
   Mesh,
   ShaderMaterial,
   Vector3,
@@ -13,6 +14,7 @@ import {
 import { a7 } from '../world/layout.js';
 import { xT } from '../ui/mapDrawing.js';
 import { dO } from './postprocessing.js';
+import { SEA_LEVEL } from './reflections/config.js';
 export function bA(e) {
   let t = new CatmullRomCurve3(
       e.points.map(([e, t]) => new Vector3(e, 0, t)),
@@ -86,6 +88,10 @@ ${SA}
 ${dO}
 uniform vec3 uFogColor;
 uniform float uFogDensity;
+// Planar mirror of the sea, filled by the reflection system on high quality.
+uniform sampler2D uSeaMirror;
+uniform mat4 uSeaMirrorMatrix;
+uniform float uSeaMirrorAmount;
 varying vec3 vWorld;
 varying float vDist;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -133,7 +139,19 @@ void main() {
 
   vec3 r = reflect(-v, n);
   r.y = abs(r.y);
-  vec3 col = mix(body, skyBase(r), clamp(fresnel, 0.0, 0.85));
+  vec3 reflected = skyBase(r);
+  if (uSeaMirrorAmount > 0.0) {
+    // Shore, buildings and boats from the planar mirror, bent by the waves.
+    vec4 m = uSeaMirrorMatrix * vec4(vWorld.x, ${SEA_LEVEL.toFixed(3)}, vWorld.z, 1.0);
+    if (m.w > 0.0) {
+      vec2 uv = m.xy / m.w + n.xz * (0.05 / (1.0 + vDist * 0.02));
+      vec2 inside = smoothstep(vec2(0.0), vec2(0.04), uv) * (1.0 - smoothstep(vec2(0.96), vec2(1.0), uv));
+      float lod = clamp(log2(1.0 + vDist * 0.03), 0.0, 3.5);
+      vec3 seen = textureLod(uSeaMirror, clamp(uv, 0.001, 0.999), lod).rgb;
+      reflected = mix(reflected, seen, uSeaMirrorAmount * inside.x * inside.y);
+    }
+  }
+  vec3 col = mix(body, reflected, clamp(fresnel, 0.0, 0.85));
   float spec = pow(max(dot(r, uSunDir), 0.0001), 380.0);
   col += uSunColor * spec * 5.0 * step(0.0, uSunDir.y);
 
@@ -222,6 +240,9 @@ export var TA = class {
           },
           uFogColor: { value: new Color() },
           uFogDensity: { value: 4e-4 },
+          uSeaMirror: { value: null },
+          uSeaMirrorMatrix: { value: new Matrix4() },
+          uSeaMirrorAmount: { value: 0 },
         },
         vertexShader: CA,
         fragmentShader: wA,

@@ -1,3 +1,19 @@
+## [0.8.0] - 2026-12-31 (graphics/aaa-development – Graphics Module 2: reflections)
+
+### Added
+- `src/game/render/reflections/` (7 modules): local reflection probe (cube capture + PMREM) for glossy and metallic materials, planar sea mirror, screen-space reflections for wet ground, rain ripples and per-quality presets. Details: `docs/graphics/REFLECTIONS.md`.
+- `reflectionDiagnostics()` in the debug API.
+
+### Changed
+- `weather.js`: wet surfaces take their reflections through the material's own environment lighting (Fresnel and roughness) instead of a separate mix on the final colour; the road mirror now uses the shared `PlanarMirror` with mipmaps.
+- `water.js`: the sea can sample a planar mirror (high quality).
+- `Game.js`: the main view is drawn through `renderWorld`, which runs the reflection passes.
+
+### Verification
+- On the base before Modules 4–6 (`69eb30f`): `npm run build` passed (78 modules), `npm test` passed 95/95 (existing tests only; none covers the new code).
+- Combined with Modules 1 and 4–6: **not built and not tested**.
+- Not tested: no new tests, no browser run or shader compile, no visual check, no performance measurement (testing stopped at the owner's request).
+
 ## [0.7.4] - 2026-12-31 (graphics/aaa-development – Graphics Module 1: god rays and sun shafts)
 
 ### Added

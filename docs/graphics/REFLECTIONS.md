@@ -1,43 +1,91 @@
 # Realistic reflections (Graphics Module 2)
 
-**Status (2026-12-30): analysis only. No reflection code has been changed yet.**
-Branch `graphics/aaa-development`, analysed at `8f372cf`.
+**Status (2026-12-31): implemented on `graphics/aaa-development`, not yet tested in a browser.**
+The new shaders have never been compiled by a graphics driver. See [Verification](#verification).
 
-## What reflects today (from reading the code)
+## What each surface uses
 
-| Surface | Current technique | Limitation |
-|---|---|---|
-| PBR materials (cars, glass, metal, terrain) | `scene.environment`: PMREM of the sky dome only (`render/dayNight.js`), refreshed when time moves more than 0.25 h or overcast changes more than 0.2 | No buildings, trees or vehicles appear in these reflections |
-| Wet road, asphalt, paver, concrete, plain, roof | Half-resolution planar mirror (`render/weather.js`, `reflect` / `wetten`), off on quality `low` | One fixed height, y = 3.065: surfaces more than about 0.35 m from it get no mirror image |
-| Sea | Custom shader (`render/water.js`) reflecting an analytic sky | No shoreline, buildings or boats |
-| Pools and fountain | `MeshStandardMaterial` with the sky environment | Sky only |
-| Terrain | Lower roughness when wet (`world/terrain.js`, `setWet`) | Sky only |
+The sky environment (PMREM of the sky dome, `render/dayNight.js`) stays the fallback everywhere.
 
-Post chain on every tier: scene pass (half float; MSAA 2 on low, 4 on medium/high), GTAO pass
-(Module 5, before bloom), bloom (high only), output. `medium` and `low` also use the composer.
-There is no screen-space reflection pass.
+| Surface | low | medium | high |
+|---|---|---|---|
+| Car paint and glass, windows, glass towers, metal | sky | local probe (128) | local probe (256) |
+| Wet road, asphalt, paver, concrete, plain, roof | sky, water film | + planar mirror at street level | + screen-space reflections |
+| Sea | analytic sky | analytic sky | + planar mirror, fading out in heavy rain |
+| Rain ripples on wet ground | no | yes | yes |
 
-## Planned approach (not implemented)
+## Why a combination
 
-1. **Local environment probe.** A cube capture near the player, updated one face at a time and
-   prefiltered for roughness, so cars, glass and metal show their surroundings from any camera angle.
-2. **Screen-space reflections.** For wet roads, pavements and other glossy surfaces, blurred by
-   roughness and fading to the probe at screen edges.
-3. **Planar reflection.** For the sea, which is flat and large.
-4. **Quality tiers** that follow the existing low / medium / high setting.
+- **Local probe** for curved glossy surfaces. They need surroundings from every direction, including
+  what is off screen; screen-space reflections would leave holes and a mirror plane cannot fit them.
+  A cube capture near the player is prefiltered with the same PMREM layout as the sky, so roughness,
+  clearcoat and metalness keep working through three.js's own shading.
+- **Planar mirrors** for the sea and the street level: flat, large, and they show off-screen buildings
+  correctly. One plane cannot cover sloped or raised roads (about a third of the road points are more
+  than 0.35 m from the mirror height of 3.065), so:
+- **Screen-space reflections** for wet ground at any height. The trace reprojects into the previous
+  frame's colour and depth, blurs by roughness, fades at screen edges and falls back to probe or sky.
+- On wet ground the reflected light replaces the material's environment light, so the existing
+  Fresnel and roughness response decides its strength. Nothing is added on top as a mirror layer.
 
-The fixed-height road mirror stays until its replacement is shown to be better.
+## Code
 
-## Files and coordination
+All new code is in `src/game/render/reflections/`.
 
-- New code goes under `src/game/render/reflections/`.
-- Shared files that will need small hooks: `render/postprocessing.js`, `render/weather.js`,
-  `render/water.js`, `game/Game.js`. Other contributors (God Rays and Sun Shafts) should expect
-  changes there. Module 5 now occupies the slot between the scene pass and bloom; SSR/probe
-  compositing must run after the AO composite pass.
+| File | Contents |
+|---|---|
+| `index.js` | `ReflectionSystem`: per-frame plan, probe capture, mirrors, quality changes, diagnostics |
+| `config.js` | Presets and pure rules (which passes run, which materials qualify, camera cuts, sea in view) |
+| `probe.js` | Cube capture, one face per step, double-buffered PMREM |
+| `planar.js` | Oblique-clipped planar mirror with mipmaps |
+| `history.js` | Composer pass keeping half-resolution colour and linear depth for the next frame |
+| `shaders.js` | Probe lookup, wet-ground radiance, rain ripples, screen-space trace |
+| `materials.js` | Gives glossy and metallic materials the probe as they appear |
 
-## Verification so far
+Hooks in existing files: `game/Game.js` (`renderWorld`, `reflectionDiagnostics`), `render/weather.js`
+(`wetten` and `reflect`), `render/water.js` (sea mirror uniforms).
+`render/postprocessing.js` is not changed: the history pass is inserted after the scene pass at run time.
 
-The 82 existing tests passed on the unmodified `8f372cf` in a local stand-in setup: library copies
-taken from the archived build and TypeScript 6.0.3, not `npm ci`. No build with Vite, no visual
-check and no performance measurement yet.
+## Alongside the other graphics modules
+
+- Post chain: scene pass, history (this module, `high` only), light shafts (Module 1, medium and
+  high), GTAO (Module 5), bloom (high only), output. The history pass sits right after the scene
+  pass because the read buffer still holds the scene depth there, so reflected images carry no
+  light shafts or AO.
+- Module 5 reserved the slot after the AO composite for SSR and probe compositing. This module
+  composites inside the material shaders instead, so AO also darkens wet reflections.
+- Cascaded shadows (Module 4) pick a cascade by view depth and are fitted to the main camera. In
+  probe and mirror renders some shadows may be missing or coarse.
+
+These points come from reading the code; the combination has not been run.
+
+## Cost (expected, not measured)
+
+- Every probe face and every mirror draws the scene again. A probe map completes every 7 frames on
+  `high` and every 14 on `medium`.
+- `high` with wet ground: a half-resolution history copy, and up to 28 trace steps plus 5 refinement
+  steps for each wet pixel.
+- `low`: no extra passes. Wet materials carry the new shader code with the lookups switched off.
+
+## Verification
+
+Run on the base before the other modules were added (`69eb30f`):
+
+- `npm run build`: passed (78 modules).
+- `npm test`: 95/95 passed. These are the existing tests; none of them covers the new code.
+
+The combination with Modules 1 and 4–6 has not been built or tested.
+
+**Not done** (testing was stopped at the owner's request): no new tests, no browser run, no shader
+compile, no visual check of any surface or weather, no artefact check (ghosting, flicker, screen
+edges) and no performance or GPU measurement.
+
+On the first run, look in the browser console for `THREE.WebGLProgram: Shader Error`. The wet road
+materials include the new code on every quality level, so an error there would affect `low` as well.
+
+## Known limits
+
+- Screen-space reflections are one frame behind and only know what was on screen.
+- The probe's parallax is approximate and the player's vehicle is not part of it.
+- The road mirror exists only at street level.
+- Thresholds and strengths are first estimates that still need tuning by eye.

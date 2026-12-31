@@ -58,6 +58,7 @@ import { CYBERCAB_CURB_ZONES, nearestCybercabCurbPlace } from '../robotaxi/cyber
 import { VehiclePhysics } from '../vehicles/vehiclePhysics.js';
 import { buildWorld } from '../world/buildWorld.js';
 import { Weather } from '../render/weather.js';
+import { ReflectionSystem } from '../render/reflections/index.js';
 import { VEHICLE_ENTRY_DURATION, VEHICLE_EXIT_DURATION, vehicleTransitionFrame } from '../vehicles/vehicleInteraction.js';
 import { __bsFsd } from './visualExtras.js';
 var Ej = 1 / 60;
@@ -101,6 +102,7 @@ var gameApp = new (class {
   cameraApp;
   reality;
   weather;
+  reflections;
   nav = null;
   navRoute = null;
   navTimer = 0;
@@ -179,6 +181,14 @@ var gameApp = new (class {
         p7.x + p7.width / 2,
         p7.z + p7.depth / 2,
       ])));
+    this.reflections = new ReflectionSystem({
+      renderer: this.renderer,
+      scene: this.scene,
+      sky: this.sky,
+      weather: this.weather,
+      ocean: this.world.ocean,
+      isWater: (x, z) => yT(x, z) < 0,
+    });
     let e = this.world.kit.materials;
     for (let [t, n, r] of [
       [`road`, 1, 0.45],
@@ -187,8 +197,10 @@ var gameApp = new (class {
       [`concrete`, 0.6, 0.3],
       [`plain`, 0.45, 0.2],
       [`roof`, 0.3, 0.25],
-    ])
-      this.weather.wetten(e[t], n, r);
+    ]) {
+      this.weather.wetten(e[t], n, r, this.reflections.uniforms);
+      this.reflections.exclude(e[t]);
+    }
     ((this.walker = new Walker(this.physics, this.scene)),
       (this.garageUi = new GarageScreen(document.getElementById(`ui`), this.scene, this.physics, this)),
       (this.minimap = new Minimap(this.hud.map, this.world.ground)),
@@ -1625,10 +1637,20 @@ var gameApp = new (class {
       this.phone.update(e),
       this.drawing &&
         (this.presentReality(e),
-        this.save.settings.quality !== `low` && this.weather.reflect(this.renderer.gl, this.scene, l),
-        this.renderer.render(),
-        this.weather.done(),
+        this.renderWorld(l, s),
         this.cameraApp.afterRender(this.renderer.gl.domElement)));
+  }
+  // Draws the main view with the reflections that are valid for it.
+  renderWorld(camera, focus) {
+    this.reflections.beforeRender(camera, {
+      focus,
+      // Left out of the local probe, which is captured from among them.
+      hidden: [this.model?.root, this.cabModel?.root, this.walker?.root, this.marker].filter(Boolean),
+      wet: environmentState.wet,
+      rain: this.weather.rain,
+    });
+    this.renderer.render();
+    this.reflections.afterRender();
   }
   firstPersonActive() {
     return (
@@ -2003,7 +2025,7 @@ var gameApp = new (class {
         this.drawing = e;
       },
       snapshot: () => {
-        this.renderer.render();
+        this.renderWorld(this.chase.camera, this.focusPoint());
         return this.renderer.gl.domElement.toDataURL(`image/png`);
       },
       road: (e) => this.world.ground.roads.find((t) => t.def.id === e).points.map((e) => [e.x, e.z, e.y, e.tx, e.tz]),
@@ -2054,6 +2076,7 @@ var gameApp = new (class {
         reflectionWidth: this.weather.target.width,
         reflectionHeight: this.weather.target.height,
       }),
+      reflectionDiagnostics: () => this.reflections.diagnostics(),
       skyDiagnostics: () => ({
         time: this.sky.time,
         night: this.sky.night,

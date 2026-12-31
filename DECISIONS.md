@@ -255,3 +255,14 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - High graphics marches half-resolution view rays through the cascaded sun shadow maps and adds quarter-resolution radial scattering; Medium uses the radial layer only; Low keeps the painted sky bands.
 - The pass sits directly after the scene pass (before GTAO) so it always reads the current depth, and the output shader composites it in linear HDR before tone mapping.
 - No new dependencies and no change to shadows, AO or gameplay.
+
+## DEC-027 – Reflections combine a local probe, planar mirrors and screen-space tracing
+
+**Date:** 2026-12-31  
+**Status:** Implemented on `graphics/aaa-development` (Graphics Module 2), not yet tested in a browser
+
+- No single technique fits all surfaces: curved glossy materials use a local cube probe (PMREM, same layout as the sky environment), the sea and the street level use planar mirrors, and wet ground elsewhere uses screen-space tracing of the previous frame. The sky environment stays the fallback.
+- Reflected light on wet ground replaces the material's environment radiance, so Fresnel and roughness set its strength; no mirror layer is added on top of the final colour.
+- The history pass is inserted into the composer at run time, so `postprocessing.js` is not edited by this module.
+- Quality tiers switch passes on and off with uniforms; material shaders are not rebuilt on a tier change.
+- The history pass sits right after the scene pass, ahead of the light-shaft and GTAO passes (Modules 1 and 5), where the read buffer still holds the scene depth. The copied colour therefore has no AO or light shafts, and AO also darkens wet reflections.
