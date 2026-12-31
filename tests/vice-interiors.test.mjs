@@ -482,7 +482,7 @@ test('diner meals, club drinks/VIP and track requests apply economy and counters
   assert.equal(save.money, 500 - 18 - 14 - 22);
 
   const vipOffer = getVenueOffer('club-vip', save);
-  assert.match(vipOffer.heading, /Reserve VIP bottle service — \$180/);
+  assert.match(vipOffer.heading, /Reserve VIP mocktail service — \$180/);
   const vip = performVenueInteraction(save, 'club-vip');
   assert.equal(vip.ok, true);
   assert.equal(save.money, 500 - 18 - 14 - 22 - 180);
