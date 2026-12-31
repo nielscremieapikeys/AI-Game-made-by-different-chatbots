@@ -494,7 +494,7 @@ export function performVenueInteraction(save, interactionOrId, context = {}) {
       if (money < cost) return insufficient(cost);
       if (!pay(cost, product.ledgerLabel)) return insufficient(cost);
       progress.vipBookings += 1;
-      return success(cost, `${npcName ?? 'The host'} seats you at the velvet VIP booth with bottle service. (-$${cost})`);
+      return success(cost, `${npcName ?? 'The host'} seats you at the velvet VIP booth with a tray of premium alcohol-free mocktails. (-${cost})`);
     }
     case 'inspect': {
       progress.inspections += 1;
