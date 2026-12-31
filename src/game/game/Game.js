@@ -1,5 +1,6 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
 import { buildViceCity } from '../world/viceCity.js';
+import { buildViceInteriors } from '../world/viceInteriors.js';
 import {
   CanvasTexture,
   Color,
@@ -44,6 +45,8 @@ import { TrafficSignals } from '../world/trafficSignals.js';
 import { PedestrianSystem } from '../traffic/pedestrians.js';
 import { uO } from '../render/postprocessing.js';
 import { DayNightSky } from '../render/dayNight.js';
+import { pbrLibrary } from '../render/pbrMaterials.js';
+import { equippedWardrobeColor, ensureVenueProgress, recordVenueVisit } from '../interiors/venueRuntime.js';
 import { SaveStore } from '../ui/saveStore.js';
 import { Hud } from '../ui/hud.js';
 import { Menus } from '../ui/menus.js';
@@ -68,6 +71,9 @@ var gameApp = new (class {
   deliveries = new pC();
   physics;
   world;
+  viceInteriors;
+  interiorId = null;
+  interiorReturnPose = null;
   sky;
   walker;
   garageUi;
@@ -155,8 +161,10 @@ var gameApp = new (class {
       (this.physics.timestep = Ej),
       (this.sky = new DayNightSky(this.scene, this.renderer.gl)),
       (this.sky.time = this.save.time),
+      pbrLibrary.setQuality(this.save.settings.quality),
       (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`)),
       (this.vice = buildViceCity(this.scene, this.physics, this.world.ground)),
+      (this.viceInteriors = buildViceInteriors(this.scene, this.physics, this.world.ground)),
       (this.weather = new Weather(this.scene, [
         p7.x - p7.width / 2,
         p7.z - p7.depth / 2,
@@ -193,6 +201,7 @@ var gameApp = new (class {
     }
     (this.garageUi.refreshStored(),
       this.applySettings(this.save.settings),
+      this.walker.setWardrobeColor(equippedWardrobeColor(ensureVenueProgress(this.save))),
       this.chase.snap(this.save.footPose?.heading ?? t.heading),
       addEventListener(`pagehide`, () => this.persist()),
       document.addEventListener(`visibilitychange`, () => {
@@ -821,8 +830,8 @@ var gameApp = new (class {
     this.save.carPose = { x: e.x, y: e.y, z: e.z, heading: this.car.heading };
     let t = this.mode === `foot` || this.mode === `ride` || (this.mode !== `drive` && this.returnMode === `foot`),
       n = this.mode === `ride` ? this.robotaxi.cab : null,
-      r = n ? { x: n.x, y: this.world.ground.heightAt(n.x, n.z), z: n.z } : this.walker.position;
-    ((this.save.footPose = t ? { x: r.x, y: r.y, z: r.z, heading: this.walker.heading } : null),
+      r = n ? { x: n.x, y: this.world.ground.heightAt(n.x, n.z), z: n.z } : (this.interiorId && this.interiorReturnPose ? this.interiorReturnPose : this.walker.position);
+    ((this.save.footPose = t ? { x: r.x, y: r.y, z: r.z, heading: this.interiorId && this.interiorReturnPose ? this.interiorReturnPose.heading : this.walker.heading } : null),
       (this.save.time = this.sky.time),
       this.store.save(this.save));
   }
@@ -878,7 +887,7 @@ var gameApp = new (class {
     Object.assign(this.save.settings, e);
     let t = this.save.settings.quality;
     (e.quality !== void 0 &&
-      (this.sky.setShadowQuality(t === `high` ? 2048 : t === `medium` ? 1024 : 0), this.renderer.setQuality(t)),
+      (this.sky.setShadowQuality(t === `high` ? 2048 : t === `medium` ? 1024 : 0), this.renderer.setQuality(t), pbrLibrary.setQuality(t), this.viceInteriors?.setQuality(t)),
       (this.sky.dayMinutes = this.save.settings.dayMinutes),
       this.traffic && (this.traffic.density = this.save.settings.traffic),
       this.audio.setVolume(this.save.settings.volume),
@@ -1163,6 +1172,19 @@ var gameApp = new (class {
       ((this.prompt = `<kbd>F</kbd> Get into the Robotaxi`), e.take(`KeyF`) && this.boardCab());
       return;
     }
+    if (this.mode === `foot`) {
+      if (this.interiorId) {
+        const pos = this.walker.position;
+        const offer = this.viceInteriors.nearestOffer(this.interiorId, pos.x, pos.z, this.save);
+        if (offer) { this.prompt = offer.prompt; if (e.take(`KeyE`)) this.runVenueInteraction(offer.id); return; }
+        const exit = this.viceInteriors.findExit(this.interiorId, pos.x, pos.z);
+        this.prompt = exit ? `<kbd>E</kbd> Leave ${exit.name}` : `Explore ${this.viceInteriors.room(this.interiorId)?.name ?? `the venue`}`;
+        if (exit && e.take(`KeyE`)) this.leaveViceInterior();
+        return;
+      }
+      const entrance = this.viceInteriors.findEntrance(this.walker.position.x, this.walker.position.z);
+      if (entrance) { this.prompt = `<kbd>E</kbd> Enter ${entrance.name}`; if (e.take(`KeyE`)) this.enterViceInterior(entrance.id); return; }
+    }
     if (this.mode === `drive`) {
       e.take(`KeyR`) && this.recover();
       let n = this.car.position,
@@ -1190,6 +1212,30 @@ var gameApp = new (class {
         ? ((this.prompt = `<kbd>E</kbd> ${o ? `Inspect this car` : `Garage menu`}${i < 4 ? ` &nbsp; <kbd>F</kbd> Get in` : ``}`),
           e.take(`KeyE`) && this.openGarage(o ?? void 0))
         : i < 4 && (this.prompt = `<kbd>F</kbd> Get in`);
+  }
+  enterViceInterior(id) {
+    if (this.mode !== `foot` || this.interiorId) return !1;
+    const target = this.viceInteriors.enter(id);
+    if (!target) return !1;
+    this.interiorReturnPose = { x: this.walker.position.x, y: this.walker.position.y, z: this.walker.position.z, heading: this.walker.heading };
+    this.interiorId = id; recordVenueVisit(this.save, id);
+    this.walker.show(target.x, target.y, target.z, target.heading);
+    this.footPrev.copy(this.walker.position); this.chase.snap(target.heading); this.input.clear(); this.persist();
+    const room = this.viceInteriors.room(id); this.hud.toast(`Entered ${room.name}.`); return !0;
+  }
+  runVenueInteraction(interactionId) {
+    if (!this.interiorId) return null;
+    const result = this.viceInteriors.interact(this.interiorId, interactionId, this.save, { now: Date.now(), carName: this.car?.spec?.name });
+    if (!result) return null; this.hud.toast(result.message);
+    if (result.ok) { for (const effect of result.effects ?? []) { if (effect.type === 'time') this.sky.time = effect.time; else if (effect.type === 'wardrobe') this.walker.setWardrobeColor(effect.color); } this.persist(); }
+    return result;
+  }
+  leaveViceInterior() {
+    if (!this.interiorId || !this.interiorReturnPose) return !1;
+    const room=this.viceInteriors.room(this.interiorId),pose=this.interiorReturnPose;
+    this.viceInteriors.leave(this.interiorId); this.interiorId=null; this.interiorReturnPose=null;
+    this.walker.show(pose.x,pose.y,pose.z,pose.heading); this.footPrev.copy(this.walker.position); this.chase.snap(pose.heading);
+    this.input.clear(); this.persist(); this.hud.toast(`Left ${room?.name ?? `interior`}.`); return !0;
   }
   stepOut() {
     let e = this.robotaxi.cab,
@@ -1271,7 +1317,7 @@ var gameApp = new (class {
     let r = this.menus.paused,
       i = (this.mode === `drive` || this.mode === `foot` || this.mode === `ride`) && !r,
       a = this.focusPoint();
-    this.world.terrain.update(a.x, a.z);
+    if (!this.interiorId) this.world.terrain.update(a.x, a.z);
     let o = 1;
     if (i) {
       for (this.interact(), this.accumulator = Math.min(this.accumulator + t, Ej * 5); this.accumulator >= Ej;)
@@ -1329,6 +1375,8 @@ var gameApp = new (class {
       this.sky.update(u, l, s),
       this.world.setNight(this.sky.night),
       this.vice.setNight(this.sky.night),
+      this.viceInteriors.setNight(this.sky.night),
+      this.viceInteriors.update(e, this.simTime, this.walker.position),
       this.world.ocean.update(l, this.scene.fog),
       this.world.garage.update(e, s.x, s.z, r.position.x, r.position.z),
       this.furniture.update(this.simTime),
@@ -1751,6 +1799,7 @@ var gameApp = new (class {
     return {
       state: () => ({
         mode: this.mode,
+        interiorId: this.interiorId,
         paused: this.menus.paused,
         money: this.save.money,
         activeCar: this.save.activeCar,

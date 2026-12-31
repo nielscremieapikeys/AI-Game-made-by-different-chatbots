@@ -47,6 +47,7 @@ export var Walker = class {
   collider;
   controller;
   limbs = [];
+  jacketMaterial = null;
   phase = 0;
   fall = 0;
   heading = 0;
@@ -65,11 +66,19 @@ export var Walker = class {
     }
     for (let e of f5(`person`)) {
       let t = new Mesh(e.geometry, m5[e.role]);
+      if (e.role === `jacket`) {
+        this.jacketMaterial ||= m5.jacket.clone();
+        t.material = this.jacketMaterial;
+      }
       t.castShadow = !0;
       let r = n.get(e.limb);
       (r?.position.copy(e.pivot), (r ?? this.root).add(t));
     }
     (t.add(this.root), this.hide());
+  }
+  // Graphics Module 9: purchased boutique outfits tint only the player's jacket.
+  setWardrobeColor(e) {
+    if (this.jacketMaterial && e !== null && e !== void 0) this.jacketMaterial.color.set(e);
   }
   show(e, t, n, r) {
     (this.collider.setEnabled(!0),
@@ -78,8 +87,35 @@ export var Walker = class {
       this.position.set(e, t, n),
       (this.heading = r),
       (this.fall = 0),
+      this.resetPose(),
       (this.root.visible = !0),
       this.sync());
+  }
+  moveTo(e, t, n, r = this.heading) {
+    const position = { x: e, y: t + h5 + g5 + 0.05, z: n };
+    this.body.setNextKinematicTranslation(position);
+    this.position.set(e, t, n);
+    this.heading = r;
+    this.sync();
+  }
+  poseSeat(e = 1, stride = 0) {
+    const amount = Math.max(0, Math.min(1, Number(e) || 0));
+    const walking = 1 - amount;
+    const gait = Math.sin(Number(stride) || 0) * 0.34 * walking;
+    if (this.limbs.length < 4) return;
+    this.limbs[0].rotation.x = amount * 0.92 + gait;
+    this.limbs[1].rotation.x = amount * 0.92 - gait;
+    this.limbs[2].rotation.x = -amount * 0.54 - gait * 0.22;
+    this.limbs[3].rotation.x = -amount * 0.54 + gait * 0.22;
+    this.limbs[2].rotation.z = amount * 0.16 + gait * 0.08;
+    this.limbs[3].rotation.z = -amount * 0.16 - gait * 0.08;
+    this.root.rotation.z = Math.sin((Number(stride) || 0) * 2) * 0.025 * walking;
+    this.root.scale.set(1 - amount * 0.04, 1 - amount * 0.1, 1 - amount * 0.04);
+  }
+  resetPose() {
+    this.limbs.forEach((limb) => limb.rotation.set(0, 0, 0));
+    this.root.rotation.z = 0;
+    this.root.scale.set(1, 1, 1);
   }
   hide() {
     (this.collider.setEnabled(!1), this.body.setTranslation({ x: 0, y: -50, z: 0 }, !0), (this.root.visible = !1));
