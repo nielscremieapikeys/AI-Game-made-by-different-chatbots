@@ -1,8 +1,8 @@
 # Module 15 — AAA streetscape and urban environment
 
-**Branch:** `graphics/module-15-streetscape-detail`
-**Base:** `graphics/aaa-development` @ `81f0f474a2721dc4f46838532b926d6124bf07df`
-**Status:** REVIEW — targeted tests and browser smoke pass; the full gameplay smoke did not complete and real-GPU review remains open.
+**Branch:** `graphics/module-15-gameplay-qa`
+**Base:** `graphics/module-15-streetscape-detail` @ `5cdabb2cb75a685bf2828c0c5973720f36f6fd2d`
+**Status:** REVIEW — deterministic full gameplay and targeted browser smoke pass; native SwiftShader RAF/performance and real-GPU review remain open.
 
 ## Scope and ownership
 
@@ -60,12 +60,14 @@ Node measurements on the real road graph produced approximately 142–156 draw c
 - Baseline before edits: `npm test` — 130/130 passed.
 - Final `npm test` — **140/140 passed** (130 existing + 10 new targeted tests).
 - Final `npm run build` — passed, **92 modules**.
-- Targeted Chromium/SwiftShader smoke (`tools/smoke-streetscape.cjs`) — `ready: true`, `errors: []`; 5,658 placements, 142 draw calls, 80,072 visible triangles, 43 collision proxies, valid night/clearance diagnostics and representative Robotaxi/curb route checks.
-- Day and night in-game `snapshot()` frames were captured and visually inspected. The ordinary Playwright `page.screenshot()` path timed out under SwiftShader; the in-game snapshot path succeeded.
+- Full gameplay smoke (`tools/smoke-cybercab.cjs`) on the deterministic runner — exit 0, `ready: true`, `errors: []`; vehicle transitions, steering, driving, autopilot, Robotaxi routes, traffic, weather, interiors, day/night and quality checks passed.
+- Targeted Chromium/SwiftShader smoke (`tools/smoke-streetscape.cjs`) — exit 0, `ready: true`, `errors: []`; 5,658 placements, 142 draw calls, 80,072 visible triangles, 43 collision proxies, valid night/clearance diagnostics and representative Robotaxi/curb route checks.
+- Browser LOD check — near focus: 6 base/2 detail chunks; far focus: 0/0; returning near restores 6/2. Clearance assertions report zero duplicate IDs, lane intrusions, junction violations and collider violations.
+- Day and night in-game `snapshot()` frames were captured and visually inspected after priming the real presentation frame. The ordinary Playwright `page.screenshot()` path timed out under SwiftShader; the in-game snapshot path succeeded.
 
 ## Open checks and known limitations
 
-- The full `tools/smoke-cybercab.cjs` gameplay smoke is not claimed as passed on the final build. Default SwiftShader runs timed out at the initial RAF wait; an extended-timeout, 320×180 timer-wrapper run was stopped without a result. The targeted smoke separately passed the representative route assertions.
+- Native SwiftShader RAF remains unreliable in the default runner: the original full smoke timed out at its initial RAF wait, and a full render measured about 55 seconds for the first warm-up at 320×180 (about 3.6 seconds for the next render). The deterministic runner invokes the real game-frame callbacks manually, so the full gameplay smoke now passes without removing assertions; medium/high pass-order expectations were corrected to match Module 1. This is not a hardware-performance claim.
 - Real-GPU visual quality, hardware frame time, memory and mobile performance have not been measured.
 - Existing source buildings from the legacy Bayside building kit do not have a central footprint registry; avoidance is guaranteed for the registered Vice Coast footprints and road/pedestrian clearance, but legacy building overlap remains a visual review item.
 - Small props intentionally rely on visual placement rather than individual collision proxies; large-object proxies are the bounded physics representation.

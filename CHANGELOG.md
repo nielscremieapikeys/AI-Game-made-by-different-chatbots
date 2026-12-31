@@ -1,3 +1,16 @@
+## [0.9.1] - 2026-12-31 (graphics/module-15-gameplay-qa – Gameplay verification)
+
+### Changed
+- `tools/smoke.cjs`: optional deterministic RAF queue for smoke scripts that opt in; initialization polling no longer depends on native RAF.
+- `tools/smoke-cybercab.cjs`: real `Game.frame` presentation pumps replace racy headless RAF waits without removing assertions; medium/high pass-order expectations now include Module 1 god rays before AO.
+- `tools/smoke-streetscape.cjs`: interval initialization, explicit clearance/LOD checks and presentation-prime day/night snapshots.
+
+### Verification
+- Full `tools/smoke-cybercab.cjs`: exit 0, `ready: true`, `errors: []`; vehicle transitions, steering, driving, autopilot, Robotaxi, traffic, weather, interiors, day/night and quality checks passed.
+- Targeted `tools/smoke-streetscape.cjs`: exit 0; 5,658 placements, 142 draw calls, 80,072 visible triangles, 43 collision proxies; clearance passed and browser LOD changed from 6/2 near chunks to 0/0 far chunks and back to 6/2.
+- `npm test`: **140/140 passed**; `npm run build`: passed (92 modules).
+- Native SwiftShader RAF and first-render performance remain documented limitations. No Kilo-owned files, `main`, production or preview alias were changed.
+
 ## [0.9.0] - 2026-12-31 (graphics/module-15-streetscape-detail – Graphics Module 15: AAA streetscape)
 
 ### Added

@@ -33,10 +33,34 @@ module.exports = async (page, out) => {
       await page.screenshot({ path: `${out}/${name}.png`, timeout: 90000 });
     }
   };
+  const pumpFrames = async (count = 1) => {
+    const manual = await page.evaluate(() => typeof window.__smokeFrame === 'function');
+    if (manual) {
+      await page.evaluate((frames) => {
+        window.bayside.drawing(false);
+        try {
+          for (let index = 0; index < frames; index += 1) window.__smokeFrame();
+        } finally {
+          window.bayside.drawing(true);
+        }
+      }, count);
+      return;
+    }
+    await page.evaluate((frames) => new Promise((resolve) => {
+      const next = (remaining) => {
+        if (remaining <= 0) {
+          resolve();
+          return;
+        }
+        requestAnimationFrame(() => next(remaining - 1));
+      };
+      next(frames);
+    }), count);
+  };
 
   await page.evaluate(() => window.bayside.play());
-  await page.waitForFunction(() => window.bayside.state().mode === 'drive');
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
+  await pollUntil(state, (value) => value.mode === 'drive', 'game to enter drive mode');
+  await pumpFrames(1);
 
   const surfaceMaterials = await page.evaluate(() => window.bayside.surfaceMaterialDiagnostics());
   for (const name of ['road', 'asphalt', 'paver', 'concrete']) {
@@ -191,7 +215,7 @@ module.exports = async (page, out) => {
 
   // Verify that the existing camera cycle exposes the driver cockpit and both hands.
   await page.evaluate(() => window.bayside.setting({ camera: 3 }));
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
+  await pumpFrames(1);
   interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
   assert.equal(interaction.driverHandsVisible, true, 'first-person should show the driver arms and hands');
   assert.equal(interaction.externalModelVisible, false, 'first-person should reveal the cockpit rather than the exterior shell');
@@ -205,9 +229,7 @@ module.exports = async (page, out) => {
     'vehicle controller should produce a non-zero steering angle');
   assert.ok(Math.abs(interaction.frontWheelSteer) > 0.1,
     'front wheels should receive the controller steering angle');
-  await page.evaluate(() => new Promise((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(resolve)),
-  ));
+  await pumpFrames(2);
   interaction = await page.evaluate(() => window.bayside.vehicleInteractionDiagnostics());
   assert.ok(Math.abs(interaction.steeringWheelAngle) > 0.1,
     'steering wheel should rotate in the rendered frame after player steering');
@@ -718,7 +740,7 @@ module.exports = async (page, out) => {
   assert.equal(qualityAo.medium.directions, 3);
   assert.equal(qualityAo.medium.steps, 5);
   assert.ok(qualityAo.medium.radius > qualityAo.low.radius);
-  assert.deepEqual(qualityAo.medium.passOrder, ['scene', 'ao', 'output']);
+  assert.deepEqual(qualityAo.medium.passOrder, ['scene', 'godRays', 'ao', 'output']);
   assert.equal(qualityAo.high.technique, 'GTAO');
   assert.equal(qualityAo.high.composer, true);
   assert.equal(qualityAo.high.resolutionScale, 1);
@@ -726,8 +748,8 @@ module.exports = async (page, out) => {
   assert.equal(qualityAo.high.directions, 4);
   assert.equal(qualityAo.high.steps, 6);
   assert.equal(qualityAo.high.denoisePasses, 2);
-  assert.deepEqual(qualityAo.high.passOrder, ['scene', 'ao', 'bloom', 'output'],
-    'AO must run before bloom and output/tone mapping');
+  assert.deepEqual(qualityAo.high.passOrder, ['scene', 'godRays', 'ao', 'bloom', 'output'],
+    'God rays must precede AO, and AO must run before bloom and output/tone mapping');
   assert.equal(qualityAo.high.aoWidth, qualityAo.high.fullWidth, 'high AO runs at full resolution');
   assert.ok(qualityAo.low.aoWidth < qualityAo.medium.aoWidth && qualityAo.medium.aoWidth < qualityAo.high.aoWidth,
     'AO resolution increases with quality');
@@ -837,3 +859,5 @@ module.exports = async (page, out) => {
     trafficInfrastructure,
   });
 };
+
+module.exports.manualRaf = true;
