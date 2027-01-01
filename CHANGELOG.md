@@ -1,3 +1,24 @@
+## [0.9.0] - 2027-01-01 (graphics/loading-streaming-system)
+
+### Added
+- Independent six-scene real-time Three.js cinematic player with original procedural island, city, waterfront, night and street-life compositions, animated cameras/objects, crossfades and seamless looping. No gameplay screenshots or copied video/assets.
+- Loading UI with BAYSIDE branding, gold accents, real percentage/phase text, WebGL fallback and retry. Cinematic renderer, textures, instances, render targets, listeners and context are disposed on completion.
+- `src/loading/progressive.js`: dependency-ordered dynamic imports for core, assets, world, render, actors and gameplay, with retries, real loaded-count progress and event-loop yields. `Game.js` exports `gameReady` and reports staged `Game.start()` milestones; a debug `present()` hook supports deterministic presentation smoke tests.
+- `tests/loading-streaming.test.mjs` and `tools/smoke-loading.cjs`.
+
+### Changed
+- `src/main.js`, `index.html`, `src/styles/loading.css`: cinematic/loading bootstrap without changing the existing start menu or gameplay systems.
+- `src/game/game/Game.js`: heavy static imports moved into the staged loader; initialization order and gameplay methods are preserved. The production entry is approximately 4–5 kB and the Game chunk 74.4 kB instead of one 2.76 MB Game chunk.
+- Documentation: DEC-028, CURRENT_STATE, TASKS and this entry.
+
+### Verification
+- `npm test`: 135/135 passed; `npm run typecheck`: passed; `npm run build`: passed.
+- Startup smoke and `node tools/smoke-loading.cjs`: `ready: true`, `errors: []`; loading overlay/cinematic cleanup, assets, driving, phone, walk, autopilot, Robotaxi dispatch, day/night and rain verified.
+- All six cinematic scenes and crossfade rendered without browser errors; cleanup reported `disposed: true`. Final CDP screenshots were captured and visually inspected. WebGL-disabled fallback/retry, save/load (`12345` after reload), garage, vehicle entry/exit and Reality View also passed.
+
+### Limitations
+- No real-GPU/mobile visual or frame-time measurement. Playwright page screenshots can time out under SwiftShader; the existing `tools/smoke-play.cjs` stopped at its screenshot after successful driving. The full `tools/smoke-cybercab.cjs` suite was not rerun as one suite in this workspace. No prerecorded WebM/MP4 was supplied; the independent real-time renderer is the implemented fallback allowed by the request. `main`, production and the fixed preview alias were not changed.
+
 ## [0.8.0] - 2026-12-31 (graphics/aaa-development – Graphics Module 2: reflections)
 
 ### Added

@@ -266,3 +266,14 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - The history pass is inserted into the composer at run time, so `postprocessing.js` is not edited by this module.
 - Quality tiers switch passes on and off with uniforms; material shaders are not rebuilt on a tier change.
 - The history pass sits right after the scene pass, ahead of the light-shaft and GTAO passes (Modules 1 and 5), where the read buffer still holds the scene depth. The copied colour therefore has no AO or light shafts, and AO also darkens wet reflections.
+
+## DEC-028 – Independent real-time cinematic with staged startup
+
+**Date:** 2027-01-01
+**Status:** Implemented on `graphics/loading-streaming-system`
+
+- No original prerecorded WebM/MP4 asset was supplied. Use the request's permitted independent Three.js scene player rather than screenshots, a slideshow or a camera through the gameplay world. Six original scenes own their geometry, materials, lights, cameras and absolute animation timelines; transitions use two render targets and a crossfade shader.
+- Start the cinematic independently of gameplay and keep it audio-free for autoplay compatibility. Provide a CSS fallback and retry when WebGL cannot initialize. Stop rendering and dispose renderer targets, procedural textures, geometries, materials, instances, listeners and the context when gameplay is ready.
+- Replace the monolithic static gameplay import graph with dependency-ordered dynamic batches: core, assets, world, render, actors and gameplay. Retry a failed batch once, yield between batches, and report progress from actual loaded module counts. Reserve the final initialization milestones for physics/save, world/districts, rendering, gameplay and final checks; report 100% only after `Game.start()` resolves.
+- Preserve the existing gameplay methods and initialization order. The initial entry and Game chunk are deliberately small; Three.js, Rapier and domain modules remain separate production chunks. Do not change `main`, production or the fixed preview alias as part of this branch.
+- Verification evidence is recorded in CHANGELOG 0.9.0. Real-GPU/mobile visual review and hardware frame-time measurement remain open; SwiftShader screenshot readback is not treated as a gameplay assertion.

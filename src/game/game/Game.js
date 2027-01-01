@@ -1,9 +1,12 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
-import { buildViceCity } from '../world/viceCity.js';
-import { buildViceInteriors } from '../world/viceInteriors.js';
-import { buildViceMarina } from '../world/viceMarina.js';
-import { viceAssets } from '../world/viceData.js';
-import {
+import { loadGameplayModules, yieldToBrowser } from '../../loading/progressive.js';
+import { reportLoading } from '../../loading/loadingBus.js';
+
+const {
+  buildViceCity,
+  buildViceInteriors,
+  buildViceMarina,
+  viceAssets,
   CanvasTexture,
   Color,
   CylinderGeometry,
@@ -19,48 +22,85 @@ import {
   Scene,
   SpotLight,
   Vector3,
-} from 'three';
-import RAPIER from '@dimforge/rapier3d-compat';
-import { AudioEngine, RADIO_STATIONS, c5, wx } from '../audio/audioEngine.js';
-import { Walker } from '../character/walker.js';
-import { InputManager, b5, y5 } from '../core/input.js';
-import { VEHICLES, r7 } from '../vehicles/catalog.js';
-import { createSave, g7, h7, p7 } from '../world/layout.js';
-import { CarVisual } from '../vehicles/carVisual.js';
-import { vS, yS } from '../world/buildingKit.js';
-import { SS } from '../world/garageBuilding.js';
-import { GarageScreen, dC, pC } from '../garage/garageUi.js';
-import { ChaseCamera } from '../render/chaseCamera.js';
-import { pbrLibrary } from '../render/pbrMaterials.js';
-import { LaneNetwork, environmentState, lw, ow, wC } from '../traffic/laneNetwork.js';
-import { vw } from '../traffic/driverModel.js';
-import { TrafficSim } from '../traffic/trafficSim.js';
-import { MISSIONS, PLACES, cT } from '../robotaxi/autopilot.js';
-import { RobotaxiService } from '../robotaxi/robotaxiService.js';
-import { eE, gT, tE, yT } from '../ui/mapDrawing.js';
-import { PhoneShell, aE, iE, oE } from '../phone/phoneShell.js';
-import { PhoneCamera } from '../phone/camera.js';
-import { PhoneMap, uE } from '../phone/mapApp.js';
-import { CE, RideApp, wE } from '../phone/rideApp.js';
-import { RealityView } from '../render/realityView.js';
-import { TrafficCars, vD } from '../traffic/trafficCars.js';
-import { TrafficSignals } from '../world/trafficSignals.js';
-import { PedestrianSystem } from '../traffic/pedestrians.js';
-import { uO } from '../render/postprocessing.js';
-import { DayNightSky } from '../render/dayNight.js';
-import { attachVehicleContactShadow } from '../render/contactShadows.js';
-import { SaveStore } from '../ui/saveStore.js';
-import { Hud } from '../ui/hud.js';
-import { Menus } from '../ui/menus.js';
-import { Minimap } from '../ui/minimap.js';
-import { RobotaxiModel, fA } from '../vehicles/robotaxiModel.js';
-import { CYBERCAB_CURB_ZONES, nearestCybercabCurbPlace } from '../robotaxi/cybercabStops.js';
-import { VehiclePhysics } from '../vehicles/vehiclePhysics.js';
-import { buildWorld } from '../world/buildWorld.js';
-import { Weather } from '../render/weather.js';
-import { ReflectionSystem } from '../render/reflections/index.js';
-import { VEHICLE_ENTRY_DURATION, VEHICLE_EXIT_DURATION, vehicleTransitionFrame } from '../vehicles/vehicleInteraction.js';
-import { __bsFsd } from './visualExtras.js';
+  RAPIER,
+  AudioEngine,
+  RADIO_STATIONS,
+  c5,
+  wx,
+  Walker,
+  InputManager,
+  b5,
+  y5,
+  VEHICLES,
+  r7,
+  createSave,
+  g7,
+  h7,
+  p7,
+  CarVisual,
+  vS,
+  yS,
+  SS,
+  GarageScreen,
+  dC,
+  pC,
+  ChaseCamera,
+  pbrLibrary,
+  LaneNetwork,
+  environmentState,
+  lw,
+  ow,
+  wC,
+  vw,
+  TrafficSim,
+  MISSIONS,
+  PLACES,
+  cT,
+  RobotaxiService,
+  eE,
+  gT,
+  tE,
+  yT,
+  PhoneShell,
+  aE,
+  iE,
+  oE,
+  PhoneCamera,
+  PhoneMap,
+  uE,
+  CE,
+  RideApp,
+  wE,
+  RealityView,
+  TrafficCars,
+  vD,
+  TrafficSignals,
+  PedestrianSystem,
+  uO,
+  DayNightSky,
+  attachVehicleContactShadow,
+  SaveStore,
+  Hud,
+  Menus,
+  Minimap,
+  RobotaxiModel,
+  fA,
+  CYBERCAB_CURB_ZONES,
+  nearestCybercabCurbPlace,
+  VehiclePhysics,
+  buildWorld,
+  Weather,
+  ReflectionSystem,
+  VEHICLE_ENTRY_DURATION,
+  VEHICLE_EXIT_DURATION,
+  vehicleTransitionFrame,
+  __bsFsd,
+} = await loadGameplayModules({
+  onProgress: (progress) => reportLoading({
+    ...progress,
+    detail: progress.status === 'loaded' ? `Loaded ${progress.module}` : progress.label,
+  }),
+});
 var Ej = 1 / 60;
 var eM = { stop: `STOP`, limit50: `50`, limit70: `70`, roundabout: `RBT`, crossing: `XING` };
 var gameApp = new (class {
@@ -164,23 +204,30 @@ var gameApp = new (class {
       }));
   }
   async start() {
-    (await RAPIER.init(),
-      (this.save = await this.store.load()),
-      (this.physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 })),
-      (this.physics.timestep = Ej),
-      (this.sky = new DayNightSky(this.scene, this.renderer.gl)),
-      (this.sky.time = this.save.time),
-      pbrLibrary.setQuality(this.save.settings.quality),
-      (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`)),
-      (this.vice = buildViceCity(this.scene, this.physics, this.world.ground)),
-      (this.viceInteriors = buildViceInteriors(this.scene, this.physics, this.world.ground)),
-      (this.viceMarina = buildViceMarina(this.scene, this.physics, this.world.ground)),
-      (this.weather = new Weather(this.scene, [
-        p7.x - p7.width / 2,
-        p7.z - p7.depth / 2,
-        p7.x + p7.width / 2,
-        p7.z + p7.depth / 2,
-      ])));
+    reportLoading({ phase: 'physics', label: 'Starting physics and save data', progress: 0.9, detail: 'Initializing the physics engine and player save.' });
+    await yieldToBrowser();
+    await RAPIER.init();
+    this.save = await this.store.load();
+    this.physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    this.physics.timestep = Ej;
+    this.sky = new DayNightSky(this.scene, this.renderer.gl);
+    this.sky.time = this.save.time;
+    pbrLibrary.setQuality(this.save.settings.quality);
+    reportLoading({ phase: 'physics', label: 'Physics and save data ready', progress: 0.92, detail: 'Preparing the island terrain and road network.' });
+    await yieldToBrowser();
+    this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`);
+    reportLoading({ phase: 'world', label: 'Building districts and interiors', progress: 0.94, detail: 'Adding Vice Coast, interiors and marina geometry.' });
+    await yieldToBrowser();
+    this.vice = buildViceCity(this.scene, this.physics, this.world.ground);
+    this.viceInteriors = buildViceInteriors(this.scene, this.physics, this.world.ground);
+    this.viceMarina = buildViceMarina(this.scene, this.physics, this.world.ground);
+    this.weather = new Weather(this.scene, [
+      p7.x - p7.width / 2,
+      p7.z - p7.depth / 2,
+      p7.x + p7.width / 2,
+      p7.z + p7.depth / 2,
+    ]);
+    reportLoading({ phase: 'render', label: 'Preparing lighting and reflections', progress: 0.96, detail: 'Connecting weather, sky and reflective surfaces.' });
     this.reflections = new ReflectionSystem({
       renderer: this.renderer,
       scene: this.scene,
@@ -201,11 +248,15 @@ var gameApp = new (class {
       this.weather.wetten(e[t], n, r, this.reflections.uniforms);
       this.reflections.exclude(e[t]);
     }
+    await yieldToBrowser();
+    reportLoading({ phase: 'gameplay', label: 'Spawning vehicles and pedestrians', progress: 0.97, detail: 'Creating traffic, Robotaxi, phone and garage systems.' });
     ((this.walker = new Walker(this.physics, this.scene)),
       (this.garageUi = new GarageScreen(document.getElementById(`ui`), this.scene, this.physics, this)),
       (this.minimap = new Minimap(this.hud.map, this.world.ground)),
       this.buildMarker(),
       this.buildTraffic());
+    reportLoading({ phase: 'gameplay', label: 'Restoring the player vehicle', progress: 0.98, detail: 'Restoring traffic routes and the saved vehicle position.' });
+    await yieldToBrowser();
     let t = this.save.carPose;
     (this.world.terrain.update(t.x, t.z, 999), this.spawnCar(t.x, t.y + 0.05, t.z, t.heading));
     for (let e of [-1, 1]) {
@@ -231,9 +282,11 @@ var gameApp = new (class {
       this.save.deliveries > 0 ||
       this.save.money !== 65e3 ||
       Math.hypot(t.x + 40, t.z - 1203) > 5;
-    (this.menus.ready(n, this.store.warning),
-      (this.last = performance.now()),
-      requestAnimationFrame((e) => this.frame(e)));
+    reportLoading({ phase: 'final-checks', label: 'Final checks and start menu', progress: 0.99, detail: 'Enabling the existing start menu and gameplay loop.' });
+    await yieldToBrowser();
+    this.menus.ready(n, this.store.warning);
+    this.last = performance.now();
+    requestAnimationFrame((e) => this.frame(e));
   }
   buildTraffic() {
     let e = document.getElementById(`ui`);
@@ -2089,6 +2142,7 @@ var gameApp = new (class {
       }),
       shadowDiagnostics: () => this.sky.shadows.diagnostics(),
       aoDiagnostics: () => this.renderer.aoDiagnostics(),
+      present: (e = 0) => this.present(e, 1, false),
       renderFrame: () => this.renderer.render(),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
       viceCityDiagnostics: () => this.vice.cityDiagnostics(),
@@ -2386,14 +2440,17 @@ var gameApp = new (class {
     };
   }
 })(document.querySelector(`#view`), document.querySelector(`#ui`));
-gameApp.start().then(
+export const gameReady = gameApp.start().then(
   () => {
     new URLSearchParams(location.search).has(`debug`) && Object.assign(window, { bayside: gameApp.debugApi() });
+    reportLoading({ phase: 'ready', label: 'Ready', progress: 1, detail: 'BAYSIDE is ready.' });
   },
   (e) => {
     console.error(e);
     let t = document.querySelector(`#title .note`);
-    t &&
-      (t.textContent = `The game could not start: ${e instanceof Error ? e.message : String(e)}. It needs a browser with WebGL 2.`);
+    const message = e instanceof Error ? e.message : String(e);
+    t && (t.textContent = `The game could not start: ${message}. It needs a browser with WebGL 2.`);
+    reportLoading({ phase: 'error', label: 'Startup failed', progress: 0.9, detail: message });
+    throw e;
   },
 );
