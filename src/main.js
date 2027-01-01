@@ -1,15 +1,54 @@
 import './styles/game.css';
+import './styles/loading.css';
 import { preloadModelPack } from './game/assets/modelBuffer.js';
 import { preloadViceAssets } from './game/world/viceData.js';
+import { createLoadingScreen } from './loading/loadingScreen.js';
+import { startVideoCinematic } from './loading/videoCinematicPlayer.js';
 
-// Binary model data must be in memory before any game module builds geometry.
-async function boot() {
-  await Promise.all([preloadModelPack(), preloadViceAssets()]);
-  await import('./game/game/Game.js');
+const screen = createLoadingScreen();
+let cinematic = null;
+
+function report(progress, label, detail) {
+  screen.update({ progress, phase: 'loading', label, detail });
 }
 
-boot().catch((error) => {
-  console.error(error);
-  const note = document.querySelector('#title .note') ?? document.body.appendChild(document.createElement('p'));
-  note.textContent = `The game could not start: ${error instanceof Error ? error.message : String(error)}`;
-});
+async function boot() {
+  report(0.02, 'Preparing the BAYSIDE cinematic', 'Seven original moving scenes are starting while the world is prepared.');
+
+  try {
+    cinematic = startVideoCinematic(document.querySelector('#cinematic'), {
+      onSceneChange: (scene) => screen.scene(scene),
+      onError: (error) => {
+        console.warn('Cinematic video fallback:', error);
+        screen.fallback('A cinematic clip could not be decoded. The loading screen is continuing.');
+      },
+    });
+  } catch (error) {
+    console.warn('Cinematic player unavailable:', error);
+    screen.fallback();
+  }
+
+  try {
+    report(0.08, 'Loading vehicle and world models', 'Preparing the shared model pack.');
+    await preloadModelPack();
+
+    report(0.36, 'Loading island and district data', 'Preparing building placement and world assets.');
+    await preloadViceAssets();
+
+    report(0.68, 'Starting the game engine', 'Initializing physics, world geometry, traffic and gameplay systems.');
+    const { gameReady } = await import('./game/game/Game.js');
+
+    report(0.82, 'Building the playable world', 'Finishing world setup and enabling the start menu.');
+    await gameReady;
+
+    report(1, 'Ready', 'BAYSIDE is ready.');
+    screen.complete();
+    cinematic?.dispose();
+    cinematic = null;
+  } catch (error) {
+    console.error(error);
+    screen.fail(error, () => globalThis.location.reload());
+  }
+}
+
+void boot();

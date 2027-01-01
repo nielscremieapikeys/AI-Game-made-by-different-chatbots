@@ -8,6 +8,23 @@
   <body>
     <canvas id="view"></canvas>
     <div id="ui"></div>
+    <div id="cinematic" aria-hidden="true"></div>
+    <div id="loading-screen" role="status" aria-live="polite">
+      <div class="loading-brand">
+        <span class="eyebrow">An original island cinematic</span>
+        <h1>BAYSIDE</h1>
+        <p>Unified Island · Real-time loading experience</p>
+      </div>
+      <div class="loading-footer">
+        <div class="loading-meta">
+          <span id="loading-phase">Preparing the cinematic</span>
+          <span id="loading-percent">0%</span>
+        </div>
+        <div class="loading-track" aria-hidden="true"><span id="loading-progress"></span></div>
+        <p id="loading-detail">Original motion scenes are starting while the island loads.</p>
+        <button id="loading-retry" type="button" hidden>Retry startup</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

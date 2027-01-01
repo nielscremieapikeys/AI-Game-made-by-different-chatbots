@@ -1,0 +1,13 @@
+{
+  "cinematicScenes": 7,
+  "mp4Files": 7,
+  "webmFiles": 7,
+  "posterFiles": 7,
+  "gtaoFixVerified": true,
+  "interiorSourceFiles": [
+    "architecture.ts",
+    "integration.ts"
+  ],
+  "interiorRendererIntegrated": false,
+  "productionBranchTouched": false
+}

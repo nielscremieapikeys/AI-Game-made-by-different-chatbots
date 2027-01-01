@@ -1880,7 +1880,8 @@ var gameApp = new (class {
     };
   }
 })(document.querySelector(`#view`), document.querySelector(`#ui`));
-gameApp.start().then(
+export const gameReady = gameApp.start();
+gameReady.then(
   () => {
     new URLSearchParams(location.search).has(`debug`) && Object.assign(window, { bayside: gameApp.debugApi() });
   },
