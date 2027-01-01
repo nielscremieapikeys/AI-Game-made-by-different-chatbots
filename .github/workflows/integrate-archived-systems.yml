@@ -51,7 +51,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/assets/cinematic tools/cinematic docs/cinematic docs/graphics/BLACK_SQUARE_ARTIFACTS_INVESTIGATION.md docs/integration/archive-integration-manifest.json src/loading src/styles/loading.css src/game/render/ambientOcclusion.js src/game/render/aoModel.js src/game/render/postprocessing.js src/game/interiors src/game/game/Game.js src/main.js index.html tests/cinematic-original.test.mjs tests/ambient-occlusion-integration.test.mjs tests/interior-blueprints.test.mjs
+          git add public/assets/cinematic tools/cinematic docs/cinematic docs/graphics docs/integration/archive-integration-manifest.json src/loading src/styles/loading.css src/game/render/ambientOcclusion.js src/game/render/aoModel.js src/game/render/postprocessing.js src/game/interiors src/game/game/Game.js src/main.js index.html tests/cinematic-original.test.mjs tests/ambient-occlusion-integration.test.mjs tests/interior-blueprints.test.mjs
           git diff --cached --quiet && echo "No generated integration changes to commit." && exit 0
           git commit -m "Integrate original cinematics, GTAO fix and interior blueprints"
           git push origin HEAD:integrations/archive-vibe-gtao-interiors
