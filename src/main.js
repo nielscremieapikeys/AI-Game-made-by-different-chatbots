@@ -1,15 +1,52 @@
 import './styles/game.css';
-import { preloadModelPack } from './game/assets/modelBuffer.js';
-import { preloadViceAssets } from './game/world/viceData.js';
+import './styles/loading.css';
+import { createLoadingScreen } from './loading/loadingScreen.js';
+import { subscribeLoading } from './loading/loadingBus.js';
 
-// Binary model data must be in memory before any game module builds geometry.
+const screen = createLoadingScreen();
+const unsubscribe = subscribeLoading((event) => screen.update(event));
+let cinematic = null;
+let stopped = false;
+
+screen.update({
+  progress: 0,
+  phase: 'cinematic',
+  label: 'Preparing the BAYSIDE cinematic',
+  detail: 'Original real-time scenes are starting while the island loads.',
+});
+
 async function boot() {
-  await Promise.all([preloadModelPack(), preloadViceAssets()]);
-  await import('./game/game/Game.js');
+  // The cinematic has no audio and starts muted by design, so browser autoplay
+  // rules never require a click. A CSS fallback keeps loading usable without WebGL.
+  const cinematicPromise = import('./loading/cinematicPlayer.js')
+    .then(({ startCinematic }) => {
+      if (stopped || screen.isComplete) return;
+      cinematic = startCinematic(document.querySelector('#cinematic'), {
+        onSceneChange: (scene) => screen.scene(scene),
+      });
+    })
+    .catch((error) => {
+      console.warn('Cinematic fallback:', error);
+      screen.fallback();
+    });
+
+  try {
+    const { gameReady } = await import('./game/game/Game.js');
+    await gameReady;
+    stopped = true;
+    screen.complete();
+    cinematic?.dispose();
+    unsubscribe();
+  } catch (error) {
+    stopped = true;
+    cinematic?.dispose();
+    console.error(error);
+    screen.fail(error, () => globalThis.location.reload());
+  }
+
+  // The promise is deliberately not awaited: gameplay must never wait for a
+  // cinematic chunk after the game itself is ready.
+  void cinematicPromise;
 }
 
-boot().catch((error) => {
-  console.error(error);
-  const note = document.querySelector('#title .note') ?? document.body.appendChild(document.createElement('p'));
-  note.textContent = `The game could not start: ${error instanceof Error ? error.message : String(error)}`;
-});
+void boot();

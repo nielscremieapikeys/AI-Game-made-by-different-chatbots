@@ -1,0 +1,21 @@
+#cinematic{position:fixed;inset:0;z-index:2;display:block;width:100%;height:100%;background:#07111d;pointer-events:none}
+#loading-screen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,5vw,72px);color:#f4f0e8;background:linear-gradient(180deg,#02070d35 0%,#02070d05 42%,#02070dbb 100%);pointer-events:auto;overflow:hidden}
+#loading-screen:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 78% 18%,#e7c98f16,transparent 34%),linear-gradient(110deg,#02070d66,transparent 55%)}
+#loading-screen.is-fallback{background:linear-gradient(125deg,#07111d,#173c50 45%,#0b1a29 75%,#07111d);background-size:220% 220%;animation:loading-fallback 14s ease-in-out infinite}
+#loading-screen.is-complete{opacity:0;transition:opacity .65s ease}
+.loading-brand{position:relative;max-width:560px;text-shadow:0 2px 24px #0008}
+.loading-brand .eyebrow{color:#e7c98f;font-size:11px;font-weight:600;letter-spacing:.42em;text-transform:uppercase}
+.loading-brand h1{margin:12px 0 8px;font-size:clamp(48px,9vw,116px);font-weight:200;letter-spacing:.18em;line-height:.9}
+.loading-brand p{margin:0;color:#d5dee5;font-size:clamp(11px,1.4vw,15px);letter-spacing:.22em;text-transform:uppercase}
+.loading-footer{position:relative;width:min(620px,100%);align-self:flex-end}
+.loading-meta{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:12px}
+#loading-phase{font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+#loading-percent{color:#e7c98f;font-size:28px;font-weight:200;font-variant-numeric:tabular-nums;line-height:1}
+.loading-track{height:3px;background:#ffffff24;overflow:hidden}
+#loading-progress{display:block;width:0;height:100%;background:linear-gradient(90deg,#a68a58,#f2d9a4);box-shadow:0 0 18px #e7c98f66;transition:width .25s ease}
+#loading-detail{min-height:20px;margin-top:12px;color:#c1cbd2;font-size:12px;letter-spacing:.04em}
+#loading-retry{margin-top:18px;border-color:#e7c98f88;color:#f2d9a4;pointer-events:auto}
+#loading-screen.is-error #loading-progress{background:#ff7a6b}
+@keyframes loading-fallback{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@media(max-width:640px){#loading-screen{padding:24px}.loading-brand h1{font-size:54px}.loading-footer{align-self:stretch}#loading-percent{font-size:23px}}
+@media(prefers-reduced-motion:reduce){#loading-screen.is-fallback{animation:none}#loading-progress{transition:none}}
