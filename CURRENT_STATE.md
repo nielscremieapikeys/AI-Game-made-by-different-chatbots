@@ -7,14 +7,15 @@
 - Geverifieerd: `npm test` 135/135, `npm run typecheck`, `npm run build`, startup-smoke en `node tools/smoke-loading.cjs` (`ready: true`, `errors: []`). Browsercontroles dekken zichtbare cinematic tijdens laden, cleanup naar startmenu, assets, rijden, telefoon, walk, autopilot (3.396,6 m), Robotaxi-dispatch, dag/nacht, regen, save/load en garage. Apart geverifieerd: alle zes scènes/crossfade zonder browserfouten en `disposed: true`, finale CDP-screenshots visueel geïnspecteerd, WebGL-fallback/retry, vehicle entry/exit en Reality View via `present()`.
 - Open beperkingen: geen real-GPU- of mobieltest en geen hardware-frame-time meting. Playwright-pagina-screenshots kunnen onder SwiftShader time-outen; de bestaande `tools/smoke-play.cjs` bereikte het rijden maar stopte bij zijn screenshot. De volledige `tools/smoke-cybercab.cjs` is in deze workspace niet opnieuw als één suite uitgevoerd. `main`, productie en de vaste preview-alias zijn niet gewijzigd.
 
-**Project revision:** 0.8.0 (branch `graphics/aaa-development`)
-**Updated:** 2026-12-31 (Graphics Module 2 – reflections, not yet tested in a browser)
+**Project revision:** 0.9.1 (branch `graphics/aaa-development`)
+**Updated:** 2027-01-02 (Graphics Module 2 – reflections, software-rendered browser check only)
 **Phase:** Playable Bayside/Vice Coast runtime branched from `origin/integration/cybercab-player-vehicles` (`1351998`, preserving full `main` history @ `f77fd26` and all 256 commits from PR #2) with **Phase 1 AAA Terrain & Landscape** implemented: 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & sheen, feathered urban/beach/gravel-verge biome transitions, baked local concavity AO, smooth feathered `lo`-cell road depression (eliminating the 1.4 m cliff seam), subtle Vice Beach coastal dune relief outside seawall/marina, distance-faded micro-normal perturbation, and rain-wetness shader sync. Both LODs now apply a feathered roadbed clearance (LOW 0.65 m over a 9–25 m taper, HIGH 0.15 m over 6–9 m) to positions, normals, AO, biome colours and wet-shore height. The lattice uses 56 HIGH segments and 28 LOW segments; HIGH edges facing LOW cells conform exactly to the LOW border, with live boundary refresh on cell load/unload and collider-safe base caching. The HIGH-LOW road-centre transition is 0.50 m instead of 1.4 m.
 
 ## Graphics Module 2 – reflections (2026-12-31)
 - Implemented on `graphics/aaa-development`: local reflection probe for glossy and metallic materials (medium/high), wet-ground screen-space reflections (high), planar road mirror (medium/high) and planar sea mirror (high). Details: [docs/graphics/REFLECTIONS.md](docs/graphics/REFLECTIONS.md).
-- On the base before Modules 4–6 (`69eb30f`): `npm run build` passed (78 modules), `npm test` passed 95/95 (existing tests only). Combined with Modules 1 and 4–6: not built and not tested.
-- **Not tested:** no browser run, so the new shaders have never been compiled; no visual, artefact or performance check; no new tests. A browser run with the console open is the next step before this branch is merged anywhere.
+- Checked 2027-01-02: `npm run build` passed, `npm test` 142/142, and a SwiftShader browser check showed no console errors (rain on low/medium/high, clear on high).
+- The road mirror now also covers flat raised roads.
+- Not checked: real-GPU visuals and performance, artefacts in motion.
 
 ## Graphics Module 1 – God rays and sun shafts (2026-12-31)
 - Implemented on `graphics/aaa-development`: volumetric + screen-space light shafts using scene depth and the Module 4 cascaded shadows; details in [docs/graphics/GOD_RAYS.md](docs/graphics/GOD_RAYS.md).

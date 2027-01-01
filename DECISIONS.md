@@ -259,9 +259,9 @@ The implementation and runtime material diagnostics are verified at commit `652b
 ## DEC-027 – Reflections combine a local probe, planar mirrors and screen-space tracing
 
 **Date:** 2026-12-31  
-**Status:** Implemented on `graphics/aaa-development` (Graphics Module 2), not yet tested in a browser
+**Status:** Implemented on `graphics/aaa-development` (Graphics Module 2), checked in a software-rendered browser only
 
-- No single technique fits all surfaces: curved glossy materials use a local cube probe (PMREM, same layout as the sky environment), the sea and the street level use planar mirrors, and wet ground elsewhere uses screen-space tracing of the previous frame. The sky environment stays the fallback.
+- No single technique fits all surfaces: curved glossy materials use a local cube probe (PMREM, same layout as the sky environment), the sea and flat roads use planar mirrors, and wet ground elsewhere uses screen-space tracing of the previous frame. The sky environment stays the fallback.
 - Reflected light on wet ground replaces the material's environment radiance, so Fresnel and roughness set its strength; no mirror layer is added on top of the final colour.
 - The history pass is inserted into the composer at run time, so `postprocessing.js` is not edited by this module.
 - Quality tiers switch passes on and off with uniforms; material shaders are not rebuilt on a tier change.

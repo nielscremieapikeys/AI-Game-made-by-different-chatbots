@@ -6,7 +6,7 @@
 // - Planar mirrors: the wet street at road level and the open sea.
 // - Screen-space trace: wet ground away from the mirror plane (high quality).
 import { Vector3 } from 'three';
-import { SEA_LEVEL, isCameraCut, planReflections, presetFor, seaInView } from './config.js';
+import { SEA_LEVEL, isCameraCut, planReflections, presetFor, roadMirrorHeight, seaInView } from './config.js';
 import { HistoryPass, cameraPose } from './history.js';
 import { createMaterialAdopter } from './materials.js';
 import { PlanarMirror } from './planar.js';
@@ -17,17 +17,38 @@ const ADOPT_INTERVAL = 30; // frames between searches for new reflective materia
 const PROBE_HEIGHT = 1.4; // capture point above the focus position
 const PROBE_JUMP = 25; // metres; a larger move recaptures all faces at once
 
+/**
+ * Cascaded shadows choose a cascade by view depth and are fitted to the main
+ * camera, which is meaningless for the probe's cube faces. While the probe
+ * renders, let every depth use the widest cascade. Returns the undo function.
+ */
+function useWidestCascade(sun) {
+  const cascades = sun?.shadow?._cascadeData;
+  if (!cascades) return () => {};
+  let widest = null;
+  for (const cascade of cascades) {
+    // Unused slots start at an unreachable depth.
+    if (cascade.x < 1e8 && (!widest || cascade.y > widest.y)) widest = cascade;
+  }
+  if (!widest) return () => {};
+  const saved = cascades.map((cascade) => cascade.clone());
+  for (const cascade of cascades) cascade.set(1e9, 1e9, 1e9, 0);
+  widest.set(0, 1e6, 9e5, 0);
+  return () => cascades.forEach((cascade, n) => cascade.copy(saved[n]));
+}
+
 export class ReflectionSystem {
   /**
    * `renderer` is the game's renderer wrapper (`gl`, `composer`, `quality`,
-   * `camera`). `sky`, `weather` and `ocean` are optional collaborators.
+   * `camera`). `sky`, `weather`, `ocean` and `ground` are optional collaborators.
    */
-  constructor({ renderer, scene, sky = null, weather = null, ocean = null, isWater = () => false }) {
+  constructor({ renderer, scene, sky = null, weather = null, ocean = null, ground = null, isWater = () => false }) {
     this.renderer = renderer;
     this.scene = scene;
     this.sky = sky;
     this.weather = weather;
     this.ocean = ocean;
+    this.ground = ground;
     this.isWater = isWater;
     this.uniforms = createReflectionUniforms();
     this.adopter = createMaterialAdopter(this.uniforms);
@@ -149,10 +170,14 @@ export class ReflectionSystem {
       rain,
       cameraY: camera.position.y,
       focusY: this.focus.y,
+      roadY: roadMirrorHeight(this.ground, this.focus.x, this.focus.z),
       seaVisible:
         preset.seaMirror && seaInView(camera.position.toArray(), this.viewDirection.toArray(), this.isWater),
       hasHistory: !!this.history?.valid,
     }));
+
+    this.uniforms.uBsMirrorY.value = plan.roadY;
+    if (this.weather?.plane) this.weather.plane.height = plan.roadY;
 
     // The first frame has no shadow maps yet, so capture from the second on.
     const captureProbe = plan.probe && this.frame >= 2;
@@ -201,10 +226,12 @@ export class ReflectionSystem {
       scene.backgroundIntensity = scene.environmentIntensity;
       if (dome) dome.visible = false;
     }
+    const restoreShadows = useWidestCascade(this.sky?.sun);
     try {
       if (jumped) probe.captureAll(scene, centre);
       else probe.step(scene, centre);
     } finally {
+      restoreShadows();
       shadowMap.autoUpdate = shadowUpdate;
       skipped.forEach((object, i) => {
         object.visible = visibility[i];
@@ -266,6 +293,7 @@ export class ReflectionSystem {
         probe: this.plan.probe,
         roadMirror: this.plan.roadMirror,
         seaMirror: this.plan.seaMirror,
+        roadY: this.plan.roadY,
         seaStrength: this.plan.seaStrength,
         ssr: this.plan.ssr,
       },

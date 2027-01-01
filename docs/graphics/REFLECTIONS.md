@@ -1,7 +1,7 @@
 # Realistic reflections (Graphics Module 2)
 
-**Status (2026-12-31): implemented on `graphics/aaa-development`, not yet tested in a browser.**
-The new shaders have never been compiled by a graphics driver. See [Verification](#verification).
+**Status (2027-01-02): implemented on `graphics/aaa-development`, checked in a software-rendered browser only.**
+Not yet checked on a real GPU. See [Verification](#verification).
 
 ## What each surface uses
 
@@ -10,7 +10,7 @@ The sky environment (PMREM of the sky dome, `render/dayNight.js`) stays the fall
 | Surface | low | medium | high |
 |---|---|---|---|
 | Car paint and glass, windows, glass towers, metal | sky | local probe (128) | local probe (256) |
-| Wet road, asphalt, paver, concrete, plain, roof | sky, water film | + planar mirror at street level | + screen-space reflections |
+| Wet road, asphalt, paver, concrete, plain, roof | sky, water film | + planar road mirror | + screen-space reflections |
 | Sea | analytic sky | analytic sky | + planar mirror, fading out in heavy rain |
 | Rain ripples on wet ground | no | yes | yes |
 
@@ -20,9 +20,9 @@ The sky environment (PMREM of the sky dome, `render/dayNight.js`) stays the fall
   what is off screen; screen-space reflections would leave holes and a mirror plane cannot fit them.
   A cube capture near the player is prefiltered with the same PMREM layout as the sky, so roughness,
   clearcoat and metalness keep working through three.js's own shading.
-- **Planar mirrors** for the sea and the street level: flat, large, and they show off-screen buildings
-  correctly. One plane cannot cover sloped or raised roads (about a third of the road points are more
-  than 0.35 m from the mirror height of 3.065), so:
+- **Planar mirrors** for the sea and the road: flat, large, and they show off-screen buildings
+  correctly. The road mirror takes the height of the flat road under the player (street level 3.065
+  otherwise). One plane cannot cover slopes, so:
 - **Screen-space reflections** for wet ground at any height. The trace reprojects into the previous
   frame's colour and depth, blurs by roughness, fades at screen edges and falls back to probe or sky.
 - On wet ground the reflected light replaces the material's environment light, so the existing
@@ -54,10 +54,9 @@ Hooks in existing files: `game/Game.js` (`renderWorld`, `reflectionDiagnostics`)
   light shafts or AO.
 - Module 5 reserved the slot after the AO composite for SSR and probe compositing. This module
   composites inside the material shaders instead, so AO also darkens wet reflections.
-- Cascaded shadows (Module 4) pick a cascade by view depth and are fitted to the main camera. In
-  probe and mirror renders some shadows may be missing or coarse.
-
-These points come from reading the code; the combination has not been run.
+- Cascaded shadows (Module 4) pick a cascade by view depth and are fitted to the main camera. While
+  the probe renders, every depth uses the widest cascade, so probe shadows are coarser but no longer
+  depend on the probe's view depth. Mirrors keep the normal selection.
 
 ## Cost (expected, not measured)
 
@@ -69,23 +68,27 @@ These points come from reading the code; the combination has not been run.
 
 ## Verification
 
-Run on the base before the other modules were added (`69eb30f`):
+On `1e2ae72` plus the changes of 2027-01-02:
 
-- `npm run build`: passed (78 modules).
-- `npm test`: 95/95 passed. These are the existing tests; none of them covers the new code.
+- `npm run build`: passed.
+- `npm test`: 142/142 passed, including 7 tests in `tests/reflections.test.mjs` for the pure rules
+  (mirror height, planning, material choice, camera cuts).
+- Headless Chromium with SwiftShader (software WebGL), 320×180 and 480×270: shaders compiled and the
+  game rendered without console errors on `low`, `medium` and `high` in rain and on `high` in clear
+  weather. The sea mirror rendered in clear weather. A temporary view of the raw road mirror on a
+  raised road showed sky, the car and trees mirrored in the right place.
 
-The combination with Modules 1 and 4–6 has not been built or tested.
-
-**Not done** (testing was stopped at the owner's request): no new tests, no browser run, no shader
-compile, no visual check of any surface or weather, no artefact check (ghosting, flicker, screen
-edges) and no performance or GPU measurement.
-
-On the first run, look in the browser console for `THREE.WebGLProgram: Shader Error`. The wet road
-materials include the new code on every quality level, so an error there would affect `low` as well.
+**Not done:** no real-GPU run, so no frame times or GPU load; no check for ghosting, flicker or
+screen-edge artefacts in motion; strengths have not been tuned on a real display.
 
 ## Known limits
 
-- Screen-space reflections are one frame behind and only know what was on screen.
-- The probe's parallax is approximate and the player's vehicle is not part of it.
-- The road mirror exists only at street level.
-- Thresholds and strengths are first estimates that still need tuning by eye.
+- Screen-space reflections are one frame behind and only know what was on screen; elsewhere the
+  probe and sky take over.
+- The probe's parallax is approximate and the player's vehicle is not part of it (it would reflect
+  itself). The road mirror does show the vehicle.
+- The road mirror covers street level and flat raised roads. On slopes, wet ground relies on the
+  screen-space trace (`high`) or the sky.
+- AO darkens wet reflections. Fixing that needs a change in the AO module.
+- Reflected images carry no light shafts.
+- Thresholds and strengths are first estimates.

@@ -153,7 +153,8 @@ vWetUp = normalize(mat3(modelMatrix) * objectNormal).y;`,
   reflect(e, t, n) {
     n.updateMatrixWorld();
     let r = new Vector3().setFromMatrixPosition(n.matrixWorld);
-    if (environmentState.wet < 0.02 || r.y <= xj || Math.abs(r.y - xj) > 40) return;
+    const { height } = this.plane;
+    if (environmentState.wet < 0.02 || r.y <= height || r.y - height > 40) return;
     // Nothing may sample the mirror while it is being drawn.
     ((this.uniforms.uMirror.value = 0), (this.uniforms.uReflection.value = this.blank));
     this.plane.render(e, t, n, [this.drops]);

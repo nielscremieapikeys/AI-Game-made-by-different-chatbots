@@ -1,3 +1,14 @@
+## [0.9.1] - 2027-01-02 (graphics/aaa-development – Graphics Module 2: reflection fixes)
+
+### Changed
+- The wet-road mirror follows flat raised roads instead of working only at street level.
+- The reflection probe uses the widest shadow cascade, so its shadows do not depend on the probe's view depth.
+
+### Verification
+- `npm run build` passed; `npm test` passed 142/142 (7 new in `tests/reflections.test.mjs`).
+- SwiftShader browser check: no console errors in rain on low/medium/high and in clear weather on high.
+- Not checked: real GPU, performance, artefacts in motion.
+
 ## [0.9.0] - 2027-01-01 (graphics/loading-streaming-system)
 
 ### Added

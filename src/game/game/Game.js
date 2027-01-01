@@ -234,6 +234,7 @@ var gameApp = new (class {
       sky: this.sky,
       weather: this.weather,
       ocean: this.world.ocean,
+      ground: this.world.ground,
       isWater: (x, z) => yT(x, z) < 0,
     });
     let e = this.world.kit.materials;

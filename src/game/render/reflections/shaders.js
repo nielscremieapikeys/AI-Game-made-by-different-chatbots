@@ -15,6 +15,7 @@ export function createReflectionUniforms() {
     uBsSsrOn: { value: 0 },
     uBsSsrSteps: { value: 28 },
     uBsRippleOn: { value: 0 },
+    uBsMirrorY: { value: ROAD_MIRROR_HEIGHT },
   };
 }
 
@@ -86,6 +87,7 @@ uniform sampler2D uBsHistory;
 uniform mat4 uBsPrevViewProj;
 uniform int uBsSsrSteps;
 uniform float uBsRippleOn;
+uniform float uBsMirrorY;
 
 // Expanding rings from raindrops: two offset grids with one drop per cell.
 vec2 bsRainRipple( vec2 p, float time ) {
@@ -168,7 +170,7 @@ if ( wetHere > 0.01 ) {
 	radiance = mix( radiance, getIBLRadiance( geometryViewDir, normalize( ( viewMatrix * vec4( bsFilm, 0.0 ) ).xyz ), material.roughness ), wetHere );
 	vec3 bsEye = normalize( cameraPosition - vWetPos );
 	float bsStrength = wetHere * mix( 0.85, 1.0, puddle );
-	float bsPlanar = uMirror > 0.5 ? 1.0 - smoothstep( 0.12, 0.35, abs( vWetPos.y - ROAD_MIRROR_Y ) ) : 0.0;
+	float bsPlanar = uMirror > 0.5 ? 1.0 - smoothstep( 0.12, 0.35, abs( vWetPos.y - uBsMirrorY ) ) : 0.0;
 	if ( bsPlanar < 0.999 && uBsSsrOn > 0.5 ) {
 		vec4 bsHit = bsTraceReflection( vWetPos + vec3( 0.0, 0.02, 0.0 ), reflect( - bsEye, bsFilm ), roughnessFactor, bsEye );
 		radiance = mix( radiance, bsHit.rgb, bsHit.a * bsStrength );
@@ -199,12 +201,12 @@ export function injectWetReflections(shader, uniforms) {
     uBsSsrOn: uniforms.uBsSsrOn,
     uBsSsrSteps: uniforms.uBsSsrSteps,
     uBsRippleOn: uniforms.uBsRippleOn,
+    uBsMirrorY: uniforms.uBsMirrorY,
   });
   shader.fragmentShader = shader.fragmentShader
     .replace(
       '#include <lights_physical_pars_fragment>',
       `#include <lights_physical_pars_fragment>
-#define ROAD_MIRROR_Y ${ROAD_MIRROR_HEIGHT.toFixed(3)}
 ${WET_PARS}`,
     )
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${WET_RADIANCE}`);

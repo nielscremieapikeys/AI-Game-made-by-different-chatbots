@@ -4,6 +4,25 @@
 /** Height of the flat street-level road surface that the planar wet-road mirror reflects. */
 export const ROAD_MIRROR_HEIGHT = 3.065;
 
+/** Road surfaces lie this far above the ground height the world reports. */
+const ROAD_SURFACE_LIFT = 0.065;
+
+/**
+ * Height for the wet-road mirror around a point. Flat raised roads get their
+ * own height; slopes and places away from a road keep the street level.
+ */
+export function roadMirrorHeight(ground, x, z, { reach = 4, flatness = 0.08, roadRange = 12 } = {}) {
+  if (!ground?.sample) return ROAD_MIRROR_HEIGHT;
+  const { height, roadDist } = ground.sample(x, z);
+  if (!(roadDist <= roadRange)) return ROAD_MIRROR_HEIGHT;
+  const flat = [[reach, 0], [-reach, 0], [0, reach], [0, -reach]].every(
+    ([dx, dz]) => Math.abs(ground.heightAt(x + dx, z + dz) - height) < flatness,
+  );
+  if (!flat) return ROAD_MIRROR_HEIGHT;
+  const surface = height + ROAD_SURFACE_LIFT;
+  return Math.abs(surface - ROAD_MIRROR_HEIGHT) < 0.12 ? ROAD_MIRROR_HEIGHT : surface;
+}
+
 /** Sea level. Matches `EA` in water.js. */
 export const SEA_LEVEL = 0.04;
 
@@ -76,6 +95,7 @@ export function planReflections({
   rain = 0,
   cameraY = 0,
   focusY = 0,
+  roadY = ROAD_MIRROR_HEIGHT,
   seaVisible = false,
   hasHistory = false,
 }) {
@@ -86,7 +106,7 @@ export function planReflections({
   const seaStrength =
     preset.seaMirror && seaVisible && seaHeight > 0.5 && seaHeight < 90 ? seaMirrorStrength(rain) : 0;
 
-  const roadHeight = cameraY - ROAD_MIRROR_HEIGHT;
+  const roadHeight = cameraY - roadY;
   const roadMirror =
     preset.roadMirror &&
     wetEnough &&
@@ -94,12 +114,13 @@ export function planReflections({
     roadHeight <= 40 &&
     // With screen-space reflections available, the mirror is only worth a
     // render when the player is near the street level it reflects.
-    (!preset.ssr || Math.abs(focusY - ROAD_MIRROR_HEIGHT) < 6);
+    (!preset.ssr || Math.abs(focusY - roadY) < 6);
 
   return {
     preset,
     probe: preset.probe,
     roadMirror,
+    roadY,
     seaMirror: seaStrength > 0.001,
     seaStrength,
     ssr: preset.ssr && wetEnough && hasHistory,
