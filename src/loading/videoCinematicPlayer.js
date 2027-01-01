@@ -69,6 +69,8 @@ export class VideoCinematicPlayer {
     video.replaceChildren();
     video.dataset.sceneId = scene.id;
     video.dataset.started = 'false';
+    video.dataset.playRequested = 'false';
+    video.dataset.failed = 'false';
     video.poster = scene.media.poster;
 
     // WebM is smaller in modern browsers; H.264 MP4 remains the compatibility fallback.
@@ -89,17 +91,22 @@ export class VideoCinematicPlayer {
   }
 
   play(video) {
-    if (!video || video.dataset.started === 'true') return;
+    if (!video || video.dataset.started === 'true' || video.dataset.playRequested === 'true' || video.dataset.failed === 'true') return;
+    video.dataset.playRequested = 'true';
     video.muted = true;
     const result = video.play();
-    if (result && typeof result.catch === 'function') {
+    if (result && typeof result.then === 'function') {
       result.then(() => {
         video.dataset.started = 'true';
+        video.dataset.playRequested = 'false';
       }).catch((error) => {
+        video.dataset.playRequested = 'false';
+        video.dataset.failed = 'true';
         this.onError(error instanceof Error ? error : new Error(String(error)));
       });
     } else {
       video.dataset.started = 'true';
+      video.dataset.playRequested = 'false';
     }
   }
 
