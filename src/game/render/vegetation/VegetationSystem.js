@@ -343,13 +343,13 @@ export class VegetationSystem {
   }
 
   /**
-   * @param env { camera, focus, rain, flash, wet, sun: {position, color, intensity}, push, force }
+   * @param env { camera, focus, rain, flash, wind, wet, sun: {position, color, intensity}, push, force }
    * `force` loads everything around the camera at once (debug captures, teleports).
    */
   update(dt, env) {
-    const { camera, rain = 0, flash = 0, wet = 0, sun = null, push = null, force = false } = env;
+    const { camera, rain = 0, flash = 0, wind: weatherWind = null, wet = 0, sun = null, push = null, force = false } = env;
     camera.layers.enable(DETAIL_LAYER);
-    const wind = this.wind.update(dt, { rain, flash });
+    const wind = this.wind.update(dt, { rain, flash, wind: weatherWind });
     const u = this.uniforms;
     u.uVegWindDir.value.set(wind.dirX, wind.dirZ);
     u.uVegStrength.value = wind.strength;

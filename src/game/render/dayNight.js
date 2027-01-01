@@ -13,6 +13,7 @@ import {
   Scene,
   ShaderMaterial,
   SphereGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import { Tx } from '../audio/audioEngine.js';
@@ -38,6 +39,7 @@ export var DayNightSky = class {
   night = 0;
   overcast = 0;
   flash = 0;
+  weather = null; // Module 13: { cloudCover, overcast, mist, haze, shafts, windX, windZ, cloudRays }
   quality = 'high';
   qualityPreset = SKY_QUALITY.high;
   sunDir = new Vector3(0, 1, 0);
@@ -72,6 +74,11 @@ export var DayNightSky = class {
     uCirrusOctaves: { value: 3 },
     uStormOctaves: { value: 2 },
     uCloudSelfShadow: { value: 1 },
+    uCloudDrift: { value: new Vector2() },
+    uShafts: { value: 1 },
+    uCloudRays: { value: 0 },
+    uMist: { value: 0 },
+    uFogTint: { value: new Color() },
   };
   shadows;
   sun;
@@ -183,6 +190,7 @@ export var DayNightSky = class {
       time: this.time,
       overcast: this.overcast,
       flash: this.flash,
+      weather: this.weather,
       viewX: this._forward.x,
       viewZ: this._forward.z,
     });
@@ -213,6 +221,16 @@ export var DayNightSky = class {
     u.uCloudCoverage.value = state.cloudCoverage;
     u.uOvercast.value = state.overcast;
     u.uFlash.value = state.flash;
+    const weather = this.weather;
+    if (weather) {
+      // Clouds travel downwind: move the noise lookup the opposite way.
+      const drift = u.uCloudDrift.value;
+      drift.set((drift.x - weather.windX * dt * 0.008) % 512, (drift.y - weather.windZ * dt * 0.008) % 512);
+    }
+    u.uShafts.value = weather?.shafts ?? 1;
+    u.uCloudRays.value = weather?.cloudRays ?? 0;
+    u.uMist.value = state.mist;
+    setColor(u.uFogTint.value, state.fogColor);
 
     // Cascaded sun / moon key light: direction, colour, shadow strength and
     // update cadence are all synced from the shared sky state.

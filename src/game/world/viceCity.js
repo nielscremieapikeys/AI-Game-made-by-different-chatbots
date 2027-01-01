@@ -353,6 +353,7 @@ export function buildViceCity(scene, physics, ground) {
   scene.add(group);
   return {
     group,
+    wetSurfaces: [walls, trimMaterial],
     cityDiagnostics() {
       return {
         sourceBuildingCount: data.buildings.length,

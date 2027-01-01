@@ -904,6 +904,12 @@ uniform float uCloudOctaves;
 uniform float uCirrusOctaves;
 uniform float uStormOctaves;
 uniform float uCloudSelfShadow;
+// Module 13: wind-driven drift, crepuscular rays and fog near the horizon.
+uniform vec2 uCloudDrift;
+uniform float uShafts;
+uniform float uCloudRays;
+uniform float uMist;
+uniform vec3 uFogTint;
 varying vec3 vDir;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -963,7 +969,7 @@ void main() {
   float sunRayFalloff = (1.0 - smoothstep(0.035, 0.68, sunAngle)) * smoothstep(0.035, 0.12, sunAngle);
   float sunShafts = sunRayBands * sunRayFalloff * smoothstep(0.015, 0.18, d.y) * smoothstep(0.06, 0.5, uCloud);
   float hazeVariation = 0.55 + 0.45 * noise(d.xz * 9.0 + vec2(uTime * 0.0015, -uTime * 0.001));
-  col += uSunColor * sunShafts * hazeVariation * (1.0 - uNight) * (1.0 - uOvercast * 0.8) * 0.26;
+  col += uSunColor * sunShafts * hazeVariation * (1.0 - uNight) * (1.0 - uOvercast * 0.8) * 0.26 * uShafts;
 
   // Anti-aliased solar disc; hidden once the sun is below the horizon.
   float sunVisible = smoothstep(-0.035, 0.015, uSunDir.y);
@@ -1001,7 +1007,7 @@ void main() {
       // Layer 1 - high cirrus streaks; rotated and stretched so it never lines up with the cumulus grid.
       vec2 cirrusUv = d.xz / max(d.y + 0.32, 0.32);
       cirrusUv = mat2(0.82, -0.57, 0.57, 0.82) * cirrusUv;
-      cirrusUv = cirrusUv * vec2(1.05, 2.45) + vec2(uTime * 0.0016, -uTime * 0.0009) + vec2(2.7, -1.3);
+      cirrusUv = cirrusUv * vec2(1.05, 2.45) + vec2(uTime * 0.0016, -uTime * 0.0009) + vec2(2.7, -1.3) + uCloudDrift * 0.35;
       float cirrusWarp = noise(cirrusUv * vec2(0.7, 0.45) + vec2(1.7, 4.1));
       float cirrusShape = cloudLookup(cirrusUv + vec2(cirrusWarp - 0.5, 0.0) * 0.6, uCirrusOctaves);
       cirrusShape *= 0.72 + 0.28 * noise(cirrusUv * 3.7 + vec2(uTime * 0.002, 0.0));
@@ -1017,7 +1023,7 @@ void main() {
 
       // Layer 2 - warped, multi-scale cumulus / altocumulus masses with soft edges.
       vec2 cloudUv = d.xz / max(d.y + 0.24, 0.24);
-      cloudUv = cloudUv * 1.18 + vec2(uTime * 0.0025, -uTime * 0.0007);
+      cloudUv = cloudUv * 1.18 + vec2(uTime * 0.0025, -uTime * 0.0007) + uCloudDrift;
       float cloudWarpA = noise(cloudUv * 0.44 + vec2(4.3, 1.7));
       float cloudWarpB = noise(cloudUv * 0.44 + vec2(-2.8, 8.1));
       vec2 cloudP = cloudUv + (vec2(cloudWarpA, cloudWarpB) - 0.5) * 0.72;
@@ -1055,7 +1061,7 @@ void main() {
       // Layer 3 - low fast storm deck during rain; independent projection, scale and speed.
       if (uCloudLayers > 2.5 && uOvercast > 0.04) {
         vec2 stormUv = d.xz / max(d.y + 0.085, 0.085);
-        stormUv = mat2(0.866, 0.5, -0.5, 0.866) * stormUv * 0.62 + vec2(-uTime * 0.0052, uTime * 0.0021) + vec2(7.1, 3.4);
+        stormUv = mat2(0.866, 0.5, -0.5, 0.866) * stormUv * 0.62 + vec2(-uTime * 0.0052, uTime * 0.0021) + vec2(7.1, 3.4) + uCloudDrift * 2.2;
         float stormWarp = noise(stormUv * 0.6 + vec2(2.2, -4.6));
         float stormShape = cloudLookup(stormUv * vec2(1.0, 1.35) + vec2(stormWarp - 0.5, 0.0) * 0.55, uStormOctaves);
         float stormThreshold = mix(0.86, 0.30, smoothstep(0.05, 0.95, uOvercast));
@@ -1068,6 +1074,22 @@ void main() {
         col = mix(col, stormCol, clamp(stormCover, 0.0, 1.0));
         cloudCover = max(cloudCover, stormCover * 0.92);
       }
+    }
+
+    // Crepuscular rays: a few density samples between the view ray and the sun tell how
+    // much light reaches this part of the haze through gaps in the moving cumulus.
+    float raySun = max(dot(d, uSunDir), 0.0);
+    if (uCloudRays > 0.5 && uDisc > 0.5 && raySun > 0.72 && uSunDir.y > 0.02 && uShafts > 0.01) {
+      float covered = 0.0;
+      for (int i = 0; i < 8; i++) {
+        if (float(i) >= uCloudRays) break;
+        vec3 rd = normalize(mix(d, uSunDir, (float(i) + 0.5) / uCloudRays));
+        vec2 rayUv = rd.xz / max(rd.y + 0.24, 0.24) * 1.18 + vec2(uTime * 0.0025, -uTime * 0.0007) + uCloudDrift;
+        covered += smoothstep(uCloud - 0.12, uCloud + 0.16, noise(rayUv * 1.28));
+      }
+      float open = 1.0 - covered / uCloudRays;
+      float glow = smoothstep(0.72, 0.99, raySun) * max(open - 0.35, 0.0) * smoothstep(0.02, 0.2, d.y);
+      col += uSunColor * glow * uShafts * (1.0 - uNight) * (1.0 - uOvercast) * 0.16;
     }
 
     // Lightning flash lights the cloud deck and the haze below it.
@@ -1089,6 +1111,8 @@ void main() {
       }
     }
   }
+  // Ground fog swallows the horizon and thins towards the zenith.
+  col = mix(col, uFogTint, uMist * (1.0 - smoothstep(0.02, 0.6, d.y) * 0.65));
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

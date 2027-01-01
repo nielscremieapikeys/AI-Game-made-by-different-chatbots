@@ -163,6 +163,7 @@ export function createSave() {
       traffic: `normal`,
       wallpaper: `dark`,
       weather: `clear`,
+      weatherQuality: `auto`,
     },
     history: [],
     stats: { rides: 0, fares: 0, earned: 0, stars: 0, done: [] },

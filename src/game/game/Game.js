@@ -58,6 +58,7 @@ import { CYBERCAB_CURB_ZONES, nearestCybercabCurbPlace } from '../robotaxi/cyber
 import { VehiclePhysics } from '../vehicles/vehiclePhysics.js';
 import { buildWorld } from '../world/buildWorld.js';
 import { Weather } from '../render/weather.js';
+import { nextWeatherSetting, weatherLabel, weatherType, weatherTypeIds, DYNAMIC_WEATHER } from '../weather/weatherTypes.js';
 import { VegetationSystem, createExclusion, createWorldAdapter } from '../render/vegetation/index.js';
 import { viceAssets } from '../world/viceData.js';
 import { VEHICLE_ENTRY_DURATION, VEHICLE_EXIT_DURATION, vehicleTransitionFrame } from '../vehicles/vehicleInteraction.js';
@@ -180,7 +181,8 @@ var gameApp = new (class {
         p7.z - p7.depth / 2,
         p7.x + p7.width / 2,
         p7.z + p7.depth / 2,
-      ])));
+      ], { heightAt: (x, z) => this.world.ground.heightAt(x, z) })));
+    this.weather.setQuality(this.save.settings.weatherQuality, this.save.settings.quality);
     let e = this.world.kit.materials;
     for (let [t, n, r] of [
       [`road`, 1, 0.45],
@@ -189,8 +191,12 @@ var gameApp = new (class {
       [`concrete`, 0.6, 0.3],
       [`plain`, 0.45, 0.2],
       [`roof`, 0.3, 0.25],
+      [`classic`, 0.35, 0.2],
+      [`modern`, 0.45, 0.18],
+      [`metal`, 0.5, 0.12],
     ])
       this.weather.wetten(e[t], n, r);
+    for (const material of this.vice.wetSurfaces ?? []) this.weather.wetten(material, 0.35, 0.22);
     this.buildVegetation();
     ((this.walker = new Walker(this.physics, this.scene)),
       (this.garageUi = new GarageScreen(document.getElementById(`ui`), this.scene, this.physics, this)),
@@ -581,6 +587,22 @@ var gameApp = new (class {
               ],
             ],
             [
+              `weather`,
+              `Weather`,
+              [...weatherTypeIds().map((id) => [weatherLabel(id), id]), [weatherLabel(DYNAMIC_WEATHER), DYNAMIC_WEATHER]],
+            ],
+            [
+              `weatherQuality`,
+              `Weather effects`,
+              [
+                [`Auto`, `auto`],
+                [`Low`, `low`],
+                [`Medium`, `medium`],
+                [`High`, `high`],
+                [`Ultra`, `ultra`],
+              ],
+            ],
+            [
               `dayMinutes`,
               `Length of a day`,
               [
@@ -901,6 +923,7 @@ var gameApp = new (class {
     Object.assign(this.save.settings, e);
     let t = this.save.settings.quality;
     (e.quality !== void 0 && (this.sky.setQuality(t), this.renderer.setQuality(t), pbrLibrary.setQuality(t), this.vegetation?.setQuality(t), this.viceInteriors?.setQuality(t)),
+      (e.quality !== void 0 || e.weatherQuality !== void 0) && this.weather?.setQuality(this.save.settings.weatherQuality, t),
       (this.sky.dayMinutes = this.save.settings.dayMinutes),
       this.traffic && (this.traffic.density = this.save.settings.traffic),
       this.audio.setVolume(this.save.settings.volume),
@@ -994,7 +1017,7 @@ var gameApp = new (class {
       n = !!this.robotaxi.autopilot.route;
     if (
       ((this.simTime += e),
-      this.weather.update(e, this.save.settings.weather === `rain`),
+      this.weather.update(e, { setting: this.save.settings.weather, daylight: this.sky.state.daylight }),
       this.reservations.tick(e),
       this.mode === `foot` && !n)
     ) {
@@ -1155,9 +1178,9 @@ var gameApp = new (class {
       e.take(`KeyT`) && (this.sky.time = (this.sky.time + 2) % 24),
       e.take(`KeyG`))
     ) {
-      let e = this.save.settings.weather !== `rain`;
-      (this.applySettings({ weather: e ? `rain` : `clear` }),
-        this.hud.toast(e ? `Rain: the roads get slippery` : `The rain stops`));
+      const next = nextWeatherSetting(this.save.settings.weather);
+      (this.applySettings({ weather: next }),
+        this.hud.toast(`${weatherLabel(next)}${weatherType(next)?.rain ? `: the roads get slippery` : ``}`));
     }
     if (e.take(`KeyJ`) && this.mode === `drive` && this.car.spec.police) {
       this.policeSirenActive = !this.policeSirenActive;
@@ -1540,7 +1563,7 @@ var gameApp = new (class {
     }
     let u = n || this.mode === `garage` ? 0 : e;
     this.updateVegetation(u, l);
-    (this.weather.follow(l.position),
+    (this.presentWeather(l),
       this.world.terrain.setWet?.(environmentState.wet),
       this.world.terrain.material.color.setScalar(1 - 0.06 * environmentState.wet),
       (this.sky.overcast = this.weather.rain),
@@ -1626,6 +1649,7 @@ var gameApp = new (class {
       seaDistance: Math.max(0, yT(s.x, s.z)),
       paused: n || this.mode === `title`,
       rain: this.weather.rain,
+      weatherWind: this.weather.model.wind.strength,
       indoors: !!this.interiorId || yS(s.x, s.z),
       siren: this.mode === `drive` && this.policeSirenActive && !!r.spec.police,
     });
@@ -1658,12 +1682,19 @@ var gameApp = new (class {
     }
     this.vegetation.attachWind(this.scene, { geometries: palms });
   }
+  // Precipitation, ocean and sky inputs that follow the camera every rendered frame.
+  presentWeather(camera) {
+    this.weather.follow(camera.position, { sheltered: !!this.interiorId });
+    this.world.ocean.setWeather?.({ rain: this.weather.rain, wind: this.weather.model.wind.strength });
+    this.sky.weather = this.weather.skyInput();
+  }
   updateVegetation(dt, camera, force = false) {
     this.vegetation.update(dt, {
       camera,
       force,
       rain: this.weather.rain,
       flash: this.weather.flash,
+      wind: this.weather.model.wind,
       wet: environmentState.wet,
       sun: this.sky.sun,
       push: this.mode === `drive` ? this.model.root.position : this.mode === `foot` ? this.walker.root.position : null,
@@ -2073,6 +2104,7 @@ var gameApp = new (class {
         const focus = this.focusPoint();
         this.sky.overcast = this.weather.rain;
         this.sky.flash = this.weather.flash;
+        this.sky.weather = this.weather.skyInput();
         this.sky.update(0, this.chase.camera, focus);
         this.renderer.setNight(this.sky.night);
         this.world.setNight(this.sky.night, focus);
@@ -2082,11 +2114,15 @@ var gameApp = new (class {
       },
       syncWeatherView: () => {
         const camera = this.chase.camera;
-        this.weather.follow(camera.position);
+        this.presentWeather(camera);
         if (this.save.settings.quality !== `low`) this.weather.reflect(this.renderer.gl, this.scene, camera);
         this.weather.done();
       },
+      setWeather: (type, options) => this.weather.setWeather(type, options),
+      setWeatherTransition: (seconds) => this.weather.setTransitionDuration(seconds),
+      setWind: (wind) => (wind ? this.weather.setWind(wind) : this.weather.clearWind()),
       weatherDiagnostics: () => ({
+        ...this.weather.getState(),
         rain: this.weather.rain,
         wet: environmentState.wet,
         dropletsVisible: this.weather.drops.visible,
@@ -2107,7 +2143,7 @@ var gameApp = new (class {
       }),
       shadowDiagnostics: () => this.sky.shadows.diagnostics(),
       vegetationDiagnostics: () => this.vegetation.diagnostics(),
-      advanceWind: (seconds) => { for (let i = 0; i < seconds * 10; i++) this.vegetation.wind.update(0.1, { rain: this.weather.rain }); },
+      advanceWind: (seconds) => { for (let i = 0; i < seconds * 10; i++) this.vegetation.wind.update(0.1, { rain: this.weather.rain, wind: this.weather.model.wind }); },
       aoDiagnostics: () => this.renderer.aoDiagnostics(),
       renderFrame: () => this.renderer.render(),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),

@@ -27,11 +27,14 @@ export class WindModel {
     const step = Math.min(Math.max(dt, 0), 0.25);
     if (step === 0) return this;
     this.time += step;
-    const target = windTarget(weather, this.time);
+    // The weather system (Module 13) drives the wind; `windTarget` remains the
+    // fallback for callers that only know rain and lightning.
+    const driven = weather?.wind;
+    const target = driven ? clamp01(driven.strength) : windTarget(weather, this.time);
     // Wind picks up faster than it settles.
     const tau = target > this.strength ? 2.5 : 6;
     this.strength += (target - this.strength) * (1 - Math.exp(-step / tau));
-    this.angle = 0.7 + (valueNoise(this.time / 90, 3.5, 5) - 0.5) * 1.1;
+    this.angle = driven ? driven.angle : 0.7 + (valueNoise(this.time / 90, 3.5, 5) - 0.5) * 1.1;
     this.dirX = Math.cos(this.angle);
     this.dirZ = Math.sin(this.angle);
     this.travel = (this.travel + step * (3 + this.strength * 9)) % 4096;

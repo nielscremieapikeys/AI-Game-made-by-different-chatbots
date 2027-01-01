@@ -13,6 +13,7 @@ import {
 import { a7 } from '../world/layout.js';
 import { xT } from '../ui/mapDrawing.js';
 import { dO } from './postprocessing.js';
+import { RAIN_RIPPLE_GLSL } from './rainGlsl.js';
 export function bA(e) {
   let t = new CatmullRomCurve3(
       e.points.map(([e, t]) => new Vector3(e, 0, t)),
@@ -86,6 +87,9 @@ ${SA}
 ${dO}
 uniform vec3 uFogColor;
 uniform float uFogDensity;
+uniform float uRain;
+uniform float uChop;
+${RAIN_RIPPLE_GLSL}
 varying vec3 vWorld;
 varying float vDist;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -113,9 +117,11 @@ void main() {
     float s = i == 0 ? 0.55 : 1.7;
     vec2 p = vWorld.xz * s + uTime * (i == 0 ? vec2(0.4, -0.5) : vec2(-0.7, -0.35));
     float h = noise(p);
-    slope += vec2(noise(p + vec2(e, 0.0)) - h, noise(p + vec2(0.0, e)) - h) / e * (i == 0 ? 0.11 : 0.06) * (1.0 - smoothstep(60.0, 300.0, vDist));
+    slope += vec2(noise(p + vec2(e, 0.0)) - h, noise(p + vec2(0.0, e)) - h) / e * (i == 0 ? 0.11 : 0.06) * (1.0 + uChop * 1.4) * (1.0 - smoothstep(60.0, 300.0, vDist));
   }
   slope *= fade;
+  // Raindrop rings near the camera (Module 13).
+  if (uRain > 0.01 && vDist < 55.0) slope += rainRipple(vWorld.xz * 0.8, uTime) * uRain * (1.0 - smoothstep(25.0, 55.0, vDist));
   vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 v = normalize(cameraPosition - vWorld);
   float nv = max(dot(n, v), 0.0);
@@ -222,6 +228,8 @@ export var TA = class {
           },
           uFogColor: { value: new Color() },
           uFogDensity: { value: 4e-4 },
+          uRain: { value: 0 },
+          uChop: { value: 0 },
         },
         vertexShader: CA,
         fragmentShader: wA,
@@ -234,6 +242,11 @@ export var TA = class {
       (this.mesh.frustumCulled = !1),
       (this.mesh.renderOrder = 2),
       e.add(this.mesh));
+  }
+  /** Rain rings and wind chop; both 0..1. */
+  setWeather({ rain = 0, wind = 0 } = {}) {
+    this.material.uniforms.uRain.value = rain;
+    this.material.uniforms.uChop.value = Math.max(0, wind - 0.22);
   }
   update(e, t) {
     (this.mesh.position.set(Math.round(e.position.x / 4) * 4, 0, Math.round(e.position.z / 4) * 4),

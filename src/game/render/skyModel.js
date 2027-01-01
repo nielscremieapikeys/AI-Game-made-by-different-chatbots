@@ -143,6 +143,7 @@ export const SKY_QUALITY = {
 export const MOON_COLOR = hexToLinear('#7d93c9');
 const MOON_CLOUD_COLOR = [0.42, 0.52, 0.72];
 export const FOG_DENSITY_RAIN = 0.0009; // FogExp2 density at full overcast (keeps 500 m readable)
+export const FOG_DENSITY_MIST = 0.0048; // fog weather: about 200 m of useful sight
 const BETA_R = [0.046, 0.108, 0.265]; // Rayleigh scattering (blue-weighted)
 const BETA_M = [0.017, 0.019, 0.022]; // Mie / aerosol scattering (near neutral)
 const TWILIGHT = [1.0, 0.45, 0.18]; // residual warm band while the sun is just below the horizon
@@ -308,6 +309,7 @@ export function createSkyState() {
     time: 16.4,
     phase: 'afternoon',
     overcast: 0,
+    mist: 0,
     flash: 0,
     night: 0,
     daylight: 1,
@@ -362,10 +364,14 @@ function applyWeatherGrey(color, mix, darken) {
 }
 
 // Evaluates the complete sky, lighting, fog and cloud state for one frame.
-// options: { time, overcast, flash, viewX, viewZ }.
+// options: { time, overcast, flash, viewX, viewZ, weather: { cloudCover, overcast, mist, haze } }.
 export function evaluateSky(state, options = {}) {
   const time = ((Number(options.time) || 0) % 24 + 24) % 24;
-  const overcast = clamp01(Number(options.overcast) || 0);
+  const weather = options.weather ?? null;
+  // Rain (options.overcast) and the weather type can both close the sky.
+  const overcast = clamp01(Math.max(Number(options.overcast) || 0, Number(weather?.overcast) || 0));
+  const mist = clamp01(Number(weather?.mist) || 0);
+  const extraHaze = clamp01(Number(weather?.haze) || 0);
   const flash = clamp01(Number(options.flash) || 0);
   const viewX = Number.isFinite(options.viewX) ? options.viewX : 0;
   const viewZ = Number.isFinite(options.viewZ) ? options.viewZ : -1;
@@ -374,6 +380,7 @@ export function evaluateSky(state, options = {}) {
   state.time = time;
   state.phase = phaseForTime(time);
   state.overcast = overcast;
+  state.mist = mist;
   state.flash = flash;
   for (let i = 0; i < 3; i += 1) {
     state.sunDir[i] = path.sunDir[i];
@@ -417,22 +424,23 @@ export function evaluateSky(state, options = {}) {
   applyWeatherGrey(state.cloudLit, overcast * 0.9, overcast * 0.3);
   applyWeatherGrey(state.cloudShade, overcast * 0.9, overcast * 0.08);
 
-  state.turbidity = clamp(baseTurbidity + overcast * 1.4, 0.4, 4.0);
+  state.turbidity = clamp(baseTurbidity + overcast * 1.4 + extraHaze * 0.6, 0.4, 4.0);
   state.rayleigh = baseRayleigh * (1 - 0.45 * overcast);
-  state.haze = clamp01(baseHaze + overcast * 0.5);
+  state.haze = clamp01(baseHaze + overcast * 0.5 + extraHaze * 0.25);
   state.mieG = 0.78;
 
   // Cloud deck: coverage and shader threshold share one source of truth. The clear-sky
   // threshold sits above the mean of the cloud noise so fair weather leaves open blue
   // between separate cumulus masses instead of a closed grey blanket.
-  const cloudCoverage = lerp(0.34, 0.96, overcast);
+  const fairCover = Number.isFinite(weather?.cloudCover) ? clamp01(weather.cloudCover) : 0.34;
+  const cloudCoverage = lerp(fairCover, 0.96, overcast);
   state.cloudCoverage = cloudCoverage;
   state.cloudThreshold = lerp(0.78, 0.18, cloudCoverage);
 
   // Directional daylight and moon fill. The sun fades out before it drops below the
   // horizon, then the moon (opposite arc) takes over as a soft blue key light.
   const sunAbove = smoothstep(-0.035, 0.05, elevation);
-  const sunIntensity = baseLight * sunAbove * (1 - 0.76 * overcast);
+  const sunIntensity = baseLight * sunAbove * (1 - 0.76 * overcast) * (1 - 0.45 * mist);
   const moonVisibility = smoothstep(-0.02, -0.14, elevation);
   const moonIntensity = 0.68 * moonVisibility * (1 - 0.55 * overcast);
   const useMoon = elevation < -0.035;
@@ -461,10 +469,11 @@ export function evaluateSky(state, options = {}) {
 
   // Aerial perspective: clear-weather fog + rain/thick-haze blend, always bounded so the
   // city keeps its depth instead of dissolving into an opaque wall of mist.
-  state.fogDensity = baseFog + (FOG_DENSITY_RAIN - baseFog) * overcast;
+  state.fogDensity = lerp(baseFog + (FOG_DENSITY_RAIN - baseFog) * overcast, FOG_DENSITY_MIST, mist);
   state.environmentScale = 1 - 0.22 * overcast;
 
   horizonFogColor(state, viewX, viewZ, state.fogColor);
+  if (mist > 0) applyWeatherGrey(state.fogColor, mist * 0.7, 0);
   return state;
 }
 

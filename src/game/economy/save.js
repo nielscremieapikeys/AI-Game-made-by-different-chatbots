@@ -1,4 +1,6 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { normalizeWeatherSetting } from '../weather/weatherTypes.js';
+import { WEATHER_QUALITY_SETTINGS } from '../weather/weatherQuality.js';
 import { Vector3 } from 'three';
 import { E5, e7 } from '../garage/parts.js';
 import { VEHICLES } from '../vehicles/catalog.js';
@@ -75,7 +77,8 @@ export function validateSave(e) {
         profile: [`chill`, `standard`, `brisk`].includes(i.profile) ? i.profile : `standard`,
         traffic: [`off`, `light`, `normal`].includes(i.traffic) ? i.traffic : `normal`,
         wallpaper: i.wallpaper === `light` ? `light` : `dark`,
-        weather: i.weather === `rain` ? `rain` : `clear`,
+        weather: normalizeWeatherSetting(i.weather),
+        weatherQuality: WEATHER_QUALITY_SETTINGS.includes(i.weatherQuality) ? i.weatherQuality : `auto`,
       },
       history: c,
       ledger: (Array.isArray(t.ledger) ? t.ledger : [])
