@@ -103,7 +103,6 @@ export class ReflectionSystem {
 
     if (!preset.ssr) this.releaseHistory();
     this.uniforms.uBsSsrSteps.value = preset.ssrSteps ?? 0;
-    this.uniforms.uBsRippleOn.value = preset.rainRipples ? 1 : 0;
     this.needsAdopt = preset.probe;
     this.disableScreenUniforms();
   }
@@ -209,7 +208,8 @@ export class ReflectionSystem {
     const shadowMap = this.renderer.gl.shadowMap;
     const shadowUpdate = shadowMap.autoUpdate;
     const drops = this.weather?.drops;
-    const skipped = drops ? [...hidden, drops] : hidden;
+    const splashes = this.weather?.precipitation?.splashes;
+    const skipped = [...hidden, drops, splashes].filter(Boolean);
     const visibility = skipped.map((object) => object.visible);
     const dome = this.sky?.dome;
     const domeVisible = dome?.visible;

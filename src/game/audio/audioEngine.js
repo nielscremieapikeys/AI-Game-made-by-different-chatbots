@@ -240,7 +240,11 @@ export var AudioEngine = class {
       this.loop(`whine`, d * wx(a / 28, 0, 1) * 0.2, 0.55 + a / 28),
       this.loop(`regen`, d * (a > 4 && (e.braking || (!e.riding && e.throttle < 0.05)) ? 0.14 : 0), 0.7 + a / 40),
       this.loop(`tire`, i * wx(a / 24, 0, 1) * 0.3, 0.7 + a / 60),
-      this.loop(`wind`, i * wx(a / 65, 0, 1) ** 2 * 0.8, 0.9 + a / 160),
+      this.loop(
+        `wind`,
+        Math.max(i * wx(a / 65, 0, 1) ** 2 * 0.8, e.paused ? 0 : wx((e.weatherWind ?? 0) - 0.4, 0, 0.6) * (e.indoors ? 0.06 : 0.3)),
+        0.9 + a / 160,
+      ),
       this.loop(`brake`, i * (e.braking && !u && a > 9 ? 0.22 : 0)),
       this.loop(`drift`, i * wx(e.slip, 0, 1) * 0.45, 0.9 + a / 120));
     const sirenActive = !!e.siren && !e.paused;
@@ -249,7 +253,9 @@ export var AudioEngine = class {
     this.loop(`sirenYelp`, sirenActive ? 0.08 + (1 - sirenPhase) * 0.18 : 0, 0.96 + (1 - sirenPhase) * 0.14);
     let f = e.indoors ? 0.25 : 1;
     (this.loop(`sea`, r * wx(1 - e.seaDistance / 180, 0, 1) * 0.55 * f),
-      this.loop(`downpour`, r * e.rain * 0.55 * (e.indoors ? 0.3 : 1)),
+      // Light rain patters, heavy rain roars: crossfade the two recordings.
+      this.loop(`drizzle`, r * wx(e.rain / 0.35, 0, 1) * (1 - wx((e.rain - 0.35) / 0.5, 0, 1)) * 0.45 * (e.indoors ? 0.3 : 1)),
+      this.loop(`downpour`, r * e.rain * wx((e.rain - 0.35) / 0.5, 0, 1) * 0.55 * (e.indoors ? 0.3 : 1)),
       this.loop(`lounge`, r * (e.indoors ? 0.3 : 0)));
   }
 };

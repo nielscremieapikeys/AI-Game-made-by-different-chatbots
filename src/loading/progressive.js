@@ -37,6 +37,7 @@ export const LOADING_STAGES = Object.freeze([
     id: 'world', label: 'Roads, districts and buildings', modules: Object.freeze([
       spec('building-kit', () => import('../game/world/buildingKit.js'), ['vS', 'yS']),
       spec('garage-building', () => import('../game/world/garageBuilding.js'), ['SS']),
+      spec('venue-runtime', () => import('../game/interiors/venueRuntime.js'), ['equippedWardrobeColor', 'ensureVenueProgress', 'recordVenueVisit']),
       spec('build-world', () => import('../game/world/buildWorld.js'), ['buildWorld']),
       spec('vice-city', () => import('../game/world/viceCity.js'), ['buildViceCity']),
       spec('vice-interiors', () => import('../game/world/viceInteriors.js'), ['buildViceInteriors']),
@@ -50,6 +51,8 @@ export const LOADING_STAGES = Object.freeze([
       spec('postprocessing', () => import('../game/render/postprocessing.js'), ['uO']),
       spec('day-night', () => import('../game/render/dayNight.js'), ['DayNightSky']),
       spec('weather', () => import('../game/render/weather.js'), ['Weather']),
+      spec('weather-types', () => import('../game/weather/weatherTypes.js'), ['nextWeatherSetting', 'weatherLabel', 'weatherType', 'weatherTypeIds', 'DYNAMIC_WEATHER']),
+      spec('vegetation', () => import('../game/render/vegetation/index.js'), ['VegetationSystem', 'createExclusion', 'createWorldAdapter']),
       spec('reflections', () => import('../game/render/reflections/index.js'), ['ReflectionSystem']),
       spec('contact-shadows', () => import('../game/render/contactShadows.js'), ['attachVehicleContactShadow']),
       spec('reality-view', () => import('../game/render/realityView.js'), ['RealityView']),

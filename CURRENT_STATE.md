@@ -30,6 +30,13 @@
 - `npm test` 130/130, `npm run build` passed, headless SwiftShader shader/render check without errors.
 - Not checked: real-GPU quality or frame time, mobile. The full browser smoke test was not run on the merged state (before the merge it failed in this environment at the driver-door assertion, also without these changes).
 
+## Module 13 - Dynamic weather (2027-01-01, branch `integrations/module-13-weather`)
+- Built on `a92124e` (modules 3, 4, 5, 6, 8, 9). Modules 1, 2, 7, 10, 11, 12 are not on this branch. See `docs/graphics/WEATHER.md`.
+
+## Graphics Module 8 - Vegetation (2026-12-31, branch `graphics/module-8-vegetation`)
+- `npm test` 127/127, `npm run build` passed, `tools/smoke-cybercab.cjs` at 320x180 under SwiftShader passed (`ready: true`, `errors: []`), 0 trunks inside structures or on the carriageway.
+- Not checked: real-GPU quality and frame rate, Vercel preview. See `docs/graphics/VEGETATION.md`.
+
 ## Graphics Module 6 – Advanced PBR materials verification (2026-12-30)
 - Implemented on `graphics/aaa-development`: a deterministic pure-JS procedural PBR texture synthesizer (`src/game/render/pbrTextures.js`, new; 21 tileable texture families, albedo sRGB / normal-roughness-metalness linear `NoColorSpace`, full mipmaps, anisotropy 4/8/16) and a central material library (`src/game/render/pbrMaterials.js`, new; 34 presets, colour variants, `get()` cache, in-place `enhance()` preserving authored maps/emissives, `setQuality()` with old-set disposal, `dispose()`, `diagnostics()`, `createCarPaint()`). Details: [docs/graphics/PBR_MATERIALS.md](docs/graphics/PBR_MATERIALS.md).
 - Integration: Bayside kit roads/asphalt/paver/concrete get generated roughness (grain, joints, cracks, patches) while keeping photo/canvas normals; `classic`/`plain`/`modern`/`roof`/`metal` and vegetation/rock get generated normal/roughness/metalness; Vice City walls/trim/furniture, Vice interiors floor/walls/brass/wood/fabrics, Vice Marina timber/rust/chrome/hull/glass/buoy and vehicle paint/trim/tyres/leather/fabric/wheels all use the shared library. Terrain shader and LOD systems untouched; Module 2 still analysis-only.

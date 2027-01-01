@@ -1,4 +1,6 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { DYNAMIC_WEATHER, weatherLabel, weatherTypeIds } from '../weather/weatherTypes.js';
+import { WEATHER_QUALITY_SETTINGS } from '../weather/weatherQuality.js';
 import { xO } from './hud.js';
 export var Menus = class {
   actions;
@@ -44,7 +46,8 @@ export var Menus = class {
       <button class="primary" data-a="resume">Resume</button>
       <label class="field">Graphics <select data-s="quality">${n(`low`, `Low (fast shadows) · light AO`, e.quality)}${n(`medium`, `Medium (cascaded shadows) · AO`, e.quality)}${n(`high`, `High (full shadows and bloom) · full AO`, e.quality)}</select></label>
       <label class="field">Light shafts <select data-s="godRays">${n(`off`, `Off`, e.godRays)}${n(`low`, `Low (screen-space)`, e.godRays)}${n(`high`, `High (volumetric on High graphics)`, e.godRays)}</select></label>
-      <label class="field">Weather <select data-s="weather">${n(`clear`, `Clear`, e.weather)}${n(`rain`, `Rain`, e.weather)}</select></label>
+      <label class="field">Weather <select data-s="weather">${[...weatherTypeIds(), DYNAMIC_WEATHER].map((id) => n(id, weatherLabel(id), e.weather)).join(``)}</select></label>
+      <label class="field">Weather effects <select data-s="weatherQuality">${WEATHER_QUALITY_SETTINGS.map((id) => n(id, id[0].toUpperCase() + id.slice(1), e.weatherQuality)).join(``)}</select></label>
       <label class="field">Volume <input type="range" min="0" max="1" step="0.05" value="${e.volume}" data-s="volume"></label>
       <label class="field">Full day lasts <select data-s="dayMinutes">${n(0, `Time frozen`, e.dayMinutes)}${n(12, `12 minutes`, e.dayMinutes)}${n(24, `24 minutes`, e.dayMinutes)}${n(96, `96 minutes`, e.dayMinutes)}</select></label>
       <label class="field">Camera <select data-s="camera">${n(0, `Close`, e.camera)}${n(1, `Standard`, e.camera)}${n(2, `Far`, e.camera)}${n(3, `First person`, e.camera)}</select></label>
@@ -75,7 +78,7 @@ export var Menus = class {
             t === `quality`
               ? { quality: e.value }
               : {
-                  [t]: t === `profile` || t === `traffic` || t === `weather` || t === `godRays` ? e.value : Number(e.value),
+                  [t]: t === `profile` || t === `traffic` || t === `weather` || t === `weatherQuality` || t === `godRays` ? e.value : Number(e.value),
                 },
           );
         }),

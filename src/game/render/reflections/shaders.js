@@ -14,7 +14,6 @@ export function createReflectionUniforms() {
     uBsPrevViewProj: { value: new Matrix4() },
     uBsSsrOn: { value: 0 },
     uBsSsrSteps: { value: 28 },
-    uBsRippleOn: { value: 0 },
     uBsMirrorY: { value: ROAD_MIRROR_HEIGHT },
   };
 }
@@ -79,31 +78,15 @@ export function injectProbe(shader, uniforms) {
   return true;
 }
 
-// Rain ripples and screen-space tracing for wet ground. `wetHash`, `wetNoise`
+// Screen-space tracing for wet ground (raindrop rings come from Module 13). `wetHash`, `wetNoise`
 // and the weather uniforms are declared by Weather.wetten.
 const WET_PARS = /* glsl */ `
 uniform float uBsSsrOn;
 uniform sampler2D uBsHistory;
 uniform mat4 uBsPrevViewProj;
 uniform int uBsSsrSteps;
-uniform float uBsRippleOn;
 uniform float uBsMirrorY;
 
-// Expanding rings from raindrops: two offset grids with one drop per cell.
-vec2 bsRainRipple( vec2 p, float time ) {
-	vec2 slope = vec2( 0.0 );
-	for ( int layer = 0; layer < 2; layer ++ ) {
-		vec2 q = p * ( layer == 0 ? 2.6 : 3.7 ) + float( layer ) * 31.7;
-		vec2 cell = floor( q );
-		float seed = wetHash( cell + 3.1 );
-		vec2 away = fract( q ) - 0.3 - 0.4 * vec2( wetHash( cell + 17.0 ), wetHash( cell + 41.0 ) );
-		float dist = length( away );
-		float phase = fract( time * ( 1.2 + 0.6 * seed ) + seed * 7.0 );
-		float gap = dist - phase * 0.24;
-		slope += away / max( dist, 0.001 ) * sin( gap * 55.0 ) * ( 1.0 - smoothstep( 0.0, 0.06, abs( gap ) ) ) * ( 1.0 - phase );
-	}
-	return slope;
-}
 
 // Marches the reflected ray through the previous frame's depth, reprojected
 // into that frame's view, so nothing from the frame being drawn is needed.
@@ -162,11 +145,8 @@ if ( wetHere > 0.01 ) {
 	// A water film reflects from its own surface, which is flat in puddles.
 	vec3 bsSurface = transformNormalByInverseViewMatrix( normal, viewMatrix );
 	vec3 bsFilm = normalize( mix( bsSurface, vec3( 0.0, 1.0, 0.0 ), puddle ) );
-	float bsRain = uBsRippleOn * smoothstep( 0.05, 0.5, uRain ) * ( 1.0 - smoothstep( 6.0, 20.0, distance( cameraPosition, vWetPos ) ) );
-	if ( bsRain > 0.0 ) {
-		vec2 bsSlope = bsRainRipple( vWetPos.xz, uTime ) * 0.22 * bsRain;
-		bsFilm = normalize( bsFilm + vec3( bsSlope.x, 0.0, bsSlope.y ) );
-	}
+	// Module 13 computes the raindrop rings (wetRings); keep them on the water film.
+	bsFilm = normalize( bsFilm + vec3( wetRings.x, 0.0, wetRings.y ) );
 	radiance = mix( radiance, getIBLRadiance( geometryViewDir, normalize( ( viewMatrix * vec4( bsFilm, 0.0 ) ).xyz ), material.roughness ), wetHere );
 	vec3 bsEye = normalize( cameraPosition - vWetPos );
 	float bsStrength = wetHere * mix( 0.85, 1.0, puddle );
@@ -200,7 +180,6 @@ export function injectWetReflections(shader, uniforms) {
     uBsPrevViewProj: uniforms.uBsPrevViewProj,
     uBsSsrOn: uniforms.uBsSsrOn,
     uBsSsrSteps: uniforms.uBsSsrSteps,
-    uBsRippleOn: uniforms.uBsRippleOn,
     uBsMirrorY: uniforms.uBsMirrorY,
   });
   shader.fragmentShader = shader.fragmentShader

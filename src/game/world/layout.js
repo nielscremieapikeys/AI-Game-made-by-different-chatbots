@@ -2,6 +2,7 @@
 import { e7 } from '../garage/parts.js';
 import { VEHICLES } from '../vehicles/catalog.js';
 import { VICE_DISCOVERIES, VICE_JUNCTIONS, VICE_ROADS, viceShore } from './viceLayout.js';
+import { createVenueProgress } from '../interiors/venueRuntime.js';
 export var a7 = 5600; // world edge length (m); covers the island and Vice Coast
 
 export var o7 = { x0: -420, x1: 420, z0: 1209, z1: 1235 };
@@ -163,6 +164,7 @@ export function createSave() {
       traffic: `normal`,
       wallpaper: `dark`,
       weather: `clear`,
+      weatherQuality: `auto`,
     },
     history: [],
     stats: { rides: 0, fares: 0, earned: 0, stars: 0, done: [] },
@@ -171,5 +173,6 @@ export function createSave() {
     topSpeed: 0,
     sprints: {},
     notes: ``,
+    venueState: createVenueProgress(),
   };
 }

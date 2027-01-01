@@ -62,6 +62,19 @@ module.exports = async (page, out) => {
   await pollUntil(state, (value) => value.mode === 'drive', 'game to enter drive mode');
   await pumpFrames(1);
 
+  // Graphics Module 8: vegetation is live, streamed, windy and wired to the existing palms.
+  const vegetation = await page.evaluate(() => {
+    window.bayside.renderSky();
+    return window.bayside.vegetationDiagnostics();
+  });
+  assert.equal(vegetation.module, 'VEGETATION');
+  assert.ok(vegetation.trees > 3000, `trees: ${vegetation.trees}`);
+  assert.ok(Object.keys(vegetation.species).length >= 5, 'several tree species should be placed');
+  assert.ok(vegetation.groundInstances > 500, `ground cover: ${vegetation.groundInstances}`);
+  assert.ok(vegetation.hedges > 500 && vegetation.shrubs > 500);
+  assert.ok(vegetation.palmMeshes > 0, 'palms should share the wind system');
+  assert.ok(vegetation.wind.strength > 0.1);
+
   const surfaceMaterials = await page.evaluate(() => window.bayside.surfaceMaterialDiagnostics());
   for (const name of ['road', 'asphalt', 'paver', 'concrete']) {
     assert.equal(surfaceMaterials[name].hasRoughnessMap, true, `${name} should use a roughness map`);
@@ -496,6 +509,22 @@ module.exports = async (page, out) => {
     'fog should thin as the weather clears');
   assert.ok(dryingSky.daylightIntensity > rainySky.daylightIntensity, 'daylight should return as clouds clear');
 
+  // Module 13: every weather type renders in the real game without losing the frame,
+  // and fog visibly thickens the scene fog. Restores clear weather afterwards.
+  for (const type of ['partlyCloudy', 'overcast', 'lightRain', 'fog', 'clear']) {
+    const sample = await page.evaluate((id) => {
+      window.bayside.setWeather(id, { immediate: true });
+      window.bayside.advance(0.5);
+      window.bayside.renderSky();
+      window.bayside.syncWeatherView();
+      window.bayside.renderFrame();
+      return { weather: window.bayside.weatherDiagnostics(), sky: window.bayside.skyDiagnostics() };
+    }, type);
+    assert.equal(sample.weather.type, type);
+    assert.equal(sample.weather.dropletsVisible, type === 'lightRain', `rain particles during ${type}`);
+    if (type === 'fog') assert.ok(sample.sky.fogDensity > 0.004, `fog density: ${sample.sky.fogDensity}`);
+  }
+
   // Check real street-light influence in both cities using their existing lamp data.
   // Restore night after the rain (midday) sky check so lamps are expected to glow.
   await page.evaluate(() => window.bayside.time(23));
@@ -663,8 +692,21 @@ module.exports = async (page, out) => {
   assert.equal(trafficInfrastructure.viceCrosswalkStripes, 360);
 
   const interiorDiagnostics = await page.evaluate(() => window.bayside.interiorDiagnostics());
-  assert.equal(interiorDiagnostics.rooms.length, 3);
-  assert.equal(interiorDiagnostics.entrances.length, 3);
+  const expectedVenueIds = [
+    'hotel-lobby',
+    'neon-club',
+    'boutique-shop',
+    'neon-flamingo-diner',
+    'vice-garage',
+    'coral-arcade',
+  ];
+  assert.equal(interiorDiagnostics.rooms.length, expectedVenueIds.length);
+  assert.equal(interiorDiagnostics.entrances.length, expectedVenueIds.length);
+  assert.deepEqual(
+    interiorDiagnostics.rooms.map((room) => room.id).sort(),
+    [...expectedVenueIds].sort(),
+    'all six Module 9 venues should be available in the browser runtime',
+  );
   for (const entrance of interiorDiagnostics.entrances) {
     await page.evaluate(({ x, z }) => window.bayside.walk(x, z), { x: entrance.x, z: entrance.z });
     await page.evaluate(() => window.bayside.key('KeyE'));

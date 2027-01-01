@@ -37,7 +37,6 @@ export const REFLECTION_PRESETS = Object.freeze({
     roadMirror: false,
     seaMirror: false,
     ssr: false,
-    rainRipples: false,
   }),
   // Local probe and the wet-road planar mirror.
   medium: Object.freeze({
@@ -51,7 +50,6 @@ export const REFLECTION_PRESETS = Object.freeze({
     mirrorScale: 0.5,
     seaMirror: false,
     ssr: false,
-    rainRipples: true,
   }),
   // Adds screen-space reflections for wet ground and a planar sea mirror.
   high: Object.freeze({
@@ -67,7 +65,6 @@ export const REFLECTION_PRESETS = Object.freeze({
     seaMirrorScale: 0.35,
     ssr: true,
     ssrSteps: 28,
-    rainRipples: true,
   }),
 });
 

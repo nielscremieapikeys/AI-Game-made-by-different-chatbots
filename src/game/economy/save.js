@@ -1,8 +1,11 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { normalizeWeatherSetting } from '../weather/weatherTypes.js';
+import { WEATHER_QUALITY_SETTINGS } from '../weather/weatherQuality.js';
 import { Vector3 } from 'three';
 import { E5, e7 } from '../garage/parts.js';
 import { VEHICLES } from '../vehicles/catalog.js';
 import { _7, createSave } from '../world/layout.js';
+import { normalizeVenueProgress } from '../interiors/venueRuntime.js';
 var y7 = (e, t, n = -1 / 0, r = 1 / 0) =>
   typeof e == `number` && Number.isFinite(e) ? Math.min(r, Math.max(n, e)) : t;
 var b7 = (e) => (e && typeof e == `object` ? e : {});
@@ -75,7 +78,8 @@ export function validateSave(e) {
         profile: [`chill`, `standard`, `brisk`].includes(i.profile) ? i.profile : `standard`,
         traffic: [`off`, `light`, `normal`].includes(i.traffic) ? i.traffic : `normal`,
         wallpaper: i.wallpaper === `light` ? `light` : `dark`,
-        weather: i.weather === `rain` ? `rain` : `clear`,
+        weather: normalizeWeatherSetting(i.weather),
+        weatherQuality: WEATHER_QUALITY_SETTINGS.includes(i.weatherQuality) ? i.weatherQuality : `auto`,
       },
       history: c,
       ledger: (Array.isArray(t.ledger) ? t.ledger : [])
@@ -87,6 +91,7 @@ export function validateSave(e) {
       topSpeed: y7(t.topSpeed, 0, 0, 150),
       sprints: Object.fromEntries(Object.entries(b7(t.sprints)).filter((e) => typeof e[1] == `number` && e[1] > 0)),
       notes: typeof t.notes == `string` ? t.notes.slice(0, 2e3) : ``,
+      venueState: normalizeVenueProgress(t.venueState),
       stats: {
         rides: o(a.rides),
         fares: o(a.fares),
