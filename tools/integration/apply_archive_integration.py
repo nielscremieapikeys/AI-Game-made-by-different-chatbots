@@ -79,7 +79,14 @@ def apply_loading_integration(vibe: Path) -> None:
     copy_tree(vibe / "docs/cinematic", ROOT / "docs/cinematic")
     (ROOT / "src/loading").mkdir(parents=True, exist_ok=True)
     shutil.copy2(vibe / "src/loading/cinematicTimeline.js", ROOT / "src/loading/cinematicTimeline.js")
-    shutil.copy2(vibe / "src/loading/loadingScreen.js", ROOT / "src/loading/loadingScreen.js")
+    loading_screen = (vibe / "src/loading/loadingScreen.js").read_text(encoding="utf-8")
+    loading_screen = replace_once(
+        loading_screen,
+        "    if (detail && event.name && (!screen.dataset.phase || screen.dataset.phase === 'cinematic')) {",
+        "    if (detail && event.name) {",
+        "cinematic scene label visibility",
+    )
+    (ROOT / "src/loading/loadingScreen.js").write_text(loading_screen, encoding="utf-8")
     shutil.copy2(vibe / "tests/cinematic-original.test.mjs", ROOT / "tests/cinematic-original.test.mjs")
 
     main_path = ROOT / "src/main.js"
@@ -173,6 +180,10 @@ def apply_gtao_integration(gtao: Path) -> None:
     render_dir = ROOT / "src/game/render"
     render_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(gtao / "src/game/render/ambientOcclusion.js", render_dir / "ambientOcclusion.js")
+    graphics_docs = ROOT / "docs/graphics"
+    graphics_docs.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(gtao / "docs/graphics/BLACK_SQUARE_ARTIFACTS_INVESTIGATION.md", graphics_docs / "BLACK_SQUARE_ARTIFACTS_INVESTIGATION.md")
+    shutil.copy2(gtao / "gtao-horizon-fix.patch", graphics_docs / "gtao-horizon-fix.patch")
     ao_model = WORK / "aoModel.js"
     if not ao_model.is_file():
         raise FileNotFoundError("AO quality model was not fetched from the existing graphics branch")
