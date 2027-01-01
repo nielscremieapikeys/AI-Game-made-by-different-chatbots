@@ -1,6 +1,7 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
 import {
   Color,
+  DepthTexture,
   ColorManagement,
   HalfFloatType,
   Mesh,
@@ -17,6 +18,7 @@ import {
 } from 'three';
 import { CD, ED, RenderPassBase, TD } from '../traffic/pedestrians.js';
 import { __bsGfx } from '../game/visualExtras.js';
+import { AmbientOcclusionPass } from './ambientOcclusion.js';
 export var eO = class {
   constructor(e) {
     this._mesh = new Mesh(ED, e);
@@ -200,6 +202,10 @@ var EffectComposer = class {
     ((this._pixelRatio = e), this.setSize(this._width, this._height));
   }
   dispose() {
+    for (const pass of this.passes) pass.dispose?.();
+    this.passes.length = 0;
+    this.renderTarget1.depthTexture?.dispose();
+    this.renderTarget2.depthTexture?.dispose();
     (this.renderTarget1.dispose(), this.renderTarget2.dispose(), this.copyPass.dispose());
   }
 };
@@ -686,6 +692,7 @@ export var uO = class {
   camera;
   gl;
   composer = null;
+  ao = null;
   quality = `high`;
   constructor(e, t, n) {
     ((this.canvas = e),
@@ -701,15 +708,46 @@ export var uO = class {
       e.addEventListener(`webglcontextlost`, (e) => e.preventDefault()));
   }
   setQuality(e) {
-    if (((this.quality = e), this.composer?.dispose(), (this.composer = null), e === `high`)) {
-      let e = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
-      ((this.composer = new EffectComposer(this.gl, e)),
-        this.composer.addPass(new sO(this.scene, this.camera)),
-        this.composer.addPass(new UnrealBloomPass(new Vector2(innerWidth, innerHeight), 0.18, 0.35, 4.5)),
-        this.composer.addPass(new oO()),
-        __bsGfx(this));
+    this.quality = [`low`, `medium`, `high`].includes(e) ? e : `high`;
+    this.composer?.dispose();
+    this.composer = null;
+    this.ao = null;
+
+    // Scene colour and depth are rendered once, then GTAO composites into the
+    // ping-pong target before optional bloom and final output/tone mapping.
+    const tier = this.quality;
+    const target = new WebGLRenderTarget(1, 1, {
+      type: HalfFloatType,
+      samples: tier === `low` ? 2 : 4,
+    });
+    const composer = new EffectComposer(this.gl, target);
+    const ao = new AmbientOcclusionPass(this.camera, tier);
+    ao.scene = this.scene;
+    composer.addPass(new sO(this.scene, this.camera));
+    composer.addPass(ao);
+    if (tier === `high`) {
+      composer.addPass(new UnrealBloomPass(new Vector2(innerWidth, innerHeight), 0.18, 0.35, 4.5));
     }
+    composer.addPass(new oO());
+
+    // Both composer buffers need independent depth textures because the
+    // composer swaps targets after the GTAO pass.
+    const depthA = new DepthTexture(1, 1);
+    const depthB = new DepthTexture(1, 1);
+    depthA.name = `sceneDepthA`;
+    depthB.name = `sceneDepthB`;
+    composer.renderTarget1.depthTexture = depthA;
+    composer.renderTarget2.depthTexture = depthB;
+
+    this.composer = composer;
+    this.ao = ao;
+    __bsGfx(this);
     this.resize();
+  }
+  aoDiagnostics() {
+    return this.ao
+      ? { ...this.ao.diagnostics(), composer: !!this.composer }
+      : { enabled: false, technique: `GTAO`, quality: this.quality, composer: !!this.composer };
   }
   resize() {
     let e = Math.min(devicePixelRatio, this.quality === `high` ? 1.5 : this.quality === `medium` ? 1.25 : 1),

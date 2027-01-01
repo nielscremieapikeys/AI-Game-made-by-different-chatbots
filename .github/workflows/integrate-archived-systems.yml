@@ -1,0 +1,68 @@
+name: Integrate archived BAYSIDE systems
+
+on:
+  push:
+    branches:
+      - integrations/archive-vibe-gtao-interiors
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive-integration-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  integrate-and-verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Fetch the shared GTAO quality model
+        run: |
+          git fetch origin refs/heads/graphics/cinematic-stock-footage-loading:refs/remotes/origin/graphics/cinematic-stock-footage-loading
+          mkdir -p .archive-work
+          git show origin/graphics/cinematic-stock-footage-loading:src/game/render/aoModel.js > .archive-work/aoModel.js
+
+      - name: Extract archives and integrate selected files
+        run: python3 tools/integration/apply_archive_integration.py
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run typecheck and automated regression tests
+        run: npm test
+
+      - name: Build the Vite game
+        run: npm run build
+
+      - name: Commit verified integration on its isolated branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/cinematic tools/cinematic docs/cinematic docs/graphics docs/integration/archive-integration-manifest.json src/loading src/styles/loading.css src/game/render/ambientOcclusion.js src/game/render/aoModel.js src/game/render/postprocessing.js src/game/interiors src/game/game/Game.js src/main.js index.html tests/cinematic-original.test.mjs tests/ambient-occlusion-integration.test.mjs tests/interior-blueprints.test.mjs
+          git diff --cached --quiet && echo "No generated integration changes to commit." && exit 0
+          git commit -m "Integrate original cinematics, GTAO fix and interior blueprints"
+          git push origin HEAD:integrations/archive-vibe-gtao-interiors
+
+      - name: Upload build output for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bayside-archive-integration-build
+          path: |
+            dist/
+            docs/integration/archive-integration-manifest.json
+          if-no-files-found: warn
+          retention-days: 7
