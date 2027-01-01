@@ -1,12 +1,14 @@
 // Renders Vice Coast: Art Deco buildings with neon, palms, street lamps, café terraces and sea wall.
 import {
   BoxGeometry, CanvasTexture, Color, CylinderGeometry, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh,
-  MeshStandardMaterial, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3,
+  MeshStandardMaterial, PointLight, Quaternion, RepeatWrapping, SRGBColorSpace, Vector2, Vector3,
 } from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { viceAssets } from './viceData.js';
 import { VICE, VICE_LAND, VICE_PLACES } from './viceLayout.js';
+import { surfaceTextures, tiled } from '../render/surfaceTextures.js';
+import { onFrame } from '../render/frameHooks.js';
 
 const UP = new Vector3(0, 1, 0);
 const GROUND = 3;
@@ -97,6 +99,61 @@ export function buildViceCity(scene, physics, ground) {
   const { data, models } = viceAssets;
   const group = new Group();
   group.name = 'vice-city';
+  const sm = surfaceTextures();
+  const heroStuccoNormal = tiled(sm.stuccoNormal, 2, 2);
+  const heroRoofNormal = tiled(sm.roofNormal, 2, 2);
+  const heroRoofRoughness = tiled(sm.roofRoughness, 2, 2);
+  const glowMaterials = [];
+  const seenMaterials = new Set();
+
+  // Upgrade the authored Art Deco GLB materials without touching their geometry.
+  // Only models with UVs receive generated surface maps.
+  const enhanceMaterial = (mat, hasUv) => {
+    if (seenMaterials.has(mat)) return mat;
+    seenMaterials.add(mat);
+    const name = mat.name || '';
+    if (mat.isMeshStandardMaterial) {
+      if (hasUv && /Roof/i.test(name)) {
+        mat.normalMap = heroRoofNormal;
+        mat.normalScale.set(0.4, 0.4);
+        mat.roughnessMap = heroRoofRoughness;
+        mat.roughness = 1;
+        mat.envMapIntensity = 0.6;
+      } else if (hasUv && /Stucco|Miami|Trim|BaseDark|WindowFrame|Pastel/i.test(name)) {
+        mat.normalMap = heroStuccoNormal;
+        mat.normalScale.set(0.32, 0.32);
+        mat.roughness = /Trim/i.test(name) ? 0.62 : Math.min(0.93, Math.max(0.64, (mat.roughness ?? 0.8) + 0.04));
+        mat.envMapIntensity = 0.85;
+      }
+      if (/Chrome|Brass|Gold/i.test(name)) mat.envMapIntensity = 1.55;
+      if (/Glass/i.test(name)) mat.envMapIntensity = 1.35;
+      mat.needsUpdate = true;
+    }
+    if (mat.emissive && mat.emissive.r + mat.emissive.g + mat.emissive.b > 0.05) {
+      const base = mat.emissiveIntensity ?? 1;
+      if (base > 0) {
+        const kind = /Lamp/i.test(name) ? 'lamp' : /Neon/i.test(name) ? 'neon' : /Glow|LED/i.test(name) ? 'beacon' : 'window';
+        glowMaterials.push({ material: mat, base, kind });
+      }
+    }
+    return mat;
+  };
+  for (const model of models.values()) {
+    model.traverse((node) => {
+      if (!node.isMesh) return;
+      const hasUv = !!node.geometry?.getAttribute('uv');
+      if (Array.isArray(node.material)) node.material = node.material.map((m) => enhanceMaterial(m, hasUv));
+      else if (node.material) node.material = enhanceMaterial(node.material, hasUv);
+    });
+  }
+  const applyGlow = (night) => {
+    for (const { material, base, kind } of glowMaterials) {
+      const factor =
+        kind === 'lamp' ? 0.01 + 0.84 * night : kind === 'neon' ? 0.04 + 0.92 * night : kind === 'beacon' ? 0.2 + 0.75 * night : 0.02 + 0.88 * night;
+      material.emissiveIntensity = base * factor;
+    }
+  };
+  applyGlow(0);
   const chunks = new Map(); // spatial chunks keep frustum culling effective
   const chunk = (x, z) => {
     const key = `${Math.floor(x / 220)}:${Math.floor(z / 220)}`;
@@ -113,7 +170,15 @@ export function buildViceCity(scene, physics, ground) {
 
   const decoModels = ['artdeco_hotel_colony', 'artdeco_hotel_cavalier', 'artdeco_palms_plaza', 'artdeco_club_vice'];
   const heroPlacements = decoModels.map(() => []);
-  let heroCount = 0;
+  const hsh = (lx, lz, n) => {
+    const v = Math.sin(lx * 1.37 + lz * 2.11 + n * 3.3) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const localPoint = (x, z, rotationY, ox, oz) => {
+    const cs = Math.cos(rotationY), sn = Math.sin(rotationY);
+    return [x + ox * cs + oz * sn, z - ox * sn + oz * cs];
+  };
+  let heroCount = 0, blockCount = 0, detailCount = 0;
 
   for (const [lx, lz, rotationY, width, depth, height, stucco, trim, neon, archetype] of data.buildings) {
     const x = lx + VICE.ox;
@@ -131,12 +196,63 @@ export function buildViceCity(scene, physics, ground) {
       const model = models.get(decoModels[index]);
       const size = (model.userData.size ??= measure(model));
       heroPlacements[index].push(matrix(x, GROUND, z, rotationY, width / size.x, height / size.y, depth / size.z));
+      // Ground-floor Art Deco base for the authored models: plinth, string
+      // course, corner pilasters and a street-side canopy. Kept low so stepped
+      // rooftops of the GLBs never get a floating frame around them.
+      const hc = chunk(x, z);
+      hc.trim.push(block(width + 0.36, 0.72, depth + 0.36, x, GROUND, z, rotationY, '#56514c'));
+      hc.trim.push(block(width + 0.3, 0.22, depth + 0.3, x, GROUND + 3.72, z, rotationY, trim));
+      for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+        const [px, pz] = localPoint(x, z, rotationY, sx * (width / 2 - 0.06), sz * (depth / 2 - 0.06));
+        hc.trim.push(block(0.42, 3.05, 0.42, px, GROUND + 0.66, pz, rotationY, trim));
+      }
+      const face = hsh(lx, lz, 1) > 0.5 ? 1 : -1;
+      const [ax, az] = localPoint(x, z, rotationY, 0, face * (depth / 2 + 0.3));
+      hc.trim.push(block(width * 0.62, 0.16, 0.66, ax, GROUND + 3.04, az, rotationY, trim));
+      const ox = (hsh(lx, lz, 2) - 0.5) * width * 0.28;
+      const oz = (hsh(lx, lz, 3) - 0.5) * depth * 0.18;
+      const [rx, rz] = localPoint(x, z, rotationY, ox, oz);
+      if (height < 9) hc.trim.push(block(2.1 + hsh(lx, lz, 4) * 0.8, 0.85, 1.6, rx, GROUND + height + 0.02, rz, rotationY, '#7e8386'));
+      detailCount += 8;
       continue;
     }
+    blockCount++;
     const c = chunk(x, z);
     c.walls.push(block(width, height, depth, x, GROUND, z, rotationY, stucco));
+    // Parapet cap, dark stone plinth and Art Deco floor courses.
     c.trim.push(block(width + 0.7, 0.45, depth + 0.7, x, GROUND + height, z, rotationY, trim));
-    c.trim.push(block(width + 0.5, 0.25, depth + 0.5, x, GROUND + 3.6, z, rotationY, trim));
+    c.trim.push(block(width + 0.28, 0.68, depth + 0.28, x, GROUND, z, rotationY, '#5b5854'));
+    c.trim.push(block(width + 0.55, 0.26, depth + 0.55, x, GROUND + 3.6, z, rotationY, trim));
+    detailCount += 3;
+    const floors = Math.round(height / 3.5);
+    for (let fl = 2; fl < floors; fl++) {
+      const yy = GROUND + 3.6 + (fl - 1) * 3.5;
+      if (yy < GROUND + height - 1.2) {
+        c.trim.push(block(width + 0.34, 0.14, depth + 0.34, x, yy, z, rotationY, trim));
+        detailCount++;
+      }
+    }
+    // Four corner piers give the block a stronger vertical rhythm.
+    for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      const [px, pz] = localPoint(x, z, rotationY, sx * (width / 2 - 0.12), sz * (depth / 2 - 0.12));
+      c.trim.push(block(0.5, height - 0.68, 0.5, px, GROUND + 0.68, pz, rotationY, trim));
+      detailCount++;
+    }
+    // A projecting canopy / balcony ledge on one street-facing long side.
+    const face = hsh(lx, lz, 1) > 0.5 ? 1 : -1;
+    const [ax, az] = localPoint(x, z, rotationY, 0, face * (depth / 2 + 0.26));
+    c.trim.push(block(width * 0.72, 0.16, 0.62, ax, GROUND + 3.02, az, rotationY, trim));
+    detailCount++;
+    // Rooftop plant: AC housing and an occasional vent stack.
+    const ox = (hsh(lx, lz, 2) - 0.5) * width * 0.34;
+    const oz = (hsh(lx, lz, 3) - 0.5) * depth * 0.22;
+    const [rx, rz] = localPoint(x, z, rotationY, ox, oz);
+    c.trim.push(block(2.3 + hsh(lx, lz, 4) * 1.1, 0.9, 1.7, rx, GROUND + height + 0.12, rz, rotationY, '#7e8386'));
+    if (hsh(lx, lz, 5) > 0.42) {
+      const [vx, vz] = localPoint(x, z, rotationY, ox + 2.0, oz - 1.5);
+      c.trim.push(block(0.42, 1.5, 0.42, vx, GROUND + height + 0.82, vz, rotationY, '#64696c'));
+    }
+    detailCount += 2;
     c.trim.push(block(width * 0.4, 1.4, depth * 0.3, x, GROUND + height + 0.4, z, rotationY, stucco));
     c.neon.push(block(width + 0.8, 0.12, depth + 0.8, x, GROUND + height - 0.5, z, rotationY, neon));
     if (archetype === 'neon_club') c.neon.push(block(width + 0.3, 0.14, depth + 0.3, x, GROUND + 3.9, z, rotationY, neon));
@@ -146,9 +262,13 @@ export function buildViceCity(scene, physics, ground) {
   const dayMap = windowTexture(false);
   const walls = new MeshStandardMaterial({
     vertexColors: true, map: dayMap, emissiveMap: windowTexture(true), emissive: 0xffffff,
-    emissiveIntensity: 0, roughness: 0.82,
+    emissiveIntensity: 0, roughness: 0.96,
+    roughnessMap: tiled(sm.stuccoRoughness, 4, 4),
+    normalMap: tiled(sm.stuccoNormal, 4, 4),
+    normalScale: new Vector2(0.35, 0.35),
+    envMapIntensity: 0.8,
   });
-  const trimMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
+  const trimMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.72, envMapIntensity: 0.7 });
   const neonMaterial = new MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.2 });
   // Neon glows in its own colour.
   neonMaterial.onBeforeCompile = (shader) => {
@@ -183,14 +303,54 @@ export function buildViceCity(scene, physics, ground) {
   palmNames.forEach((name, i) => instanceModel(group, models.get(name), palms[i]));
 
   const lamps = [];
+  const lampWorld = [];
   data.lamps.forEach(([lx, lz, rotationY], i) => {
     const x = lx + VICE.ox;
     const z = lz + VICE.oz;
     if (i % 3 || !clear(x, z, 6.8)) return;
-    lamps.push(matrix(x, ground.heightAt(x, z), z, rotationY));
+    const gy = ground.heightAt(x, z);
+    lamps.push(matrix(x, gy, z, rotationY));
+    lampWorld.push({ x, y: gy + 4.9, z });
     collider(x, GROUND + 2.5, z, 0.15, 2.5, 0.15, 0);
   });
   instanceModel(group, models.get('streetlamp_artdeco'), lamps, false);
+
+  // Bounded shadowless practical lights follow the camera between the nearest
+  // lamp posts. They are created once (no shader recompiles or light churn).
+  const LAMP_POOL = 5;
+  const LAMP_INTENSITY = 62;
+  const lampLights = [];
+  for (let i = 0; i < LAMP_POOL; i++) {
+    const light = new PointLight(0xffd6a0, 0, 30, 2);
+    group.add(light);
+    lampLights.push(light);
+  }
+  let lightFrame = 0;
+  let nightLevel = 0;
+  const lastLightPos = new Vector3(1e9, 0, 0);
+  onFrame((state) => {
+    const eye = state.camera?.position ?? state.focus;
+    if (!eye) return;
+    nightLevel = state.night;
+    lightFrame++;
+    const moved = eye.distanceToSquared(lastLightPos) > 16;
+    if (lightFrame % 12 !== 0 && !moved) {
+      for (const light of lampLights) light.intensity = nightLevel * LAMP_INTENSITY;
+      return;
+    }
+    lastLightPos.copy(eye);
+    const nearest = lampWorld
+      .map((p) => ({ p, d: (p.x - eye.x) * (p.x - eye.x) + (p.z - eye.z) * (p.z - eye.z) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, LAMP_POOL);
+    for (let i = 0; i < LAMP_POOL; i++) {
+      const light = lampLights[i];
+      if (nearest[i]) {
+        light.position.set(nearest[i].p.x, nearest[i].p.y, nearest[i].p.z);
+        light.intensity = nightLevel * LAMP_INTENSITY;
+      } else light.intensity = 0;
+    }
+  });
 
   const wall = [];
   for (let lz = VICE_LAND.z0 + 4; lz < VICE_LAND.z1; lz += 4) {
@@ -230,8 +390,21 @@ export function buildViceCity(scene, physics, ground) {
   return {
     group,
     setNight(night) {
-      walls.emissiveIntensity = night * 0.75;
-      neonMaterial.emissiveIntensity = 0.2 + night * 2.4;
+      walls.emissiveIntensity = night * 0.82;
+      neonMaterial.emissiveIntensity = 0.18 + night * 2.2;
+      applyGlow(night);
+      for (const light of lampLights) light.intensity = night * LAMP_INTENSITY;
+    },
+    diagnostics() {
+      return {
+        buildings: blockCount,
+        heroBuildings: heroCount,
+        detailPieces: detailCount,
+        lampPositions: lampWorld.length,
+        practicalLights: lampLights.length,
+        glowMaterials: glowMaterials.length,
+        chunks: chunks.size,
+      };
     },
   };
 }

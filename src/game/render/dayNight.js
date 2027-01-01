@@ -1,4 +1,5 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { qualityPreset, qualityState } from './qualityPresets.js';
 import {
   Color,
   DirectionalLight,
@@ -12,7 +13,8 @@ import {
   Vector3,
 } from 'three';
 import { Ex, Tx, wx } from '../audio/audioEngine.js';
-import { fO, pO } from './postprocessing.js';
+import { runFrameHooks } from './frameHooks.js';
+import { SKY_FRAGMENT, SKY_KEYS, MOON_DIRECTION } from './skyShader.js';
 export var DayNightSky = class {
   scene;
   time = 16.4;
@@ -31,6 +33,7 @@ export var DayNightSky = class {
     uNight: { value: 0 },
     uCloud: { value: 0.5 },
     uDisc: { value: 1 },
+    uMoonDir: { value: new Vector3(...MOON_DIRECTION).normalize() },
   };
   sun = new DirectionalLight(0xffffff, 3);
   hemi = new HemisphereLight(0xbfd8ff, 7036748, 1);
@@ -45,7 +48,7 @@ export var DayNightSky = class {
     let n = new ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
-      fragmentShader: fO,
+      fragmentShader: SKY_FRAGMENT,
       side: 1,
       depthWrite: !1,
     });
@@ -56,8 +59,8 @@ export var DayNightSky = class {
       this.envScene.add(new Mesh(this.dome.geometry, n)),
       (this.pmrem = new PMREMGenerator(t)),
       (this.sun.castShadow = !0),
-      (this.sun.shadow.bias = -4e-4),
-      (this.sun.shadow.normalBias = 0.05),
+      (this.sun.shadow.bias = -3e-4),
+      (this.sun.shadow.normalBias = 0.045),
       this.setShadowQuality(2048),
       e.add(this.sun, this.sun.target, this.hemi),
       (e.fog = new FogExp2(0xbfd8ee, 3e-4)));
@@ -73,6 +76,11 @@ export var DayNightSky = class {
       t.updateProjectionMatrix());
   }
   update(e, t, n) {
+    // Keep the shadow budget in sync with the active preset when Game.applySettings
+    // only knows the low/medium/high mapping (ultra needs a 4096 map).
+    let wantedShadow = qualityPreset(qualityState.name).shadowSize;
+    if (wantedShadow > 0 && this.sun.shadow.mapSize.x !== wantedShadow) this.setShadowQuality(wantedShadow);
+    else if (wantedShadow === 0 && this.sun.castShadow) this.sun.castShadow = false;
     this.dayMinutes > 0 && (this.time = (this.time + (e * 24) / (this.dayMinutes * 60)) % 24);
     let r = ((this.time - 6) / 12) * Math.PI,
       i = Math.sin(r) * 1.05;
@@ -81,9 +89,9 @@ export var DayNightSky = class {
       .normalize();
     let a = Math.sin(i),
       o = 0;
-    for (; o < pO.length - 2 && a > pO[o + 1].e;) o++;
-    let s = pO[o],
-      c = pO[o + 1],
+    for (; o < SKY_KEYS.length - 2 && a > SKY_KEYS[o + 1].e;) o++;
+    let s = SKY_KEYS[o],
+      c = SKY_KEYS[o + 1],
       l = wx((a - s.e) / (c.e - s.e), 0, 1),
       u = (e, t, n) => n.set(e).lerp(new Color(t), l),
       d = this.uniforms;
@@ -101,20 +109,21 @@ export var DayNightSky = class {
       (d.uTime.value += e),
       d.uSunDir.value.copy(this.sunDir));
     let p = a < -0.02,
-      m = p ? new Vector3(-0.35, 0.8, 0.45).normalize() : this.sunDir;
-    (this.sun.color.copy(p ? new Color(`#7d93c9`) : d.uSunColor.value),
-      (this.sun.intensity = (p ? 0.7 * Ex(-0.02, -0.14, a) : Tx(s.light, c.light, l)) * (1 - 0.72 * f)));
+      m = p ? new Vector3(...MOON_DIRECTION).normalize() : this.sunDir;
+    (this.sun.color.copy(p ? new Color(`#9db4e4`) : d.uSunColor.value),
+      (this.sun.intensity = (p ? 1.0 * Ex(-0.02, -0.16, a) : Tx(s.light, c.light, l)) * (1 - 0.72 * f)));
     let h = (this.shadowExtent * 2) / this.sun.shadow.mapSize.x,
       g = Math.round(n.x / h) * h,
       _ = Math.round(n.z / h) * h;
     (this.sun.target.position.set(g, n.y, _),
       this.sun.position.set(g, n.y, _).addScaledVector(m, 200),
-      (this.hemi.intensity = Tx(s.hemi, c.hemi, l) * (1 + 0.2 * f) + this.flash * 2.6),
-      this.hemi.color.copy(d.uZenith.value).lerp(new Color(`#ffffff`), 0.55));
+      (this.hemi.intensity = Tx(s.hemi, c.hemi, l) * (1 - 0.08 * f) + this.flash * 2.6 + this.night * 0.34),
+      this.hemi.color.copy(d.uZenith.value).lerp(new Color(`#bdd6ff`), 0.64),
+      this.hemi.groundColor.copy(new Color(`#6b5b5c`)).lerp(new Color(`#2c303b`), this.night));
     let v = this.scene.fog;
     if (
       (v.color.copy(d.uHorizon.value).lerp(d.uZenith.value, 0.18),
-      (v.density = Tx(3e-4, 0.0026, f)),
+      (v.density = Tx(3.2e-4, 0.0028, f) + this.night * 0.00022),
       this.dome.position.copy(t.position),
       Math.abs(this.time - this.envTime) > 0.25 || Math.abs(f - this.envOvercast) > 0.2)
     ) {
@@ -126,7 +135,8 @@ export var DayNightSky = class {
         (this.scene.environment = this.envTarget.texture),
         e?.dispose());
     }
-    this.scene.environmentIntensity = Tx(0.75, 0.45, this.night);
+    this.scene.environmentIntensity = Tx(0.88, 0.58, this.night);
+    runFrameHooks({ camera: t, focus: n, night: this.night, sunDir: this.sunDir, time: this.time, overcast: f, sky: this });
   }
 };
 export var hO = `bayside-island-garage`;

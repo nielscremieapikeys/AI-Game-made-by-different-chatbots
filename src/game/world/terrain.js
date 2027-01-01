@@ -45,7 +45,7 @@ var cj = oj(`#7f8a3c`);
 var lj = oj(`#9c8d55`);
 var uj = oj(`#77716a`);
 var dj = oj(`#4f4c48`);
-var fj = oj(`#e2c995`);
+var fj = oj(`#dcc28b`);
 var pj = oj(`#9d855d`);
 var mj = oj(`#8a7d5c`);
 var hj = oj(`#aaa59a`);
@@ -61,7 +61,7 @@ function gj(e, t, n, r, i) {
     n < 0.75 && i.lerp(pj, (1 - Ex(0.15, 0.75, n)) * s),
     n < -0.6 && i.lerp(mj, Ex(0.6, 3, -n)),
     (yA(e, t) || inViceCity(e, t)) && i.copy(hj),
-    onViceBeach(e, t) && i.copy(fj),
+    onViceBeach(e, t) && (i.copy(fj), i.multiplyScalar(0.9 + i5(e * 0.045 + 9, t * 0.045) * 0.17)),
     i.multiplyScalar(1 + i5(e * 0.21, t * 0.21) * 0.07));
 }
 export var TerrainStreamer = class {
@@ -81,33 +81,52 @@ export var TerrainStreamer = class {
         envMapIntensity: 0.5,
       })),
       (this.material.onBeforeCompile = (e) => {
-        ((e.uniforms.uDetail = { value: r }),
-          (e.vertexShader = e.vertexShader
-            .replace(
-              `#include <common>`,
-              `#include <common>
-varying vec3 vW;`,
-            )
-            .replace(
-              `#include <begin_vertex>`,
-              `#include <begin_vertex>
-vW = (modelMatrix * vec4(position, 1.0)).xyz;`,
-            )),
-          (e.fragmentShader = e.fragmentShader
-            .replace(
-              `#include <common>`,
-              `#include <common>
+        e.uniforms.uDetail = { value: r };
+        e.vertexShader = e.vertexShader
+          .replace(`#include <common>`, `#include <common>
 varying vec3 vW;
-uniform sampler2D uDetail;`,
-            )
-            .replace(
-              `#include <color_fragment>`,
-              `#include <color_fragment>
-          float da = texture2D(uDetail, vW.xz * 0.23).r;
-          float db = texture2D(uDetail, vW.xz * 0.031 + 0.37).r;
-          diffuseColor.rgb *= 0.55 + da * 0.45 + db * 0.32;`,
-            )));
+varying vec3 vWNormal;`)
+          .replace(`#include <begin_vertex>`, `#include <begin_vertex>
+vW = (modelMatrix * vec4(position, 1.0)).xyz;
+vWNormal = normalize(mat3(modelMatrix) * objectNormal);`);
+        e.fragmentShader = e.fragmentShader
+          .replace(`#include <common>`, `#include <common>
+varying vec3 vW;
+varying vec3 vWNormal;
+uniform sampler2D uDetail;`)
+          .replace(`#include <color_fragment>`, `#include <color_fragment>
+          float macro = texture2D(uDetail, vW.xz * 0.011 + 0.37).r;
+          float mid = texture2D(uDetail, vW.xz * 0.071).r;
+          float fine = texture2D(uDetail, vW.xz * 0.41).r;
+          float grain = texture2D(uDetail, vW.xz * 1.9).r;
+          float slope = 1.0 - clamp(vWNormal.y, 0.0, 1.0);
+          float sandMask = smoothstep(0.1, 0.22, diffuseColor.r - diffuseColor.b) * smoothstep(0.6, 0.78, diffuseColor.r) * (1.0 - smoothstep(0.25, 0.5, slope));
+          float rockMask = smoothstep(0.18, 0.48, slope);
+          // Multi-scale tone variation replaces the old flat 0.55..1.32 multiplier.
+          diffuseColor.rgb *= 0.74 + macro * 0.24 + mid * 0.2 + fine * 0.06 + grain * 0.025;
+          // Wind ripples on dry sand, gently warped by the large-scale noise.
+          float ripple = sin((vW.x * 1.35 + vW.z * 0.4) + macro * 9.0 + mid * 4.0) * sin(vW.z * 0.52 - vW.x * 0.27 + mid * 5.0);
+          diffuseColor.rgb *= 1.0 + sandMask * ripple * 0.085;
+          float shoreWet = sandMask * (1.0 - smoothstep(0.15, 1.15, vW.y));
+          diffuseColor.rgb *= 1.0 - shoreWet * 0.3;
+          // Sun-bleached grass patches keep large lawns from reading as flat green.
+          float veg = (1.0 - sandMask) * (1.0 - rockMask) * smoothstep(0.0, 0.2, diffuseColor.g - diffuseColor.b);
+          diffuseColor.rgb *= 1.0 + veg * (fine - 0.5) * 0.14;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, 0.99, 0.8), veg * smoothstep(0.52, 0.8, macro) * 0.4);
+          // Layered rock strata on steep hillsides.
+          float strata = 0.5 + 0.5 * sin(vW.y * 1.9 + mid * 6.0 + macro * 4.0);
+          diffuseColor.rgb *= 1.0 + rockMask * (strata - 0.5) * 0.18;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 0.9, 0.86), rockMask * 0.22);
+          diffuseColor.rgb *= 1.0 + (fine - 0.5) * 0.05;`)
+          .replace(`#include <roughnessmap_fragment>`, `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.82, rockMask * 0.4);
+          roughnessFactor = mix(roughnessFactor, 0.9, sandMask * 0.5);
+          roughnessFactor = mix(roughnessFactor, 0.28, shoreWet * 0.9);`);
       }));
+    // All low-detail cells share one merged mesh (one draw call instead of ~285).
+    // A loaded cell is replaced by its high-detail mesh; its slice of the merged
+    // buffer is pushed far below ground until the cell unloads again.
+    let loGeoms = [], loOffset = 0;
     for (let t = 0; t < aj; t++)
       for (let n = 0; n < aj; n++) {
         let r = -a7 / 2 + t * 200,
@@ -120,9 +139,28 @@ uniform sampler2D uDetail;`,
               break;
             }
         if (!a) continue;
-        let o = this.mesh(r, i, ij, !1);
-        (this.cells.push({ key: `${t}:${n}`, x0: r, z0: i, lo: o, hi: null, collider: null }), e.add(o));
+        let g = this.geometry(r, i, ij, !1),
+          count = g.attributes.position.count;
+        (loGeoms.push(g),
+          this.cells.push({ key: `${t}:${n}`, x0: r, z0: i, loStart: loOffset, loCount: count, hi: null, collider: null }),
+          (loOffset += count));
       }
+    let merged = mergeGeometries(loGeoms);
+    loGeoms.forEach((g) => g.dispose());
+    let loMesh = new Mesh(merged, this.material);
+    ((loMesh.receiveShadow = !0), (loMesh.matrixAutoUpdate = !1), e.add(loMesh));
+    ((this.loMesh = loMesh), (this.loAttr = merged.attributes.position), (this.loBase = this.loAttr.array.slice()));
+  }
+  sink(cell, hide) {
+    let a = this.loAttr.array,
+      b = this.loBase,
+      start = cell.loStart * 3,
+      end = (cell.loStart + cell.loCount) * 3,
+      dy = hide ? -600 : 0;
+    for (let i = start; i < end; i += 3) {
+      a[i + 1] = b[i + 1] + dy;
+    }
+    this.loAttr.needsUpdate = !0;
   }
   geometry(e, t, n, r) {
     let i = n + 1,
@@ -171,7 +209,7 @@ uniform sampler2D uDetail;`,
     return ((i.receiveShadow = !0), (i.matrixAutoUpdate = !1), i);
   }
   load(e) {
-    ((e.hi = this.mesh(e.x0, e.z0, rj, !0)), this.scene.add(e.hi), (e.lo.visible = !1));
+    ((e.hi = this.mesh(e.x0, e.z0, rj, !0)), this.scene.add(e.hi), this.sink(e, !0));
     let t = e.hi.geometry;
     e.collider = this.world.createCollider(
       RAPIER.ColliderDesc.trimesh(
@@ -184,7 +222,7 @@ uniform sampler2D uDetail;`,
   unload(e) {
     ((e.hi &&= (this.scene.remove(e.hi), e.hi.geometry.dispose(), null)),
       (e.collider &&= (this.world.removeCollider(e.collider, !1), null)),
-      (e.lo.visible = !0));
+      this.sink(e, !1));
   }
   update(e, t, n = 1) {
     let r = [];

@@ -1,4 +1,5 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { qualityPreset, qualityState } from './qualityPresets.js';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -112,28 +113,34 @@ vWetUp = normalize(mat3(modelMatrix) * objectNormal).y;`,
           .replace(
             `#include <color_fragment>`,
             `#include <color_fragment>
-          float wetHere = uWet * smoothstep(0.6, 0.9, vWetUp);
+          float wetHere = uWet * smoothstep(0.55, 0.88, vWetUp);
           if (vWetPos.x > uDry.x && vWetPos.z > uDry.y && vWetPos.x < uDry.z && vWetPos.z < uDry.w) wetHere = 0.0;
-          float puddle = smoothstep(0.56, 0.74, wetNoise(vWetPos.xz * 0.23) * 0.7 + wetNoise(vWetPos.xz * 0.9) * 0.3);
-          diffuseColor.rgb *= 1.0 - wetHere * ${n.toFixed(2)} * (0.8 + 0.2 * puddle);`,
+          float puddleField = wetNoise(vWetPos.xz * 0.16) * 0.55 + wetNoise(vWetPos.xz * 0.55) * 0.3 + wetNoise(vWetPos.xz * 1.7) * 0.15;
+          float puddle = smoothstep(0.5, 0.66, puddleField + uWet * 0.04);
+          // Damp asphalt darkens first; standing water is darker still.
+          diffuseColor.rgb *= 1.0 - wetHere * ${n.toFixed(2)} * (0.7 + 0.3 * puddle);`,
           )
           .replace(
             `#include <roughnessmap_fragment>`,
             `#include <roughnessmap_fragment>
-          roughnessFactor = mix(roughnessFactor, mix(${(0.85 - 0.6 * t).toFixed(2)}, ${(0.85 - 0.8 * t).toFixed(2)}, puddle), wetHere);`,
+          roughnessFactor = mix(roughnessFactor, mix(${(0.58 - 0.5 * t).toFixed(2)}, ${(0.62 - 1.05 * t).toFixed(2)}, puddle), wetHere);
+          // Broken water film on pavers/concrete stays slightly rougher than the puddles.
+          roughnessFactor = max(roughnessFactor, 0.08);`,
           )
           .replace(
             `#include <opaque_fragment>`,
             `
           float flatHere = 1.0 - smoothstep(0.12, 0.35, abs(vWetPos.y - ${xj.toFixed(3)}));
+          float fresnelWet = pow(1.0 - clamp(dot(normalize(cameraPosition - vWetPos), vec3(0.0, 1.0, 0.0)), 0.0, 1.0), 5.0);
           if (uMirror > 0.5 && wetHere > 0.01 && flatHere > 0.0) {
             vec4 m = uMirrorMatrix * vec4(vWetPos, 1.0);
             vec2 ripple = vec2(wetNoise(vWetPos.xz * 3.1 + uTime * 2.3), wetNoise(vWetPos.zx * 2.7 - uTime * 2.0)) - 0.5;
-            vec2 at = m.xy / m.w + ripple * mix(0.03, 0.008, puddle) * (0.3 + uRain);
+            vec2 at = m.xy / m.w + ripple * mix(0.028, 0.006, puddle) * (0.25 + uRain * 1.1);
             vec3 seen = texture2D(uReflection, clamp(at, 0.001, 0.999)).rgb;
             float grazing = 1.0 - clamp(normalize(cameraPosition - vWetPos).y, 0.0, 1.0);
-            float amount = wetHere * flatHere * ${t.toFixed(2)} * mix(0.14, 0.72, puddle) * (0.25 + 0.75 * grazing * grazing);
-            outgoingLight = mix(outgoingLight, seen, clamp(amount, 0.0, 0.8));
+            // Schlick-like response: shallow puddles mirror strongly at grazing angles.
+            float amount = wetHere * flatHere * ${t.toFixed(2)} * mix(0.2, 0.88, puddle) * (0.35 + 0.65 * grazing) * (0.6 + 0.4 * fresnelWet);
+            outgoingLight = mix(outgoingLight, seen, clamp(amount, 0.0, 0.82));
           }
           #include <opaque_fragment>`,
           )));
@@ -166,9 +173,10 @@ vWetUp = normalize(mat3(modelMatrix) * objectNormal).y;`,
     n.updateMatrixWorld();
     let r = new Vector3().setFromMatrixPosition(n.matrixWorld);
     if (environmentState.wet < 0.02 || r.y <= xj || Math.abs(r.y - xj) > 40) return;
-    let i = e.getDrawingBufferSize(new Vector2()),
-      a = Math.max(1, Math.floor(i.x / 2)),
-      o = Math.max(1, Math.floor(i.y / 2));
+    let scale = qualityPreset(qualityState.name).reflectionScale,
+      i = e.getDrawingBufferSize(new Vector2()),
+      a = Math.max(1, Math.floor(i.x * scale)),
+      o = Math.max(1, Math.floor(i.y * scale));
     (this.target.width !== a || this.target.height !== o) && this.target.setSize(a, o);
     let s = new Vector3(0, 1, 0),
       c = new Vector3(r.x, xj, r.z),

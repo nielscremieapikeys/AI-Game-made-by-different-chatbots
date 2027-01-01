@@ -11,6 +11,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  PointLight,
   Quaternion,
   TorusGeometry,
   Vector2,
@@ -31,11 +32,14 @@ import { bT, vT, yT } from '../ui/mapDrawing.js';
 import { vA } from '../vehicles/vehiclePhysics.js';
 import { EA, TA } from '../render/water.js';
 import { TerrainStreamer, ej, tj, vj, yj } from './terrain.js';
+import { surfaceTextures, tiled } from '../render/surfaceTextures.js';
+import { onFrame } from '../render/frameHooks.js';
 export async function buildWorld(e, t, n, r) {
   let i = () => new Promise((e) => setTimeout(e, 16)),
     a = new vA(),
     o = (function () {
       let e = (e) => new MeshStandardMaterial({ vertexColors: !0, ...e }),
+        sm = surfaceTextures(),
         t = (t, n, r) => {
           let i = (function (e, t) {
             let n = seededRandom(t + 99),
@@ -46,46 +50,76 @@ export async function buildWorld(e, t, n, r) {
             return {
               map: S5(
                 canvasTexture(512, 512, t, (t, r, a, o) => {
-                  ((t.fillStyle = e === `glass` ? `#8fa6b4` : `#f2eee6`),
-                    t.fillRect(0, 0, r, a),
-                    e !== `glass` && C5(t, r, a, o, 5e3, [`rgba(0,0,0,0.05)`, `rgba(255,255,255,0.3)`]));
-                  for (let r = 0; r < 4; r++)
-                    for (let a = 0; a < 4; a++) {
-                      let s = a * 128,
-                        c = r * 128,
-                        l = s + 34.56,
-                        u = c + 23.04,
-                        d = 58.88,
-                        f = 79.36;
+                  const base = e === `glass` ? `#8298a8` : e === `modern` ? `#e7e2d8` : `#efe9dd`;
+                  (t.fillStyle = base), t.fillRect(0, 0, r, a);
+                  if (e !== `glass`) {
+                    C5(t, r, a, o, 6500, [`rgba(0,0,0,0.05)`, `rgba(255,255,255,0.24)`, `rgba(120,100,70,0.04)`]);
+                    for (let s = 0; s < 14; s++) {
+                      let x = o() * r, w = 2 + o() * 10, h = a * (0.35 + o() * 0.6), g = t.createLinearGradient(0, 0, 0, h);
+                      (g.addColorStop(0, `rgba(60,55,45,${0.03 + o() * 0.04})`), g.addColorStop(1, `rgba(60,55,45,0)`), (t.fillStyle = g), t.fillRect(x, 0, w, h));
+                    }
+                    t.fillStyle = `rgba(20,18,16,0.10)`;
+                    for (let f = 0; f < 4; f++) t.fillRect(0, f * 128 + 9, r, 5);
+                  }
+                  for (let row = 0; row < 4; row++)
+                    for (let col = 0; col < 4; col++) {
+                      let s = col * 128, c = row * 128, l = s + 34.56, u = c + 23.04, d = 58.88, f = 79.36;
                       (e === `modern` && ((l = s + 10.24), (d = 107.52), (u = c + 25.6), (f = 71.68)),
-                        e === `glass` && ((l = s + 4), (u = c + 6), (d = 120), (f = 106)),
-                        e === `classic` && ((t.fillStyle = `#d8d0c2`), t.fillRect(l - 9, u - 12, d + 18, f + 22)),
-                        (t.fillStyle = `#4a4d52`),
-                        t.fillRect(l - 3, u - 3, d + 6, f + 6));
+                        e === `glass` && ((l = s + 4), (u = c + 6), (d = 120), (f = 106)));
+                      // cast shadow and reveal
+                      (t.fillStyle = `rgba(18,20,24,0.25)`), t.fillRect(l - 7, u - 5, d + 14, f + 15);
+                      if (e === `classic`) {
+                        (t.fillStyle = `#d8d0c2`), t.fillRect(l - 11, u - 14, d + 22, f + 26);
+                        (t.fillStyle = `rgba(30,26,20,0.16)`), t.fillRect(l - 11, u + f + 8, d + 22, 4);
+                      }
+                      (t.fillStyle = e === `modern` ? `#33373c` : `#454a50`), t.fillRect(l - 4, u - 4, d + 8, f + 8);
                       let p = t.createLinearGradient(l, u, l + d, u + f);
-                      (p.addColorStop(0, e === `glass` ? `#2c5470` : `#263442`),
-                        p.addColorStop(0.55, e === `glass` ? `#5d8aa3` : `#4d6577`),
-                        p.addColorStop(1, `#1b2630`),
+                      (p.addColorStop(0, e === `glass` ? `#24607c` : `#1d2a37`),
+                        p.addColorStop(0.42, e === `glass` ? `#74abc5` : `#58748c`),
+                        p.addColorStop(0.7, e === `glass` ? `#397490` : `#394f62`),
+                        p.addColorStop(1, `#141e28`),
                         (t.fillStyle = p),
-                        t.fillRect(l, u, d, f),
-                        (t.fillStyle = `rgba(230,230,225,0.75)`),
-                        t.fillRect(l + d / 2 - 1.5, u, 3, f),
-                        e === `classic` &&
-                          (t.fillRect(l, u + f * 0.35, d, 3),
-                          (t.fillStyle = `rgba(0,0,0,0.3)`),
-                          t.fillRect(l - 10, u + f + 10, d + 20, 4),
-                          (t.fillStyle = `#e8e2d6`),
-                          t.fillRect(l - 10, u + f + 3, d + 20, 7)),
-                        o() < 0.3 &&
-                          e !== `glass` &&
-                          ((t.fillStyle = `rgba(236,224,200,0.8)`), t.fillRect(l, u, d, f * (0.2 + o() * 0.3))),
-                        n() < 0.42 &&
-                          ((i.fillStyle = [`#ffd9a0`, `#ffc877`, `#fff0d0`, `#cfe2ff`][Math.floor(n() * 4)]),
-                          i.fillRect(l, u, d, f)));
+                        t.fillRect(l, u, d, f));
+                      // diagonal sky reflection inside the pane
+                      (t.save(), t.beginPath(), t.rect(l, u, d, f), t.clip(),
+                        (t.fillStyle = `rgba(205,228,240,${e === `glass` ? 0.19 : 0.11})`),
+                        t.beginPath(), t.moveTo(l, u + f * 0.8), t.lineTo(l + d * 0.58, u), t.lineTo(l + d * 0.8, u), t.lineTo(l, u + f * 0.98), t.closePath(), t.fill(), t.restore());
+                      // mullions
+                      (t.fillStyle = `rgba(225,228,226,0.72)`);
+                      if (e === `glass`) {
+                        for (let k = 1; k < 4; k++) t.fillRect(l + (d / 4) * k - 1.5, u, 3, f);
+                        for (let k = 1; k < 3; k++) t.fillRect(l, u + (f / 3) * k - 1.5, d, 3);
+                      } else if (e === `modern`) {
+                        t.fillRect(l + d * 0.5 - 1.5, u, 3, f);
+                        t.fillRect(l, u + f * 0.62 - 1.5, d, 3);
+                      } else {
+                        t.fillRect(l + d / 2 - 1.5, u, 3, f);
+                        t.fillRect(l, u + f * 0.36 - 1.5, d, 3);
+                      }
+                      // sill / ledge
+                      if (e === `classic`) {
+                        (t.fillStyle = `rgba(0,0,0,0.28)`), t.fillRect(l - 10, u + f + 11, d + 20, 4);
+                        (t.fillStyle = `#e8e2d6`), t.fillRect(l - 12, u + f + 4, d + 24, 8);
+                      } else if (e !== `glass`) {
+                        (t.fillStyle = `rgba(0,0,0,0.24)`), t.fillRect(l - 5, u + f + 7, d + 10, 4);
+                        (t.fillStyle = `#c9c3b7`), t.fillRect(l - 6, u + f + 3, d + 12, 5);
+                      }
+                      // occasional drawn curtain / blind
+                      o() < 0.32 &&
+                        e !== `glass` &&
+                        ((t.fillStyle = `rgba(236,224,200,0.78)`), t.fillRect(l, u, d, f * (0.18 + o() * 0.3)));
+                      // lit windows feed the emissive map (keep one n() call per window)
+                      n() < 0.42 &&
+                        ((i.fillStyle = [`#ffd9a0`, `#ffc877`, `#fff0d0`, `#cfe2ff`][Math.floor(n() * 4)]),
+                        i.fillRect(l, u, d, f));
                     }
                   if (e === `modern`) {
-                    t.fillStyle = `rgba(0,0,0,0.12)`;
-                    for (let e = 0; e < 4; e++) t.fillRect(0, e * 128, r, 6);
+                    (t.fillStyle = `rgba(0,0,0,0.14)`);
+                    for (let k = 0; k < 4; k++) t.fillRect(0, k * 128, r, 6);
+                    for (let k = 0; k < 4; k++) t.fillRect(k * 128, 0, 5, a);
+                  }
+                  if (e === `glass`) {
+                    (t.fillStyle = `rgba(255,255,255,0.06)`), t.fillRect(0, 0, r, 6), t.fillRect(0, a - 8, r, 8);
                   }
                 }),
               ),
@@ -109,12 +143,24 @@ export async function buildWorld(e, t, n, r) {
           !1,
         ),
         a = {
-          classic: t(`classic`, 3, { roughness: 0.85 }),
-          modern: t(`modern`, 5, { roughness: 0.7 }),
-          glassTower: t(`glass`, 9, { roughness: 0.12, metalness: 0.65, envMapIntensity: 1.3 }),
-          plain: e({ roughness: 0.82 }),
-          metal: e({ roughness: 0.35, metalness: 0.85 }),
-          glass: e({ roughness: 0.06, metalness: 0.7, color: 9417928, envMapIntensity: 1.4 }),
+          classic: t(`classic`, 3, {
+            roughness: 0.96,
+            roughnessMap: tiled(sm.stuccoRoughness, 2, 2),
+            normalMap: tiled(sm.stuccoNormal, 3, 3),
+            normalScale: new Vector2(0.34, 0.34),
+            envMapIntensity: 0.85,
+          }),
+          modern: t(`modern`, 5, {
+            roughness: 0.92,
+            roughnessMap: tiled(sm.stuccoRoughness, 2, 2),
+            normalMap: tiled(sm.stuccoNormal, 3, 3),
+            normalScale: new Vector2(0.28, 0.28),
+            envMapIntensity: 0.9,
+          }),
+          glassTower: t(`glass`, 9, { roughness: 0.075, metalness: 0.72, envMapIntensity: 1.55 }),
+          plain: e({ roughness: 0.84, envMapIntensity: 0.7 }),
+          metal: e({ roughness: 0.32, metalness: 0.88, envMapIntensity: 1.25 }),
+          glass: e({ roughness: 0.055, metalness: 0.72, color: 9417928, envMapIntensity: 1.5 }),
           roof: e({
             map: S5(
               canvasTexture(256, 256, 31, (e, t, n, r) => {
@@ -131,7 +177,11 @@ export async function buildWorld(e, t, n, r) {
                   }
               }),
             ),
-            roughness: 0.8,
+            roughness: 0.98,
+            roughnessMap: tiled(sm.roofRoughness, 1, 1),
+            normalMap: tiled(sm.roofNormal, 1, 1),
+            normalScale: new Vector2(0.42, 0.42),
+            envMapIntensity: 0.55,
           }),
           paver: e({
             map: (function (e, t, n) {
@@ -139,52 +189,121 @@ export async function buildWorld(e, t, n, r) {
                 canvasTexture(256, 256, n, (n, r, i, a) => {
                   ((n.fillStyle = t), n.fillRect(0, 0, r, i));
                   let o = r / 4;
-                  for (let t = 0; t < 4; t++)
-                    for (let r = -1; r < 4; r++) {
-                      let i = t % 2 ? o / 2 : 0;
-                      ((n.fillStyle = e),
-                        n.fillRect(r * o + i + 2, t * o + 2, o - 4, o - 4),
-                        (n.fillStyle = `rgba(${a() > 0.5 ? `255,255,255` : `0,0,0`},${a() * 0.08})`),
-                        n.fillRect(r * o + i + 2, t * o + 2, o - 4, o - 4));
+                  for (let row = 0; row < 4; row++)
+                    for (let col = -1; col < 4; col++) {
+                      let off = row % 2 ? o / 2 : 0,
+                        x = col * o + off,
+                        y = row * o,
+                        shade = 178 + Math.floor(a() * 22);
+                      ((n.fillStyle = `rgb(${shade + 5},${shade + 1},${shade - 11})`),
+                        n.beginPath(),
+                        n.roundRect(x + 2, y + 2, o - 4, o - 4, 3),
+                        n.fill(),
+                        (n.fillStyle = `rgba(255,255,255,${0.045 + a() * 0.05})`),
+                        n.fillRect(x + 4, y + 4, o - 8, 2),
+                        (n.fillStyle = `rgba(0,0,0,${0.035 + a() * 0.06})`),
+                        n.fillRect(x + 4, y + o - 8, o - 8, 3));
+                      if (a() < 0.16) {
+                        let g = n.createRadialGradient(x + o * 0.5, y + o * 0.5, 0, x + o * 0.5, y + o * 0.5, o * 0.5);
+                        (g.addColorStop(0, `rgba(66,54,40,${0.08 + a() * 0.1})`),
+                          g.addColorStop(1, `rgba(66,54,40,0)`),
+                          (n.fillStyle = g),
+                          n.fillRect(x + 2, y + 2, o - 4, o - 4));
+                      }
                     }
-                  C5(n, r, i, a, 3e3, [`rgba(0,0,0,0.12)`, `rgba(255,255,255,0.12)`]);
+                  C5(n, r, i, a, 3200, [`rgba(0,0,0,0.10)`, `rgba(255,255,255,0.10)`], 1.2);
                 }),
               );
             })(`#bdb5a6`, `#8d867a`, 51),
-            roughness: 0.9,
+            roughness: 0.96,
+            roughnessMap: tiled(sm.paverRoughness, 2, 2),
             ...n,
-            ...r(`sidewalkNormal`, 1, 0.55),
+            ...r(`sidewalkNormal`, 1, 0.6),
+            envMapIntensity: 0.55,
           }),
           road: e({
             map: S5(
               canvasTexture(512, 512, 11, (e, t, n, r) => {
-                ((e.fillStyle = `#3a3b3e`),
-                  e.fillRect(0, 0, t, n),
-                  C5(e, t, n, r, 26e3, [`#2b2c2f`, `#46474b`, `#515256`, `#333438`]),
-                  (e.fillStyle = `rgba(10,10,12,0.14)`));
-                for (let r of [0.17, 0.37, 0.63, 0.83]) e.fillRect(r * t - 16, 0, 32, n);
-                ((e.fillStyle = `#d9d8d0`),
+                ((e.fillStyle = `#34363a`), e.fillRect(0, 0, t, n));
+                for (let i = 0; i < 18; i++) {
+                  let x = r() * t, y = r() * n, rad = 60 + r() * 130, v = r() > 0.5 ? `255,255,255` : `0,0,0`,
+                    g = e.createRadialGradient(x, y, 0, x, y, rad);
+                  (g.addColorStop(0, `rgba(${v},${0.02 + r() * 0.025})`),
+                    g.addColorStop(1, `rgba(${v},0)`),
+                    (e.fillStyle = g),
+                    e.fillRect(x - rad, y - rad, rad * 2, rad * 2));
+                }
+                // aggregate
+                C5(e, t, n, r, 48000, [`#25272a`, `#3d3f43`, `#4b4d51`, `#2d2f33`, `#55575a`], 1.6);
+                // worn wheel paths (two lanes)
+                for (let u of [0.27, 0.73]) {
+                  let g = e.createLinearGradient((u - 0.085) * t, 0, (u + 0.085) * t, 0);
+                  (g.addColorStop(0, `rgba(210,210,210,0)`),
+                    g.addColorStop(0.5, `rgba(210,210,210,0.055)`),
+                    g.addColorStop(1, `rgba(210,210,210,0)`),
+                    (e.fillStyle = g),
+                    e.fillRect((u - 0.085) * t, 0, 0.17 * t, n));
+                }
+                // dirty gutters near both kerbs
+                let gl = e.createLinearGradient(0, 0, 34, 0);
+                (gl.addColorStop(0, `rgba(14,14,16,0.30)`), gl.addColorStop(1, `rgba(14,14,16,0)`),
+                  (e.fillStyle = gl), e.fillRect(0, 0, 34, n));
+                let gr = e.createLinearGradient(t, 0, t - 34, 0);
+                (gr.addColorStop(0, `rgba(14,14,16,0.30)`), gr.addColorStop(1, `rgba(14,14,16,0)`),
+                  (e.fillStyle = gr), e.fillRect(t - 34, 0, 34, n));
+                // hairline cracks
+                (e.strokeStyle = `rgba(12,12,14,0.32)`), (e.lineWidth = 1.1);
+                for (let c = 0; c < 5; c++) {
+                  let x = 40 + r() * (t - 80);
+                  e.beginPath();
+                  e.moveTo(x, 0);
+                  for (let y = 32; y <= n; y += 32) e.lineTo(x + (r() - 0.5) * 20, y);
+                  e.stroke();
+                }
+                // lane markings with worn edges
+                ((e.fillStyle = `#d6d4cb`),
                   e.fillRect(14, 0, 7, n),
                   e.fillRect(t - 21, 0, 7, n),
                   e.fillRect(t / 2 - 4, 0, 8, n * 0.42),
-                  C5(e, t, n, r, 2500, [`rgba(60,60,64,0.6)`]));
+                  C5(e, t, n, r, 2800, [`rgba(52,54,58,0.45)`, `rgba(90,90,90,0.18)`], 1.4));
               }),
             ),
-            roughness: 0.84,
+            roughness: 0.94,
+            roughnessMap: tiled(sm.asphaltRoughness, 4, 4),
             ...n,
-            ...r(`asphaltNormal`, 4, 0.4),
+            ...r(`asphaltNormal`, 4, 0.55),
+            envMapIntensity: 0.75,
           }),
           asphalt: e({
             map: S5(
               canvasTexture(256, 256, 12, (e, t, n, r) => {
-                ((e.fillStyle = `#3a3b3e`),
-                  e.fillRect(0, 0, t, n),
-                  C5(e, t, n, r, 8e3, [`#2b2c2f`, `#46474b`, `#515256`, `#333438`]));
+                ((e.fillStyle = `#34363a`), e.fillRect(0, 0, t, n));
+                for (let i = 0; i < 10; i++) {
+                  let x = r() * t, y = r() * n, rad = 30 + r() * 80, v = r() > 0.5 ? `255,255,255` : `0,0,0`,
+                    g = e.createRadialGradient(x, y, 0, x, y, rad);
+                  (g.addColorStop(0, `rgba(${v},${0.025 + r() * 0.03})`),
+                    g.addColorStop(1, `rgba(${v},0)`),
+                    (e.fillStyle = g),
+                    e.fillRect(x - rad, y - rad, rad * 2, rad * 2));
+                }
+                (C5(e, t, n, r, 17000, [`#25272a`, `#3d3f43`, `#4b4d51`, `#2d2f33`, `#55575a`], 1.6),
+                  (e.strokeStyle = `rgba(12,12,14,0.30)`),
+                  (e.lineWidth = 1),
+                  C5(e, t, n, r, 1200, [`rgba(52,54,58,0.35)`, `rgba(88,88,90,0.18)`], 1.2));
+                for (let c = 0; c < 3; c++) {
+                  let x = 20 + r() * (t - 40);
+                  e.beginPath();
+                  e.moveTo(x, 0);
+                  for (let y = 24; y <= n; y += 24) e.lineTo(x + (r() - 0.5) * 12, y);
+                  e.stroke();
+                }
               }),
             ),
-            roughness: 0.86,
+            roughness: 0.95,
+            roughnessMap: tiled(sm.asphaltRoughness, 4, 4),
             ...n,
-            ...r(`asphaltNormal`, 4, 0.4),
+            ...r(`asphaltNormal`, 4, 0.5),
+            envMapIntensity: 0.7,
           }),
           concrete: e({
             map: S5(
@@ -201,13 +320,24 @@ export async function buildWorld(e, t, n, r) {
                     e.fillRect(i - o, a - o, o * 2, o * 2));
                 }
                 (C5(e, t, n, r, 9e3, [`rgba(0,0,0,0.18)`, `rgba(255,255,255,0.14)`], 1),
-                  (e.strokeStyle = `rgba(40,40,40,0.35)`),
-                  (e.lineWidth = 2),
-                  e.strokeRect(0, 0, t, n));
+                  (e.strokeStyle = `rgba(40,40,40,0.32)`),
+                  (e.lineWidth = 2.5),
+                  e.strokeRect(0, 0, t, n),
+                  e.beginPath(),
+                  e.moveTo(t / 2, 0),
+                  e.lineTo(t / 2, n),
+                  e.moveTo(0, n / 2),
+                  e.lineTo(t, n / 2),
+                  e.stroke(),
+                  (e.strokeStyle = `rgba(225,225,222,0.18)`),
+                  (e.lineWidth = 1),
+                  e.strokeRect(3, 3, t - 6, n - 6));
               }),
             ),
-            roughness: 0.75,
-            ...r(`concreteNormal`, 1.5, 0.5),
+            roughness: 0.96,
+            roughnessMap: tiled(sm.concreteRoughness, 1, 1),
+            ...r(`concreteNormal`, 1.5, 0.55),
+            envMapIntensity: 0.55,
           }),
           lamp: e({ roughness: 0.4, emissive: 0xffd9a0, emissiveIntensity: 0.05 }),
           carpaint: e({ roughness: 0.24, metalness: 0.55, envMapIntensity: 1.1, side: 2 }),
@@ -243,7 +373,7 @@ export async function buildWorld(e, t, n, r) {
     })(),
     s = new MeshBatcher(),
     c = [],
-    l = { batch: s, world: t, scene: e, signs: c };
+    l = { batch: s, world: t, scene: e, signs: c, lampPositions: [] };
   await i();
   let u = new TerrainStreamer(
     e,
@@ -670,6 +800,7 @@ export async function buildWorld(e, t, n, r) {
       (O.box(`metal`, 14, 1.4, 1.4, 0, 24, -9, `#d99a21`),
         O.box(`metal`, 14, 1.4, 1.4, 0, 24, 9, `#d99a21`),
         O.box(`metal`, 1.6, 1.6, 40, 0, 25, 4, `#d99a21`));
+      for (const [x, y, z] of s) e.lampPositions.push({ x, y: y + 5.0, z });
       let k = new InstancedMesh(new PlaneGeometry(13, 13).rotateX(-Math.PI / 2), n.pool, s.length);
       (s.forEach(([e, t, n], r) => k.setMatrixAt(r, new Matrix4().makeTranslation(e, t, n))),
         k.computeBoundingSphere(),
@@ -677,6 +808,40 @@ export async function buildWorld(e, t, n, r) {
         a.add(k));
     })(l, a, o),
     s.build(e, o),
+    (function () {
+      // Bounded shadowless street-light pool around the active camera.
+      const LAMP_POOL = 5, LAMP_INTENSITY = 60, positions = l.lampPositions, lights = [];
+      for (let j = 0; j < LAMP_POOL; j++) {
+        const light = new PointLight(0xffd7a5, 0, 30, 2);
+        e.add(light);
+        lights.push(light);
+      }
+      let frame = 0, night = 0;
+      const last = new Vector3(1e9, 0, 0);
+      onFrame((state) => {
+        const eye = state.camera?.position ?? state.focus;
+        if (!eye) return;
+        night = state.night;
+        frame++;
+        const moved = eye.distanceToSquared(last) > 16;
+        if (frame % 12 !== 0 && !moved) {
+          for (const light of lights) light.intensity = night * LAMP_INTENSITY;
+          return;
+        }
+        last.copy(eye);
+        const nearest = positions
+          .map((p) => ({ p, d: (p.x - eye.x) * (p.x - eye.x) + (p.z - eye.z) * (p.z - eye.z) }))
+          .sort((a, b) => a.d - b.d)
+          .slice(0, LAMP_POOL);
+        for (let j = 0; j < LAMP_POOL; j++) {
+          const light = lights[j];
+          if (nearest[j]) {
+            light.position.set(nearest[j].p.x, nearest[j].p.y, nearest[j].p.z);
+            light.intensity = night * LAMP_INTENSITY;
+          } else light.intensity = 0;
+        }
+      });
+    })(),
     await i(),
     (function (e, t, n, r) {
       let i = seededRandom(99),
@@ -914,6 +1079,9 @@ export async function buildWorld(e, t, n, r) {
       setNight(e) {
         o.setNight(e);
         for (let t of c) t.emissiveIntensity = 0.1 + e * 0.9;
+      },
+      diagnostics() {
+        return { lampPositions: l.lampPositions.length, practicalLights: 5, batches: s.buckets?.size ?? 0 };
       },
     }
   );

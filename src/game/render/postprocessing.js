@@ -1,4 +1,5 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { normalizeQuality, qualityPreset, setActiveQuality } from './qualityPresets.js';
 import {
   Color,
   DepthTexture,
@@ -708,7 +709,9 @@ export var uO = class {
       e.addEventListener(`webglcontextlost`, (e) => e.preventDefault()));
   }
   setQuality(e) {
-    this.quality = [`low`, `medium`, `high`].includes(e) ? e : `high`;
+    this.quality = setActiveQuality(e);
+    const preset = qualityPreset(this.quality);
+    this.preset = preset;
     this.composer?.dispose();
     this.composer = null;
     this.ao = null;
@@ -718,15 +721,15 @@ export var uO = class {
     const tier = this.quality;
     const target = new WebGLRenderTarget(1, 1, {
       type: HalfFloatType,
-      samples: tier === `low` ? 2 : 4,
+      samples: preset.msaa,
     });
     const composer = new EffectComposer(this.gl, target);
     const ao = new AmbientOcclusionPass(this.camera, tier);
     ao.scene = this.scene;
     composer.addPass(new sO(this.scene, this.camera));
     composer.addPass(ao);
-    if (tier === `high`) {
-      composer.addPass(new UnrealBloomPass(new Vector2(innerWidth, innerHeight), 0.18, 0.35, 4.5));
+    if (preset.bloom) {
+      composer.addPass(new UnrealBloomPass(new Vector2(innerWidth, innerHeight), preset.bloomStrength, 0.35, 4.5));
     }
     composer.addPass(new oO());
 
@@ -750,7 +753,7 @@ export var uO = class {
       : { enabled: false, technique: `GTAO`, quality: this.quality, composer: !!this.composer };
   }
   resize() {
-    let e = Math.min(devicePixelRatio, this.quality === `high` ? 1.5 : this.quality === `medium` ? 1.25 : 1),
+    let e = Math.min(devicePixelRatio, qualityPreset(this.quality).pixelRatio),
       t = this.canvas.clientWidth || innerWidth,
       n = this.canvas.clientHeight || innerHeight;
     (this.gl.setPixelRatio(e),

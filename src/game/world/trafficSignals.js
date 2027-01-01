@@ -84,20 +84,18 @@ export var TrafficSignals = class {
         );
       },
       u = new Map(),
+      signGeoms = new Map(),
       d = new PlaneGeometry(0.8, 0.8);
     for (let t of this.signs) {
-      let n = l(t.x, t.z, 2.3),
-        r = u.get(t.type);
-      r ||
-        u.set(
-          t.type,
-          (r = new MeshStandardMaterial({ map: bD(t.type), transparent: !0, alphaTest: 0.5, roughness: 0.5 })),
-        );
-      let i = new Mesh(d, r);
-      (i.position.set(t.x + Math.sin(t.heading) * 0.09, n + 2.55, t.z + Math.cos(t.heading) * 0.09),
-        (i.rotation.y = t.heading),
-        e.add(i));
+      let n = l(t.x, t.z, 2.3);
+      if (!u.has(t.type))
+        u.set(t.type, new MeshStandardMaterial({ map: bD(t.type), transparent: !0, alphaTest: 0.5, roughness: 0.5 }));
+      // One merged mesh per sign texture instead of one draw call per sign.
+      let g = d.clone().rotateY(t.heading).translate(t.x + Math.sin(t.heading) * 0.09, n + 2.55, t.z + Math.cos(t.heading) * 0.09);
+      (signGeoms.get(t.type) ?? signGeoms.set(t.type, []).get(t.type)).push(g);
     }
+    d.dispose();
+    for (let [type, geoms] of signGeoms) e.add(new Mesh(mergeGeometries(geoms), u.get(type)));
     let f = new Map();
     for (let e of this.signals) {
       let t = l(e.x, e.z, 3.6),

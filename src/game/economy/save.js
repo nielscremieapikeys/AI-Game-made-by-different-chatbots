@@ -67,7 +67,7 @@ export function validateSave(e) {
       carPose: x7(t.carPose, r.carPose),
       footPose: t.footPose ? x7(t.footPose, r.carPose) : null,
       settings: {
-        quality: [`low`, `medium`, `high`].includes(i.quality) ? i.quality : r.settings.quality,
+        quality: [`low`, `medium`, `high`, `ultra`].includes(i.quality) ? i.quality : r.settings.quality,
         volume: y7(i.volume, r.settings.volume, 0, 1),
         dayMinutes: y7(i.dayMinutes, r.settings.dayMinutes, 0, 240),
         camera: Math.round(y7(i.camera, r.settings.camera, 0, 3)),

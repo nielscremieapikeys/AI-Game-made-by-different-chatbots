@@ -42,7 +42,7 @@ export var Menus = class {
     ((this.pause.innerHTML = `<div class="card" role="dialog" aria-label="Paused">
       <h3>PAUSED</h3>
       <button class="primary" data-a="resume">Resume</button>
-      <label class="field">Graphics <select data-s="quality">${n(`low`, `Low (no shadows)`, e.quality)}${n(`medium`, `Medium`, e.quality)}${n(`high`, `High (shadows and bloom)`, e.quality)}</select></label>
+      <label class="field">Graphics <select data-s="quality">${n(`low`, `Low (no shadows)`, e.quality)}${n(`medium`, `Medium`, e.quality)}${n(`high`, `High (shadows and bloom)`, e.quality)}${n(`ultra`, `Ultra (4K shadows, sharp reflections)`, e.quality)}</select></label>
       <label class="field">Weather <select data-s="weather">${n(`clear`, `Clear`, e.weather)}${n(`rain`, `Rain`, e.weather)}</select></label>
       <label class="field">Volume <input type="range" min="0" max="1" step="0.05" value="${e.volume}" data-s="volume"></label>
       <label class="field">Full day lasts <select data-s="dayMinutes">${n(0, `Time frozen`, e.dayMinutes)}${n(12, `12 minutes`, e.dayMinutes)}${n(24, `24 minutes`, e.dayMinutes)}${n(96, `96 minutes`, e.dayMinutes)}</select></label>
