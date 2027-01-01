@@ -1,3 +1,8 @@
+## [0.9.0] - 2027-01-01 (integrations/module-13-weather - Module 13: dynamic weather & atmosphere)
+
+- Six weather types with staged transitions and a dynamic mode; gusting wind; rain streaks and splashes; wet surfaces with puddles and drying; wind-driven clouds, sky glow, fog (ambient occlusion now fades inside it), ocean rain rings, weather audio; Low-Ultra quality setting.
+- Base: `integrations/module-9-on-module-8` @ `a92124e`. Details and limits: `docs/graphics/WEATHER.md`.
+
 ## [0.8.0] - 2026-12-31 (graphics/module-8-vegetation - Graphics Module 8: vegetation & foliage)
 
 - New module `src/game/render/vegetation/`: five tree species with three LOD tiers, hedges, shrubs, streamed grass and undergrowth, weather-driven wind, translucency, collider/road/paving exclusion.

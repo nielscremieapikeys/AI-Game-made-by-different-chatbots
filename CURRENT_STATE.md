@@ -4,6 +4,9 @@
 **Updated:** 2026-12-30 (Graphics Module 6 – Advanced PBR materials)
 **Phase:** Playable Bayside/Vice Coast runtime branched from `origin/integration/cybercab-player-vehicles` (`1351998`, preserving full `main` history @ `f77fd26` and all 256 commits from PR #2) with **Phase 1 AAA Terrain & Landscape** implemented: 512×512 seamless linear-space (`NoColorSpace`) packed RGBA terrain data texture, slope-based triplanar rock strata, coastal sand wind ripples, wet shoreline capillary darkening & sheen, feathered urban/beach/gravel-verge biome transitions, baked local concavity AO, smooth feathered `lo`-cell road depression (eliminating the 1.4 m cliff seam), subtle Vice Beach coastal dune relief outside seawall/marina, distance-faded micro-normal perturbation, and rain-wetness shader sync. Both LODs now apply a feathered roadbed clearance (LOW 0.65 m over a 9–25 m taper, HIGH 0.15 m over 6–9 m) to positions, normals, AO, biome colours and wet-shore height. The lattice uses 56 HIGH segments and 28 LOW segments; HIGH edges facing LOW cells conform exactly to the LOW border, with live boundary refresh on cell load/unload and collider-safe base caching. The HIGH-LOW road-centre transition is 0.50 m instead of 1.4 m.
 
+## Module 13 - Dynamic weather (2027-01-01, branch `integrations/module-13-weather`)
+- Built on `a92124e` (modules 3, 4, 5, 6, 8, 9). Modules 1, 2, 7, 10, 11, 12 are not on this branch. See `docs/graphics/WEATHER.md`.
+
 ## Graphics Module 8 - Vegetation (2026-12-31, branch `graphics/module-8-vegetation`)
 - `npm test` 127/127, `npm run build` passed, `tools/smoke-cybercab.cjs` at 320x180 under SwiftShader passed (`ready: true`, `errors: []`), 0 trunks inside structures or on the carriageway.
 - Not checked: real-GPU quality and frame rate, Vercel preview. See `docs/graphics/VEGETATION.md`.

@@ -735,6 +735,7 @@ export var uO = class {
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples });
     const composer = new EffectComposer(this.gl, target);
     const ao = new AmbientOcclusionPass(this.camera, tier);
+    ao.scene = this.scene;
     ao.setSize(1, 1);
     composer.addPass(new sO(this.scene, this.camera));
     composer.addPass(ao);

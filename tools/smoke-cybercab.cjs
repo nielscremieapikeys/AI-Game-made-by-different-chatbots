@@ -487,6 +487,22 @@ module.exports = async (page, out) => {
     'fog should thin as the weather clears');
   assert.ok(dryingSky.daylightIntensity > rainySky.daylightIntensity, 'daylight should return as clouds clear');
 
+  // Module 13: every weather type renders in the real game without losing the frame,
+  // and fog visibly thickens the scene fog. Restores clear weather afterwards.
+  for (const type of ['partlyCloudy', 'overcast', 'lightRain', 'fog', 'clear']) {
+    const sample = await page.evaluate((id) => {
+      window.bayside.setWeather(id, { immediate: true });
+      window.bayside.advance(0.5);
+      window.bayside.renderSky();
+      window.bayside.syncWeatherView();
+      window.bayside.renderFrame();
+      return { weather: window.bayside.weatherDiagnostics(), sky: window.bayside.skyDiagnostics() };
+    }, type);
+    assert.equal(sample.weather.type, type);
+    assert.equal(sample.weather.dropletsVisible, type === 'lightRain', `rain particles during ${type}`);
+    if (type === 'fog') assert.ok(sample.sky.fogDensity > 0.004, `fog density: ${sample.sky.fogDensity}`);
+  }
+
   // Check real street-light influence in both cities using their existing lamp data.
   // Restore night after the rain (midday) sky check so lamps are expected to glow.
   await page.evaluate(() => window.bayside.time(23));

@@ -225,6 +225,7 @@ uniform float uFar;
 uniform float uIntensity;
 uniform float uMaxDistance;
 uniform float uDepthTolerance;
+uniform float uFogDensity;
 
 varying vec2 vUv;
 
@@ -264,6 +265,9 @@ void main() {
   }
   float ao = total > 0.0001 ? sum / total : 1.0;
   float farFade = 1.0 - smoothstep(uMaxDistance * 0.6, uMaxDistance, centerZ);
+  // Occlusion happens before fog scatters light in front of it (Module 13).
+  float fogDepth = centerZ * uFogDensity;
+  farFade *= exp(-fogDepth * fogDepth);
   ao = mix(1.0, ao, uIntensity * farFade);
   gl_FragColor = vec4(color.rgb * ao, color.a);
 }`;
@@ -368,6 +372,7 @@ export class AmbientOcclusionPass {
         uIntensity: { value: this.preset.intensity },
         uMaxDistance: { value: this.preset.maxDistance },
         uDepthTolerance: { value: this.preset.depthTolerance },
+        uFogDensity: { value: 0 },
       },
       vertexShader: QUAD_VERTEX,
       fragmentShader: COMPOSITE_FRAGMENT,
@@ -476,6 +481,7 @@ void main() { gl_FragColor = texture2D(tDiffuse, vUv); }`,
       composite.tDepth.value = depthTexture;
       composite.uNear.value = near;
       composite.uFar.value = far;
+      composite.uFogDensity.value = this.scene?.fog?.density ?? 0;
 
       renderer.autoClear = false;
       this._draw(renderer, this.aoMaterial, this.aoTargets[0]);
