@@ -34,7 +34,10 @@ import { vA } from '../vehicles/vehiclePhysics.js';
 import { EA, TA } from '../render/water.js';
 import { TerrainStreamer, ej, tj, vj, yj } from './terrain.js';
 import { pbrLibrary } from '../render/pbrMaterials.js';
-export async function buildWorld(e, t, n, r) {
+import { buildStreetscape } from './streetscape.js';
+import { viceAssets } from './viceData.js';
+import { VICE } from './viceLayout.js';
+export async function buildWorld(e, t, n, r, qualityName = 'high') {
   let i = () => new Promise((e) => setTimeout(e, 16)),
     a = new vA(),
     o = (function () {
@@ -289,6 +292,7 @@ export async function buildWorld(e, t, n, r) {
     l = { batch: s, world: t, scene: e, signs: c };
   await i();
   let u = new TerrainStreamer(e, t, a);
+  let streetscape = null;
   (await i(),
     (function (e, t, n) {
       let r = [],
@@ -737,6 +741,7 @@ export async function buildWorld(e, t, n, r) {
           light.position.set(lamp[0], lamp[1] + 5.8, lamp[2]);
         });
       };
+      e.streetLampPositions = s;
       e.streetLightingDiagnostics = () => ({
         availableLampPositions: s.length,
         activeLights: activeLampDistances.length,
@@ -745,6 +750,35 @@ export async function buildWorld(e, t, n, r) {
         nearestLampDistance: activeLampDistances.length ? Math.min(...activeLampDistances) : null,
       });
     })(l, a, o),
+    (() => {
+      // Module 15 is an additive layer. Avoid source lamps, furniture and
+      // building footprints instead of drawing duplicates on top of them.
+      const existingProps = [
+        ...(l.streetLampPositions ?? []).map(([x, y, z]) => ({ x, y, z, kind: 'lamp', radius: 0.65 })),
+        ...(viceAssets.data?.lamps ?? []).map(([lx, lz]) => ({ x: lx + VICE.ox, z: lz + VICE.oz, kind: 'lamp', radius: 0.65 })),
+        ...(viceAssets.data?.palms ?? []).map(([lx, lz]) => ({ x: lx + VICE.ox, z: lz + VICE.oz, kind: 'palm', radius: 1.2 })),
+        ...(viceAssets.data?.furniture ?? []).map(([kind, lx, lz]) => ({ x: lx + VICE.ox, z: lz + VICE.oz, kind, radius: 1 })),
+        ...(viceAssets.data?.buildings ?? []).map(([lx, lz, , width, depth]) => ({
+          x: lx + VICE.ox, z: lz + VICE.oz, kind: 'building', radius: Math.max(width, depth) * 0.65 + 2,
+        })),
+      ];
+      streetscape = buildStreetscape({
+        scene: e,
+        physics: t,
+        ground: a,
+        materials: o.materials,
+        quality: qualityName,
+        junctions: ROAD_GRID_NODES,
+        roundabouts: ROAD_GRID_NODES.filter((_, index) => xC(index) === 'roundabout'),
+        existingProps,
+        blocked: (x, z) => Math.abs(x - p7.x) < p7.width / 2 + 2 && Math.abs(z - p7.z) < p7.depth / 2 + 2,
+      });
+      // Reuse the existing bounded light pool; no additional dynamic lights.
+      for (const lamp of streetscape.placements.furniture) {
+        if (lamp.kind !== 'lamp') continue;
+        l.streetLampPositions.push([lamp.x, lamp.y - 0.45, lamp.z]);
+      }
+    })(),
     s.build(e, o),
     await i(),
     (function (e, t, n, r) {
@@ -1001,10 +1035,16 @@ export async function buildWorld(e, t, n, r) {
       terrain: u,
       ocean: new TA(e, n),
       garage: d,
+      streetscape,
       setNight(e, focus = null) {
         o.setNight(e);
         l.streetLighting?.(e, focus);
+        streetscape?.setNight(e);
+        streetscape?.update(focus);
         for (let t of c) t.emissiveIntensity = 0.1 + e * 0.9;
+      },
+      streetscapeDiagnostics() {
+        return streetscape?.diagnostics() ?? { module: 'STREETSCAPE_MODULE_15', placements: 0, validation: { ok: true } };
       },
       lightingDiagnostics() {
         return l.streetLightingDiagnostics?.() ?? {

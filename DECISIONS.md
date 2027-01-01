@@ -277,3 +277,26 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - Replace the monolithic static gameplay import graph with dependency-ordered dynamic batches: core, assets, world, render, actors and gameplay. Retry a failed batch once, yield between batches, and report progress from actual loaded module counts. Reserve the final initialization milestones for physics/save, world/districts, rendering, gameplay and final checks; report 100% only after `Game.start()` resolves.
 - Preserve the existing gameplay methods and initialization order. The initial entry and Game chunk are deliberately small; Three.js, Rapier and domain modules remain separate production chunks. Do not change `main`, production or the fixed preview alias as part of this branch.
 - Verification evidence is recorded in CHANGELOG 0.9.0. Real-GPU/mobile visual review and hardware frame-time measurement remain open; SwiftShader screenshot readback is not treated as a gameplay assertion.
+
+## DEC-030 – Module 15 streetscape is an additive, deterministic 3D world layer
+
+**Date:** 2026-12-31
+**Status:** Implemented on `graphics/module-15-streetscape-detail`
+
+- The authoritative road, lane, junction, pedestrian and collision graphs remain owned by the existing world/gameplay systems. Module 15 only reads `ground.roads` and adds presentation geometry; it does not rewrite roads, traffic signals or vehicle physics.
+- Placement uses hashed per-item PRNG seeds and stable road/junction ordering. Commercial, residential, industrial, harbor and intersection profiles select different existing PBR surface materials and furniture mixes. Roads without sidewalks do not receive sidewalk furniture or inspection covers.
+- Furniture stays outside the carriageway and pedestrian clearance corridors. Large-object collision proxies are limited to safe outer-side/back/pole/cabinet shapes; small visual props do not create route-blocking colliders. Existing source lamps, palms, furniture and Vice Coast building footprints are avoidance inputs.
+- All new visible content is real Three.js 3D geometry built from shared box/cylinder/sphere/torus primitives. There is no canvas or top-down replacement. Spatial base chunks are distance-culled and near chunks add detail; instancing keeps the material/geometry batches bounded.
+- Existing road/asphalt/paver/concrete materials retain the weather and reflection hooks. New prop materials use the central PBR library with authored roughness/metalness/env factors preserved across quality changes. New lamp heads follow the shared night level and join the existing bounded light pool.
+- Junction ramps and tactile pads are placed at both sidewalk edges of a crossing. Roundabout zebra bars are real thin boxes, long along traffic and repeated across the carriageway; legacy signal/crossing meshes are not duplicated or removed.
+
+## DEC-029 – Gameplay smoke uses deterministic real-frame control
+
+**Date:** 2026-12-31
+**Status:** Implemented on `graphics/module-15-gameplay-qa`
+
+- Headless SwiftShader can delay or withhold native RAF callbacks, and automatic game frames can race manual `advance()` calls during vehicle transitions. The original full smoke therefore failed before its gameplay assertions were meaningful.
+- Smoke scripts that need deterministic gameplay opt in through `module.exports.manualRaf`. `tools/smoke.cjs` then queues real `Game.frame` callbacks and exposes a manual pump; gameplay still uses the existing `advance()` API, and presentation pumps temporarily disable drawing only to avoid an unnecessary full render. Explicit `renderSky()`, `renderFrame()` and `snapshot()` checks remain intact.
+- Initialization and drive-mode waits use interval polling rather than RAF-dependent `waitForFunction` defaults. Native RAF remains available with `SMOKE_NATIVE_RAF=1` for separate browser diagnosis.
+- Module 1 god rays belong between `scene` and AO on medium/high; low keeps `scene -> ao -> output`. The full smoke assertions were corrected to this documented cross-module order without removing AO execution or ordering checks.
+- No Kilo-owned world/building/interior files or game source files were changed for this QA repair.

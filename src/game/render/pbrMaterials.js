@@ -232,7 +232,7 @@ export class PbrMaterialLibrary {
       presetName: String(presetName),
       preset,
       maps,
-      applyFactors: true,
+      applyFactors: options.applyFactors !== false,
       applyEnv: options.applyEnv !== false,
       allowAlbedo: options.applyAlbedo ?? preset.albedo !== false,
     };
@@ -255,7 +255,7 @@ export class PbrMaterialLibrary {
       presetName: String(presetName),
       preset,
       maps,
-      applyFactors: true,
+      applyFactors: options.applyFactors !== false,
       applyEnv: options.applyEnv !== false,
       allowAlbedo: options.applyAlbedo === true,
     };
@@ -273,6 +273,29 @@ export class PbrMaterialLibrary {
       ...finishParams,
       side: DoubleSide,
     });
+  }
+
+  // Release a library-owned material without disturbing shared materials or
+  // texture sets still used by other records. Enhanced user materials are not
+  // owned by the library and are therefore refused.
+  release(material) {
+    if (!material || !this.created.has(material)) return false;
+    this.records.delete(material);
+    this.created.delete(material);
+    for (const [key, cached] of this.materials) {
+      if (cached === material) this.materials.delete(key);
+    }
+    material.dispose();
+    const active = new Set();
+    for (const record of this.records.values()) {
+      if (record.activeSet) active.add(record.activeSet);
+    }
+    for (const [key, set] of [...this.textureSets]) {
+      if (active.has(set)) continue;
+      for (const texture of set.textures) texture.dispose();
+      this.textureSets.delete(key);
+    }
+    return true;
   }
 
   // Switches all registered world/vehicle/interior materials to a new tier.

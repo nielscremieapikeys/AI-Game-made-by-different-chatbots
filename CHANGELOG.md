@@ -30,6 +30,37 @@
 ### Limitations
 - No real-GPU/mobile visual or frame-time measurement. Playwright page screenshots can time out under SwiftShader; the existing `tools/smoke-play.cjs` stopped at its screenshot after successful driving. The full `tools/smoke-cybercab.cjs` suite was not rerun as one suite in this workspace. No prerecorded WebM/MP4 was supplied; the independent real-time renderer is the implemented fallback allowed by the request. `main`, production and the fixed preview alias were not changed.
 
+## [0.9.1] - 2026-12-31 (graphics/module-15-gameplay-qa – Gameplay verification)
+
+### Changed
+- `tools/smoke.cjs`: optional deterministic RAF queue for smoke scripts that opt in; initialization polling no longer depends on native RAF.
+- `tools/smoke-cybercab.cjs`: real `Game.frame` presentation pumps replace racy headless RAF waits without removing assertions; medium/high pass-order expectations now include Module 1 god rays before AO.
+- `tools/smoke-streetscape.cjs`: interval initialization, explicit clearance/LOD checks and presentation-prime day/night snapshots.
+
+### Verification
+- Full `tools/smoke-cybercab.cjs`: exit 0, `ready: true`, `errors: []`; vehicle transitions, steering, driving, autopilot, Robotaxi, traffic, weather, interiors, day/night and quality checks passed.
+- Targeted `tools/smoke-streetscape.cjs`: exit 0; 5,658 placements, 142 draw calls, 80,072 visible triangles, 43 collision proxies; clearance passed and browser LOD changed from 6/2 near chunks to 0/0 far chunks and back to 6/2.
+- `npm test`: **140/140 passed**; `npm run build`: passed (92 modules).
+- Native SwiftShader RAF and first-render performance remain documented limitations. No Kilo-owned files, `main`, production or preview alias were changed.
+
+## [0.9.0] - 2026-12-31 (graphics/module-15-streetscape-detail – Graphics Module 15: AAA streetscape)
+
+### Added
+- `src/game/world/streetscapeModel.js`: deterministic seeded placement, district profiles, road sampling, clearance validation and spatial LOD radii.
+- `src/game/world/streetscape.js`: real 3D curbs/gutters, asphalt repairs, manholes/drains/inspection covers, markings and roundabout zebra geometry; benches, bins, traffic/street signs, bus shelters, bike racks, utility cabinets, lamps, bollards and barriers using instanced primitives and spatial base/detail chunks.
+- `tests/streetscape.test.mjs` (10 tests) and `tools/smoke-streetscape.cjs` for deterministic placement, geometry, clearance, quality, PBR and browser diagnostics.
+- `docs/graphics/STREETSCAPE.md` and DEC-028.
+
+### Changed
+- `buildWorld.js`: limited additive Module 15 integration, existing-prop avoidance and bounded street-light pool reuse; no road/lane/pedestrian graph rewrite.
+- `Game.js`: passes the actual quality tier and exposes `streetscapeDiagnostics()`.
+- `pbrMaterials.js`: optional preservation of authored material factors and release of library-owned materials; existing defaults are unchanged.
+
+### Verification
+- `npm test`: **140/140 passed**; `npm run build`: passed (92 modules).
+- Targeted Chromium/SwiftShader smoke: `ready: true`, `errors: []`; 5,658 placements, 142 draw calls, 80,072 visible triangles in the measured view, valid clearance diagnostics and representative Robotaxi/curb route checks. Day/night in-game snapshots were inspected.
+- Full `tools/smoke-cybercab.cjs` did not complete: default runs timed out at the initial RAF wait and the extended timer-wrapper run was stopped without a result. Real-GPU visual/frame-time review remains open. No `main`, production website or preview-alias changes were made.
+
 ## [0.8.0] - 2026-12-31 (graphics/aaa-development – Graphics Module 2: reflections)
 
 ### Added

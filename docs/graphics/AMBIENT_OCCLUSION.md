@@ -99,6 +99,8 @@ target design).
 | Post pass order | scene → ao → output | scene → ao → output | scene → ao → bloom → output |
 | AO memory (1920×1080, 2×RGBA16F) | 8.3 MB | 18.7 MB | 33.2 MB |
 
+When Module 1 god rays are enabled, the medium/high order is `scene -> godRays -> ao -> output` (high also inserts `bloom` before `output`); low remains `scene -> ao -> output`. The gameplay smoke asserts this cross-module order.
+
 Low keeps GPU load minimal (half-res, 8 samples, 1 denoise pass); high adds full resolution, 24
 samples, a larger radius and a second denoise pass for the cleanest contact detail.
 

@@ -215,7 +215,7 @@ var gameApp = new (class {
     pbrLibrary.setQuality(this.save.settings.quality);
     reportLoading({ phase: 'physics', label: 'Physics and save data ready', progress: 0.92, detail: 'Preparing the island terrain and road network.' });
     await yieldToBrowser();
-    this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`);
+    this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`, this.save.settings.quality);
     reportLoading({ phase: 'world', label: 'Building districts and interiors', progress: 0.94, detail: 'Adding Vice Coast, interiors and marina geometry.' });
     await yieldToBrowser();
     this.vice = buildViceCity(this.scene, this.physics, this.world.ground);
@@ -2147,6 +2147,7 @@ var gameApp = new (class {
       renderFrame: () => this.renderer.render(),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
       viceCityDiagnostics: () => this.vice.cityDiagnostics(),
+      streetscapeDiagnostics: () => this.world.streetscapeDiagnostics(),
       surfaceMaterialDiagnostics: () => {
         const materials = this.world.kit.materials;
         const result = Object.fromEntries(['road', 'asphalt', 'paver', 'concrete'].map((name) => {
