@@ -5,7 +5,9 @@ import { SS } from '../world/garageBuilding.js';
 import { _w, vw, yw } from '../traffic/driverModel.js';
 import { Sw } from '../traffic/trafficSim.js';
 import { Autopilot, MISSIONS, PLACES, cT, fT, lT, uT } from './autopilot.js';
-export var pT = (e) => Math.round(25 + e * 0.2);
+import { nearestCybercabCurbPlace, taxiPassengerSpawn } from './cybercabStops.js';
+import { DEFAULT_ROBOTAXI_VEHICLE_ID, calculateRobotaxiFare, getRobotaxiVehicle, getRobotaxiVehicleOptions } from './fleet.js';
+export var pT = (e, t = DEFAULT_ROBOTAXI_VEHICLE_ID, n = 1) => Math.round(calculateRobotaxiFare(e, t) * (Number.isFinite(n) ? n : 1));
 export var RobotaxiService = class {
   net;
   reservations;
@@ -15,10 +17,13 @@ export var RobotaxiService = class {
   waitLeft = 0;
   own = null;
   cab = null;
+  cabVehicleId = DEFAULT_ROBOTAXI_VEHICLE_ID;
+  pendingDispatch = null;
   cabPhase = `none`;
   cabTo = null;
   cabFrom = ``;
   cabMetres = 0;
+  cabFare = null;
   cabSeconds = 0;
   cabPark = 0;
   taxiOn = !1;
@@ -30,6 +35,27 @@ export var RobotaxiService = class {
   stall = 0;
   constructor(e, t, n) {
     ((this.net = e), (this.reservations = t), (this.host = n));
+  }
+  get cabVehicle() { return getRobotaxiVehicle(this.cabVehicleId); }
+  prepareDispatch() {
+    const foot = this.host.foot();
+    if (!foot || this.cab) return null;
+    const sourceCurb = nearestCybercabCurbPlace(foot.x, foot.z, 42);
+    const origin = sourceCurb ?? { id: `me`, name: `You`, x: foot.x, z: foot.z, kind: `curb` };
+    if (!this.net.places(origin.x, origin.z, 60).length) { this.pendingDispatch = null; return null; }
+    const previous = this.pendingDispatch;
+    if (previous && Date.now() - previous.createdAt < 15000 && Math.hypot(previous.x - foot.x, previous.z - foot.z) < 4) return previous;
+    const route = uT(this.net, origin, this.random), quote = route && cT(this.net, route, origin);
+    this.pendingDispatch = quote ? { route: quote.route, metres: quote.metres, x: foot.x, z: foot.z, from: sourceCurb?.name ?? fT(foot.x, foot.z), createdAt: Date.now() } : null;
+    return this.pendingDispatch;
+  }
+  vehicleOptions(tripDistance = null) {
+    const dispatch = this.prepareDispatch();
+    return getRobotaxiVehicleOptions(tripDistance, dispatch?.metres ?? null, this.host.fareFactor?.() ?? 1);
+  }
+  /** One source of truth for the fare displayed, quoted and charged for a Robotaxi ride. */
+  price(metres, vehicleId = this.cabVehicleId) {
+    return pT(metres, vehicleId, this.host.fareFactor?.() ?? 1);
   }
   ownPose() {
     let e = this.host.car();
@@ -59,53 +85,47 @@ export var RobotaxiService = class {
       : (this.host.toast(`The autopilot cannot reach the road from here.`), !1);
   }
   summon() {
-    let e = this.host.foot();
-    if (!e) return (this.host.toast(`Summon works when you are on foot. In the car, pick a destination.`), !1);
-    if (!this.net.places(e.x, e.z, 60)[0]) return (this.host.toast(`Walk closer to a road, then summon again.`), !1);
-    let t = { id: `me`, name: `You`, x: e.x, z: e.z, kind: `curb` },
-      n = this.host.car(),
-      r = Math.hypot(n.position.x - e.x, n.position.z - e.z) < 250 ? cT(this.net, this.ownPose(), t) : null;
-    if (!r || r.metres > 500) {
-      let e = uT(this.net, t, this.random);
-      if (!e) return (this.host.toast(`No route to you from the road network.`), !1);
-      (this.host.relocate(e.x, e.z, e.heading),
-        this.host.toast(`Your car was far away, so it starts from a nearby street.`),
-        (r = cT(this.net, e, t)));
+    const foot = this.host.foot();
+    if (!foot) return (this.host.toast(`Summon works when you are on foot. In the car, pick a destination.`), !1);
+
+    const sourceCurb = nearestCybercabCurbPlace(foot.x, foot.z, 42);
+    const target = sourceCurb ?? { id: `me`, name: `You`, x: foot.x, z: foot.z, kind: `curb` };
+    if (!this.net.places(target.x, target.z, 60)[0]) {
+      return (this.host.toast(`Walk closer to a road, then summon again.`), !1);
     }
-    return r
-      ? (this.begin(`summon`, t, r), this.host.toast(`Your car is on its way: ${Math.round(r.metres)} m.`), !0)
+
+    const car = this.host.car();
+    let route = Math.hypot(car.position.x - target.x, car.position.z - target.z) < 250
+      ? cT(this.net, this.ownPose(), target)
+      : null;
+    if (!route || route.metres > 500) {
+      const nearby = uT(this.net, target, this.random);
+      if (!nearby) return (this.host.toast(`No route to you from the road network.`), !1);
+      this.host.relocate(nearby.x, nearby.z, nearby.heading);
+      this.host.toast(`Your car was far away, so it starts from a nearby street.`);
+      route = cT(this.net, nearby, target);
+    }
+    return route
+      ? (this.begin(`summon`, target, route), this.host.toast(`Your car is on its way: ${Math.round(route.metres)} m.`), !0)
       : !1;
   }
-  park() {
-    if (!this.host.driving()) return (this.host.toast(`Get into your car first.`), !1);
-    let e = this.ownPose(),
-      t = PLACES.find((e) => e.kind === `bay`);
-    if (Math.hypot(e.x - t.x, e.z - t.z) < 140) return this.driveTo(t, `park`);
-    let n = lT(this.net, e);
-    if (!n) return (this.host.toast(`No road to park beside.`), !1);
-    let r = n.route.at(n.route.length);
+  order(destination, vehicleId = DEFAULT_ROBOTAXI_VEHICLE_ID) {
+    const foot = this.host.foot();
+    if (this.cab) return (this.host.toast(`Your Robotaxi is already booked.`), !1);
+    if (!foot) return (this.host.toast(`Step out of your car (F) to order a Robotaxi.`), !1);
+    const vehicle = getRobotaxiVehicle(vehicleId), dispatch = this.prepareDispatch();
+    if (!dispatch) return (this.host.toast(`No Robotaxi can reach you here.`), !1);
     return (
-      this.begin(`park`, { id: `kerb`, name: `Kerbside`, x: r.x, z: r.z, kind: `curb` }, n),
-      this.host.toast(`Pulling over to park.`),
+      (this.cab = _w(`cab`, dispatch.route, 0, 2.3, !1)),
+      (this.cab.vehicleId = vehicle.id),
+      (this.cabVehicleId = vehicle.id),
+      (this.pendingDispatch = null),
+      (this.cabPhase = `coming`),
+      (this.cabTo = destination),
+      (this.cabFrom = dispatch.from),
+      this.host.toast(`${vehicle.name} booked: ${Math.round(dispatch.metres)} m away.`),
       !0
     );
-  }
-  order(e) {
-    let t = this.host.foot();
-    if (this.cab) return (this.host.toast(`Your Robotaxi is already booked.`), !1);
-    if (!t) return (this.host.toast(`Step out of your car (F) to order a Robotaxi.`), !1);
-    let n = { id: `me`, name: `You`, x: t.x, z: t.z, kind: `curb` };
-    if (!this.net.places(t.x, t.z, 60).length) return (this.host.toast(`Walk closer to a road first.`), !1);
-    let r = uT(this.net, n, this.random),
-      i = r && cT(this.net, r, n);
-    return i
-      ? ((this.cab = _w(`cab`, i.route, 0, 2.3, !1)),
-        (this.cabPhase = `coming`),
-        (this.cabTo = e),
-        (this.cabFrom = fT(t.x, t.z)),
-        this.host.toast(`Robotaxi booked: ${Math.round(i.metres)} m away.`),
-        !0)
-      : (this.host.toast(`No cab can reach you here.`), !1);
   }
   get cabStopped() {
     return !!this.cab && this.cab.v < 0.3;
@@ -135,14 +155,14 @@ export var RobotaxiService = class {
     let t = this.cab;
     this.reservations.release(`cab`);
     let n = _w(`cab`, e.route, 0, 2.3, !1);
-    ((n.heading = n.ph = t.heading), (n.px = t.x), (n.pz = t.z), (n.v = t.v), (this.cab = n));
+    ((n.vehicleId = this.cabVehicleId), (n.heading = n.ph = t.heading), (n.px = t.x), (n.pz = t.z), (n.v = t.v), (this.cab = n));
   }
   depart(e) {
     let t = this.cab;
     if (!t) return !1;
     let n = cT(this.net, { x: t.x, z: t.z, heading: t.heading }, e);
     if (!n) return (this.host.toast(`The cab cannot get there.`), !1);
-    let r = pT(n.metres);
+    let r = this.price(n.metres, this.cabVehicleId);
     return this.host.save.money < r
       ? (this.host.toast(`The fare is ${SS(r)} and you cannot cover it.`), !1)
       : (this.replaceRoute(n),
@@ -150,6 +170,7 @@ export var RobotaxiService = class {
         (this.cabTo = e),
         (this.cabPhase = `riding`),
         (this.cabMetres = n.metres),
+        (this.cabFare = r),
         (this.cabSeconds = 0),
         this.host.toast(`Heading to ${e.name}. Fare ${SS(r)}.`),
         !0);
@@ -164,7 +185,9 @@ export var RobotaxiService = class {
     if (!e || this.cabPhase !== `riding`) return !1;
     let t = lT(this.net, { x: e.x, z: e.z, heading: e.heading });
     if (!t) return (this.host.toast(`No place to stop here.`), !1);
-    ((this.cabMetres = Math.min(this.cabMetres, e.s + t.metres)), this.replaceRoute(t));
+    ((this.cabMetres = Math.min(this.cabMetres, e.s + t.metres)),
+      (this.cabFare = Math.min(this.cabFare ?? Infinity, this.price(this.cabMetres, this.cabVehicleId))),
+      this.replaceRoute(t));
     let n = t.route.at(t.route.length);
     return (
       (this.cabTo = { id: `kerb`, name: `Kerbside`, x: n.x, z: n.z, kind: `curb` }),
@@ -188,6 +211,9 @@ export var RobotaxiService = class {
     (this.closeDoors(),
       this.reservations.release(`cab`),
       (this.cab = null),
+      (this.cabVehicleId = DEFAULT_ROBOTAXI_VEHICLE_ID),
+      (this.cabFare = null),
+      (this.pendingDispatch = null),
       (this.cabPhase = `none`),
       (this.cabTo = null));
   }
@@ -209,9 +235,15 @@ export var RobotaxiService = class {
       a = t[1],
       o = 500;
     for (let s = 0; s < 24; s++) {
-      let s = t[Math.floor(this.random() * t.length)],
-        c = t[Math.floor(this.random() * t.length)];
-      if (n(s, e) < 50 || n(s, c) < 180) continue;
+      const candidateFrom = t[Math.floor(this.random() * t.length)];
+      const candidateTo = t[Math.floor(this.random() * t.length)];
+      if (n(candidateFrom, e) < 50 || n(candidateFrom, candidateTo) < 180) continue;
+      const s = candidateFrom.sourceStopId || candidateFrom.bayCenter
+        ? candidateFrom
+        : nearestCybercabCurbPlace(candidateFrom.x, candidateFrom.z, 36) ?? candidateFrom;
+      const c = candidateTo.sourceStopId || candidateTo.bayCenter
+        ? candidateTo
+        : nearestCybercabCurbPlace(candidateTo.x, candidateTo.z, 36) ?? candidateTo;
       let l = cT(this.net, r, s);
       if (!l || l.metres > 900) continue;
       let u = l.route.at(l.metres),
@@ -221,8 +253,14 @@ export var RobotaxiService = class {
         break;
       }
     }
-    let s = this.net.places(i.x, i.z, 16)[0],
-      c = { x: s.x - s.tz * 4.4, z: s.z + s.tx * 4.4, heading: Math.atan2(s.tz, -s.tx) };
+    let s = this.net.places(i.x, i.z, 16)[0] ?? this.net.places(i.x, i.z, 120)[0];
+    if (!s) return;
+    const laneSidePose = {
+      x: s.x - s.tz * 4.4,
+      z: s.z + s.tx * 4.4,
+      heading: Math.atan2(s.tz, -s.tx),
+    };
+    const c = taxiPassengerSpawn(i, laneSidePose);
     ((this.job = {
       from: i,
       to: a,
@@ -386,7 +424,7 @@ export var RobotaxiService = class {
     else if (this.cabPhase === `riding`) {
       if (((this.cabSeconds += e), c)) {
         ((this.cabPhase = `arrived`), (this.doors.left = this.doors.right = !0));
-        let e = Math.min(this.host.save.money, pT(this.cabMetres));
+        let e = Math.min(this.host.save.money, this.cabFare ?? this.price(this.cabMetres, this.cabVehicleId));
         ((this.host.save.money -= e),
           b5(this.host.save, `Robotaxi ride`, -e),
           this.host.toast(`Arrived at ${this.cabTo.name}. Paid ${SS(e)}. Press F to get out.`),

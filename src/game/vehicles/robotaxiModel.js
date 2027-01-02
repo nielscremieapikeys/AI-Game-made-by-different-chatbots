@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three';
 import { f5, m5 } from '../character/walker.js';
+import { createCybercabModel } from './cybercabModel.js';
 import {
   Ck,
   EO,
@@ -62,6 +63,14 @@ export var RobotaxiModel = class {
   head = new MeshStandardMaterial({ color: 0x9fe8ff, emissive: 6285055, emissiveIntensity: 1.4 });
   tail = new MeshStandardMaterial({ color: 4851216, emissive: 0xff1f3a, emissiveIntensity: 0.9 });
   screen = null;
+  hasExternalModel = false;
+  assetDoors = [];
+  assetDoorBase = [];
+  assetTrunk = null;
+  assetTrunkBase = null;
+  assetScreen = null;
+  assetFrontLights = [];
+  assetRearLights = [];
   rider = (function () {
     let { pants: e } = m5,
       t = new Group(),
@@ -83,7 +92,7 @@ export var RobotaxiModel = class {
         t.add(cA(0.13, 0.08, 0.24, ok, n * 0.11, 0.34, 0.37)));
     return (t.add(n), (t.visible = !1), t);
   })();
-  constructor() {
+  constructor({ externalModel = true } = {}) {
     let e = this.root,
       t = (e) => (this.glass.push(e), e);
     e.add(
@@ -275,6 +284,33 @@ export var RobotaxiModel = class {
       e.traverse((e) => {
         e instanceof Mesh && e.material !== tk && e.material !== nk && ((e.castShadow = !0), (e.receiveShadow = !0));
       }));
+
+    const external = externalModel ? createCybercabModel('aurum_cab', { width: 1.95, height: 1.22, length: 4.5 }, { hideWheelMeshes: true }) : null;
+    const legacy = new Group();
+    for (const child of [...this.root.children]) if (child !== this.rider) legacy.add(child);
+    legacy.visible = !external;
+    this.root.add(legacy);
+    for (const wheel of this.wheels) this.root.add(wheel.pivot);
+    this.hasExternalModel = !!external;
+    if (external) {
+      this.externalModel = external;
+      this.assetDoors = [external.getObjectByName('Door_L'), external.getObjectByName('Door_R')];
+      this.assetDoorBase = this.assetDoors.map((door) => ({ x: door?.rotation.x ?? 0, y: door?.rotation.y ?? 0, z: door?.rotation.z ?? 0 }));
+      this.assetTrunk = external.getObjectByName('Trunk_Lid');
+      this.assetTrunkBase = this.assetTrunk ? { x: this.assetTrunk.rotation.x, y: this.assetTrunk.rotation.y, z: this.assetTrunk.rotation.z } : null;
+      this.assetScreen = external.getObjectByName('Screen_Center');
+      if (this.assetScreen) this.assetScreen.visible = false;
+      external.traverse((node) => {
+        if (!node.isMesh) return;
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        for (const material of materials) {
+          if (!material) continue;
+          if (material.name === 'M_Cybercab_FrontLED') this.assetFrontLights.push(material);
+          if (material.name === 'M_Cybercab_RearLED') this.assetRearLights.push(material);
+        }
+      });
+      this.root.add(external);
+    }
   }
   details() {
     let e = this.root;
@@ -300,7 +336,7 @@ export var RobotaxiModel = class {
       e.add(Ck(1.74, 0.65, 0.04, ek, 0, 0.605, 1), Ck(1.74, 0.65, 0.04, ek, 0, 0.605, -1)));
   }
   seated(e) {
-    this.rider.visible = e;
+    this.rider.visible = e && !this.hasExternalModel;
   }
   pose(e, t, n) {
     ([e, t].forEach((e, t) => {
@@ -308,6 +344,15 @@ export var RobotaxiModel = class {
       this.doors[t].position.set(n * 0.15 * Math.min(1, e * 4), 0, -1.05 * e);
     }),
       (this.lid.rotation.x = n * 0.85));
+    if (this.assetDoors.length) {
+      const values = [e, t];
+      this.assetDoors.forEach((door, index) => {
+        if (!door) return;
+        const base = this.assetDoorBase[index], direction = index === 0 ? -1 : 1;
+        door.rotation.x = base.x + direction * Math.min(1, Math.max(0, values[index])) * 0.82;
+      });
+    }
+    if (this.assetTrunk && this.assetTrunkBase) this.assetTrunk.rotation.z = this.assetTrunkBase.z - Math.min(1, Math.max(0, n)) * 0.72;
   }
   roll(e, t) {
     this.wheels.forEach((n, r) => {
@@ -317,18 +362,27 @@ export var RobotaxiModel = class {
   setLights(e, t, n) {
     ((this.head.emissiveIntensity = n ? 2.4 + e * 2.5 : 1.4),
       (this.tail.emissiveIntensity = t ? 3.4 : n ? 1.4 + e : 0.9));
+    this.assetFrontLights.forEach((material) => { if ('emissiveIntensity' in material) material.emissiveIntensity = n ? 2.4 + e * 2.5 : 1.4; });
+    this.assetRearLights.forEach((material) => { if ('emissiveIntensity' in material) material.emissiveIntensity = t ? 3.4 : n ? 1.4 + e : 0.9; });
   }
   firstPerson(e, t = null) {
-    for (let t of this.glass) t.material = e ? nk : tk;
-    (e &&
-      t &&
-      !this.screen &&
-      ((this.screen = new Mesh(new PlaneGeometry(0.56, 0.35), new MeshBasicMaterial({ map: t, toneMapped: !1 }))),
-      this.screen.position.set(0, 0.95, 0.602),
-      (this.screen.rotation.y = Math.PI),
-      this.root.add(this.screen)),
-      this.screen && (this.screen.visible = e));
+    for (let glass of this.glass) glass.material = e ? nk : tk;
+    if (!this.hasExternalModel && e && t && !this.screen) {
+      this.screen = new Mesh(new PlaneGeometry(0.56, 0.35), new MeshBasicMaterial({ map: t, toneMapped: !1 }));
+      this.screen.position.set(0, 0.95, 0.602);
+      this.screen.rotation.y = Math.PI;
+      this.root.add(this.screen);
+    }
+    if (this.screen) this.screen.visible = e && !this.hasExternalModel;
+    if (this.assetScreen) {
+      if (e && t) {
+        const materials = Array.isArray(this.assetScreen.material) ? this.assetScreen.material : [this.assetScreen.material];
+        for (const material of materials) if (material && 'map' in material) { material.map = t; material.needsUpdate = true; }
+      }
+      this.assetScreen.visible = e;
+    }
   }
+
 };
 export var fA = { forward: 0, back: 0, steer: 0, handbrake: !1 };
 export var pA = new Vector3(0, 1, 0);

@@ -38,6 +38,9 @@ export var PedestrianSystem = class {
   })();
   random = seededRandom(3301);
   count = 46;
+  level = 1;
+  paceScale = 1;
+  isOut(person) { return (person.look * 0.618034) % 1 < this.level; }
   constructor() {
     for (let e = 0; e < this.count; e++) {
       let t = Math.floor(this.random() * this.walk.nodes.length),
@@ -91,8 +94,10 @@ export var PedestrianSystem = class {
           return t < 6 || (t < 28 && n > 1);
         });
   }
-  step(e, t, n) {
+  step(e, t, n, focus) {
     for (let r of this.list) {
+      const out = this.isOut(r);
+      if (r.hidden === undefined || (focus && Math.hypot(r.x - focus.x, r.z - focus.z) > 110)) r.hidden = !out;
       let i = r.x,
         a = r.z;
       for (let e of n) {
@@ -115,7 +120,7 @@ export var PedestrianSystem = class {
       );
       if (
         ((r.held = u ? r.held + e : 0),
-        r.dodge <= 0 && !r.waiting && (!u || r.held > 1.5) && (r.s += r.pace * e),
+        r.dodge <= 0 && !r.waiting && (!u || r.held > 1.5) && (r.s += r.pace * this.paceScale * e),
         r.s >= c)
       ) {
         let e = r.from;
@@ -133,7 +138,7 @@ export var PedestrianSystem = class {
   }
   actors(e, t, n) {
     return this.list
-      .filter((r) => Math.abs(r.x - e) < n && Math.abs(r.z - t) < n)
+      .filter((r) => !r.hidden && Math.abs(r.x - e) < n && Math.abs(r.z - t) < n)
       .map((e) => ({
         id: e.id,
         kind: `person`,

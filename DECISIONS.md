@@ -64,3 +64,239 @@ A system may expose interfaces to other systems, but two systems should not inde
 **Status:** Implemented
 
 Bayside is by far the most complete playable source and its bundle keeps property/method names, so it could be converted back into modules (only 63 library symbols to map). Cybercab features are ported into this runtime instead of rebuilding everything from a blockout. World convention stays three.js Y-up, metres. Recovered code stays JavaScript; new, clean systems may be TypeScript.
+
+
+## DEC-009 – Bound dynamic city street lights to the player vicinity
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested
+
+Streetlamp meshes remain instanced. Real-time point lights are limited to a small local pool (10 for Bayside and 12 for Vice Coast) and reposition to the nearest placed lamps around the current player focus. These lights do not cast shadows. This gives nearby streets real light falloff without creating hundreds of simultaneous dynamic lights. Source lamp placement datasets remain the placement authority.
+
+## DEC-010 – Police siren state belongs to the active police vehicle
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested
+
+The police siren is a player-controlled state available only while driving the Cybercab police interceptor. The audio engine owns playback of the two supplied siren loops; the vehicle visual owns alternating red/blue roof-light emissive state. The J-key toggles the authoritative gameplay state, and replacing the active vehicle resets it.
+
+
+## DEC-011 – Interior scenes use isolated coordinates with exterior portal entry
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested
+
+The first Vice Coast interiors (hotel lobby, nightclub, boutique) are separate rendered/collider scenes in an isolated coordinate region. Exterior portal frames provide entry/exit interaction points. The active player remains in foot mode; room floor/wall colliders constrain the Walker controller. While indoors, terrain streaming and world traffic remain focused on the saved exterior pose. Saves persist the exterior return position so reloading cannot strand the player in an unloaded interior.
+
+## DEC-012 – Source suspension values require an explicit Rapier chassis adapter
+
+**Date:** 2026-12-29  
+**Status:** Implemented as a calibrated interim adapter; full source physics port remains open
+
+- Keep the extracted Cybercab source records unchanged on each matching catalogue entry.
+- Convert SI spring and damping rates to Rapier's mass-scaled wheel-controller inputs by dividing by chassis mass.
+- The active Rapier vehicle is a simplified single-body/raycast approximation, not the original full chassis/tyre simulation. A 1.5 spring-rate scale and a square-root damping scale are therefore applied at the adapter boundary to keep the simplified chassis supported.
+- This calibration is deliberately documented and tested separately from the exact source records. It must not be described as a source-faithful four-wheel physics port.
+- The full port still needs independent compression/droop behaviour, anti-roll forces, bump stops, load transfer, nonlinear tyre curves, relaxation length, source steering response and powertrain logic.
+
+
+## DEC-013 – Cybercab Robotaxi stops use source-authored bays and passenger waiting areas
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested for the ten dedicated Robotaxi route-stop records
+
+- The source and runtime both use metre coordinates with +Z forward and +Y up. Convert these stop positions into Vice Coast by applying the shared `VICE.ox` / `VICE.oz` world offset only; do not add an extra rotation.
+- Keep the source stop position as the user-facing destination coordinate and prefer its source `bayCenter` as the route planner's vehicle endpoint, falling back to the stop coordinate if the bay cannot be snapped to the lane graph.
+- Use the source `passengerWaitArea.center` for Taxi Mode passenger placement when present; legacy destinations keep their existing lane-side fallback.
+- Preserve the source bay dimensions, heading, beacon colour, zone type and served-place metadata for future stop rendering and parking behaviour.
+- The separate 12 curb pickup/drop-off zones in the broader source data are not interchangeable with these ten route stops and remain a separate integration task.
+
+
+## DEC-014 – Render Robotaxi pickup totems as one tinted instance batch
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested for all ten dedicated Robotaxi route stops
+
+- Use the existing `cybercab_pickup_totem.glb` rather than a new placeholder or procedural stand-in.
+- Place each totem at the source-authored passenger waiting-area centre and apply its source waiting-area rotation.
+- Use the source beacon colour as an instance tint.
+- Keep the ten totems in an InstancedMesh batch to avoid ten separately managed model trees.
+- Future shelter/awning meshes and bay-ground markings remain separate work and must not be inferred from the totem mesh alone.
+
+
+## DEC-015 – Legal Robotaxi curb zones are distinct from route stops
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested for all twelve source curb pickup/drop-off zones
+
+- Keep the twelve source curb pickup/drop-off zones separate from the ten dedicated Robotaxi route stops. They are different source data structures with different purposes.
+- Preserve the source curb and sidewalk polylines, road IDs, headings, lengths and right-hand-traffic metadata. Transform source metres by the shared Vice Coast world offset only.
+- Resolve a player's pickup position by projecting onto each legal source curb polyline and interpolating the corresponding sidewalk position. Use the source curb as the vehicle endpoint and the matching sidewalk point for pedestrian waiting.
+- Prefer short/dedicated curb pockets when source zones overlap at a comparable distance, so Neon Club and Bayside Diner drop-offs are not absorbed by long continuous curb strips.
+- Robotaxi Summon and booking use the nearest source curb within their configured pickup radius; Taxi Mode snaps ordinary passenger offers to a nearby source curb.
+- Add the missing Hotel Return Street as a real road with connected endpoint junctions. Do not treat it as a visual-only lane line.
+- The twelve source zones are runtime-connected. Physical bay markings and shelter/awning art remain separate visual work.
+
+## DEC-016 – Static JSON.parse datasets remain non-executable during extraction
+
+**Date:** 2026-12-29  
+**Status:** Implemented and fixture-tested
+
+- The TypeScript-AST extractor may parse `JSON.parse` only when its sole argument is a static string literal.
+- Parse the string with the JSON parser after AST validation; reject dynamic expressions and unsupported call shapes.
+- Never evaluate or import the source application bundle. A regression fixture includes an intentional `throw` statement and confirms extraction succeeds without executing the bundle.
+- Record the extracted `ob` dataset in the manifest as `curb-pickup-zones.json` with twelve source records.
+
+## DEC-017 – Keep visible clouds and environment-reflection clouds on separate quality paths
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested
+
+The visible player-camera sky uses warped three-octave cloud fields to produce rounded multi-scale cumulus shapes. Environment-map renders use a cheaper single-noise cloud coverage path; the visible cloud path is reserved for the camera where its detail is directly visible. Sun-ray and haze noise also use the inexpensive noise function. Both paths write a shared `cloudCover` value so night-star visibility remains consistent with the rendered cloud layer.
+
+The Vice Coast Art Deco streetlamp GLB's `M_Lamp_Glow` material is cloned at instancing time. The clone retains its original emissive intensity in `userData`, starts at zero emissive intensity and scales with the day/night level. Do not mutate the cached source GLB material: multiple world instances and model consumers share the cached asset.
+
+The implementation and runtime smoke test are verified at commit `fcf24d7b18c719f88f24a77a1374993145e9e7d5`; GitHub Actions run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52617550312 passed. Real-GPU visual and performance review remain open.
+
+## DEC-018 – Treat surface roughness maps as linear PBR data and share them by material
+
+**Date:** 2026-12-29  
+**Status:** Implemented and browser-tested
+
+The road and asphalt materials reuse the recovered `asphaltRoughness.jpg` map at the same 4×4 repeat as their asphalt normal map. Sidewalk pavers and concrete use deterministic seeded CanvasTextures for broad and fine roughness variation. These are data maps and must remain in Three.js `NoColorSpace`; do not apply sRGB conversion to roughness values. Keep the existing albedo and normal maps and reuse the material-kit instances instead of allocating per-mesh maps.
+
+The implementation and runtime material diagnostics are verified at commit `652b1ac9f9af849da48c32c258610de72fb324da`; GitHub Actions PR run https://github.com/nielscremieapikeys/AI-Game-made-by-different-chatbots/actions/runs/52619912474 passed 72/72 tests, production build and full Chromium smoke. Real-GPU visual and performance review remain open.
+
+## DEC-019 – Terrain uses packed linear multi-channel data map and feathered biome/LOD transitions
+
+**Date:** 2026-12-29  
+**Status:** Implemented on `graphics/aaa-development` (Phase 1)
+
+- Replace the 256×256 single-channel terrain detail noise with a 512×512 seamless periodic RGBA `DataTexture` in `NoColorSpace` (`R` = macro fBm, `G` = fine micro-grain, `B` = ridged rock/pebble height, `A` = directional sand wind ripples) with mipmaps and 8× anisotropy.
+- Inject triplanar rock strata, sand ripples, capillary wet shoreline band, crushed-gravel road verge, biome-specific roughness (`0.16–0.99`), distance-faded micro-normal perturbation (`mat3(viewMatrix)`), and baked local concavity AO via a per-vertex `aTerrainBiome` attribute.
+- Feather `lo`-cell road depression smoothly between 9 m and 25 m instead of dropping 1.4 m abruptly at 20 m, preventing distant trench seams along roads.
+- Add subtle bounded coastal berm/dune relief to Vice Beach (`viceHeight`) strictly outside the seawall (`lx > 22`), waterline (`d > 8`), and marina pier approach (`|lz + 30| > 14`).
+- Branch `graphics/aaa-development` was created from `origin/integration/cybercab-player-vehicles` (`1351998`, strict descendant of `main` @ `f77fd26`) so all 256 commits from PR #2 remain intact without overwriting `main` or PR #2.
+
+## DEC-020 – HIGH/LOW terrain LOD boundaries conform to the LOW lattice
+
+**Date:** 2026-12-30  
+**Status:** Implemented on `graphics/aaa-development` (Phase 1 finalization)
+
+- LOW cells keep the feathered `computeLoRoadDepression` offset and now evaluate it once into padded heights before computing positions, normals, concavity AO, biome colours and wet-shore height. HIGH cells remain undepressed at full resolution in their interior and on HIGH-HIGH borders.
+- Use 56 HIGH segments and 14 LOW segments per 200 m cell. Because 56 = 4 × 14, every LOW edge vertex coincides with a HIGH edge vertex and each LOW boundary segment spans exactly four HIGH segments; this removes sub-millimetre kinks that occurred with the old 50/14 split.
+- HIGH cells cache their base X/Y/Z, normals, colours and biome attributes. Each HIGH side facing a LOW cell copies sampled LOW boundary positions (including X/Z), normalised normals, colours and biome/AO weights; shared corners follow a LOW source whenever any adjacent or diagonal cell is LOW. Cases without a LOW source restore the cached base values.
+- Cell coordinates come from a global lattice so shared X/Z values are bit-identical across HIGH cells. Boundary refresh is triggered from `load()` and `unload()` via a 4-side + 4-corner constraint signature and only touches existing HIGH neighbours; Rapier colliders stay built once from the full-resolution base surface and are not rebuilt on neighbour updates.
+- Behaviour tests in `tests/terrain-lod.test.mjs` verify exact coincident vertices, dense edge continuity (position, height, normals, colour, biome/AO), road distances 0–40+ m, hillside heights, Vice Beach wet shoreline, load/unload switching, collider counts and streaming across Bayside and Vice Coast.
+
+
+## DEC-021 – LOD-specific roadbed clearance and 56/28 terrain lattice
+
+**Date:** 2026-12-30  
+**Status:** Implemented on `graphics/aaa-development` (Phase 1 terrain final polish)
+
+- Supersede the fixed 1.4 m LOW depression from DEC-020. Measured raw LOW road overlap was 1.21 m at 14 LOW segments and 0.55 m at 28 LOW segments; HIGH raw overlap peaked at 0.086 m at the East Shore/Causeway junction. A fixed 1.4 m depression was therefore three times larger than needed and produced a 1.4 m HIGH edge-to-interior ramp.
+- Use 56 HIGH segments and 28 LOW segments per 200 m cell (56 = 2 × 28). Every LOW edge vertex still coincides with a HIGH edge vertex, now with two HIGH segments per LOW segment.
+- Apply `computeRoadbedClearance`: LOW clearance 0.65 m, feathered from full clearance at 9 m to zero at 25 m; HIGH clearance 0.15 m, full within the 6 m carriageway and zero by 9 m so the outer sidewalk edge meets the terrain at grade. Both LODs feed the clearance into padded heights before computing positions, normals, concavity AO, biome colours and wet-shore height. `computeLoRoadDepression` remains as a LOW-only compatibility alias.
+- HIGH-LOW edges still copy LOW geometry, normals, colours and biome weights exactly. At a road centre the conformed edge sits 0.65 m below the undepressed road grade while the first HIGH row sits 0.15 m below it, so the interior transition is 0.50 m over 3.57 m. Measured maximum normal angle between a LOW-facing edge and the first HIGH row was 5.14°; the behaviour test caps it at 7°.
+- Add `vA.sample(x, z)` to compute terrain height and nearest-road distance in one `near()` query. `heightAt()` and `roadDistance()` delegate to it and are tested for exact equality. Terrain build uses the combined query and reuses pad road distances, reducing init time while supporting the finer LOW lattice.
+- Extend `materialDiagnostics()` with measured steps, clearances, per-cell triangle counts, currently rendered triangles and geometry/base-cache bytes. Node CPU measurement with 16 HIGH cells loaded: init 1.17 s, streaming 275 ms, average HIGH load 10.2 ms, 487,648 visible triangles, 22.0 MB. These are not real-GPU frame-time measurements.
+- Tests cover all 168 roads for LOW roadbed overlap, the worst HIGH junction, normal smoothness, memory/triangle accounting, shared vertices, load/unload switching, collider counts and Bayside/Vice Coast streaming.
+
+## DEC-022 – HDRI sky: keyframe palette shaped by single scattering with a JS mirror for fog
+
+**Date:** 2026-12-30  
+**Status:** Implemented on `graphics/aaa-development` (Graphics Module 3)
+
+- Keep the dynamic sky fully procedural in the existing Three.js dome instead of loading an external HDRI image: nine artist-graded keyframes by sun elevation (`deepNight .. noon`, blue hour included) live in `src/game/render/skyModel.js`; the shared shader library `dO` shapes them with Rayleigh/Henyey-Greenstein Mie single scattering, Kasten-Young air mass, sun-path transmittance and a twilight residual. Day keyframes are stored deep and saturated before ACES, because the output pass compresses and desaturates highlights.
+- `skyModel.js` is pure JS (no three.js) so every rule is unit-testable; `evaluateSky` costs ~0.0035 ms per frame. `DayNightSky.update` publishes the state into uniforms, sun/moon/hemisphere lights, `scene.fog` and the PMREM policy; `Game.present` feeds `weather.rain`/`weather.flash` into `sky.overcast`/`sky.flash` and `applySettings` feeds the quality tier. No second day/night cycle exists.
+- `skyBaseAt`/`horizonFogColor` mirror the GLSL `skyBase()` exactly and set `scene.fog.color` to the horizon radiance along the camera forward direction, so `FogExp2` materials (PBR, terrain, roads) fade into the visible sky. Fog density stays bounded (clear 2.1e-4..3.4e-4, rain max 9e-4 = ~18% at 500 m) so buildings keep depth in rain.
+- Clouds are three independently projected layers (cirrus, warped cumulus with uniform-switched self-shadowing, storm deck during overcast). Coverage `0.34..0.96` maps to one shader threshold `0.78..0.18`; clear weather sits above the mean of the cloud noise so open blue remains between cumulus. PMREM captures call the same material with `uDisc = 0` (two-sample cloud path, no stars/disc, no flash).
+- Quality tiers low/medium/high change shadows, cloud layers/octaves, self-shadowing and PMREM cadence through uniforms and presets only (`SKY_QUALITY`), never by recompiling the sky shader. PMREM captures are throttled by `environmentNeedsRefresh` (time interval, overcast/coverage steps, cooldown, quality force, midnight wrap, >= 1 h jumps bypass the cooldown); the previous target is disposed after each capture.
+- Compatibility: existing test-visible strings/semantics (`sunShafts`, `cloudWarpA`, `cloudBody`, `cloudCover = cloudBody`, `1.08 + 0.2 * f`, `Tx(0.8, 0.48, this.night)`, `this.sun.shadow.radius = 3`) are preserved; `dO` is shared with `water.js` and is the intended base for Module 2 reflection probes/SSR, while Module 1 screen-space god rays can reuse the preserved in-dome sun-shaft uniforms and sun direction.
+
+## DEC-023 – Cascaded SunLight shadow maps with a fixed 3-slot layout and procedural contact decals
+
+**Date:** 2026-12-30  
+**Status:** Implemented on `graphics/aaa-development` (Graphics Module 4)
+
+- Replace the single `DirectionalLight` shadow with Three.js r188 `SunLight` CSM wrapped by a project `CascadeShadow` (`src/game/render/cascadeShadow.js`, adapted from the r188 `SunLightShadow` addon). One key light serves sun and moon; `ShadowSystem` drives position, colour, intensity and shadow strength from `skyModel.evaluateSky` each frame. At night the key light follows `state.moonDir`; the sun never casts night shadows.
+- Expand the r188 shader constant `SUN_LIGHT_CASCADES` from 2 to `MAX_CASCADES = 3` once at module load (`ShaderChunk.shadowmap_pars_fragment`). The atlas always has 3 viewport slots; low/medium leave unused slots with unreachable ranges and a projection that no geometry intersects. This avoids per-material defines and shader recompiles when the tier changes cascade count.
+- Quality presets differ in cascades, map size, shadow distance, filter, PCF radius, bias and update cadence: low 1/1024/65 m/`BasicShadowMap`/radius 1/every 3 frames; medium 2/1280/115 m/`PCFShadowMap`/radius 2.5/every 2 frames; high 3/1536/180 m/`PCFShadowMap`/radius 4/every frame. `renderer.shadowMap.type` is set to the non-deprecated r188 constants 0 and 1.
+- Stability: cascade cameras fit the view frustum in light space, practical splits with a 10% fade band, texel-snapped bounds, per-shadow `autoUpdate = false` with `needsUpdate` from `shadowUpdateDue`, and dirty bypass on first frame, quality change, large light-vector jump and recovery from a skip. Zero-light intervals skip the shadow pass without touching the shader layout.
+- Contact shadows use pure-JS `DataTexture` decals so no DOM or assets are needed: a 64x64 soft radial texture for instanced ground AO batches and a 64x128 vehicle texture with body falloff plus four tyre contact spots. Vehicle decals are children of the vehicle root (player, traffic, Robotaxi) so they follow movement and animation; the garage/preview clones inherit them. One batch per world covers Bayside vegetation and Vice Coast buildings, palms, lamps, furniture and pickup totems. Strength follows `contactShadowStrength(state)` (0.68 at night to 1.0 in daylight) and the tier opacity.
+- Known limits: quality switching between low and medium/high changes the renderer shadow filter type, so Three invalidates materials once at that switch; contact decals are flat ground-projected planes and do not conform to steep slopes. Real-GPU frame time and visual review were not measured; only Node behaviour tests and a software-rendered (SwiftShader) browser smoke can confirm correctness in this environment.
+
+## DEC-024 – Ground Truth Ambient Occlusion pass with depth-derived normals and per-tier resolution/sample budgets
+
+**Date:** 2026-12-30  
+**Status:** Implemented on `graphics/aaa-development` (Graphics Module 5)
+
+- Replace the recovered high-only `softAO` hook in `visualExtras.js` (half-res 16-tap depth guess applied after bloom in the output shader) with a dedicated GTAO pass (`src/game/render/ambientOcclusion.js`, new). The technique is Activision GTAO horizon-based slice integration with the same quadratic ray stepping and closed-form cosine integral used by the r188 TSL `GTAONode`; Three.js r188 has no WebGL `GTAOPass`, and depth-derived normals avoid a second geometry/normal prepass.
+- The pass reads scene colour + depth from the composer read buffer, renders AO (and 1-2 depth-aware bilateral denoise passes) into two ping-pong RGBA16F targets, then writes `scene * mix(1, ao, intensity * farFade)` into the write buffer. Both composer ping-pong targets get a `DepthTexture`, because the scene pass alternates targets after each swapping pass. AO runs on every quality tier and before bloom/output so downstream effects see the occluded image.
+- Quality presets in pure `src/game/render/aoModel.js`: low 0.5 scale / 2x4 samples / 0.55 m radius / 1 denoise pass / 0.65 intensity / 42-70 m fade; medium 0.75 / 3x5 / 0.85 m / 1 pass / 0.8 / 66-110 m; high 1.0 / 4x6 / 1.2 m / 2 passes / 0.9 / 90-150 m. Shader loops use fixed maximum bounds with uniform-driven `break`, so tier switches are uniform-only and never recompile the AO material.
+- Stability and anti-darkening: per-axis best-neighbour normal reconstruction, XeGTAO-style depth bias, thickness rejection, depth-aware denoise and depth-aware bilinear upsampling, distance fade, sky/far-plane early-out and blend-by-intensity. AO multiplies only the main scene colour buffer; PMREM, the weather planar mirror, shadow atlas and contact-shadow decals keep their own passes/resources.
+- Composer disposal now disposes every pass and both depth textures. Quality switching rebuilds the composer once per switch (existing bloom/render-target design). AO is recomputed every rendered frame because traffic, vehicles, weather, sky and camera are dynamic; no cached static-frame skip is used.
+- Known limits: real-GPU visual quality and frame time were not measured; only Node tests and a SwiftShader browser smoke (about 12 minutes suite time) verify execution and wiring. Auxiliary phone thumbnail renders (`RealityView.refreshFeed/refreshStudio`, `Game.carPicture()`) call the WebGL renderer directly and bypass the post chain, so they do not receive screen-space GTAO. VIS-001 remains IN PROGRESS pending real-GPU review.
+
+## DEC-025 – Deterministic procedural DataTexture PBR sets with a cached get/enhance library and old-tier disposal
+
+**Date:** 2026-12-30  
+**Status:** Implemented on `graphics/aaa-development` (Graphics Module 6)
+
+- Generate PBR support maps in pure JS (`pbrTextures.js`) as deterministic, tileable RGBA8 `DataTexture`s using periodic value noise, fBm, ridged noise and analytical brick/paver/tile/plank patterns. No DOM/canvas, no assets, no dependencies; the same code runs in Node tests and the browser. Albedo maps use `SRGBColorSpace`; normal/roughness/metalness stay linear (`NoColorSpace`). All maps use repeat wrapping, full mipmaps, linear filters and tier anisotropy (4/8/16).
+- Keep one central library (`PbrMaterialLibrary`, singleton `pbrLibrary`) with `get(preset, options)` for new cached standard/physical materials and `enhance(material, preset, options)` for existing materials. `enhance` only adds generated maps/factors and never replaces authored albedo/emissive maps, vertex colours or `onBeforeCompile`, so roads keep their photo normals, facades keep day/night window atlases, and `weather.wetten()` keeps working. Colour variants share the same texture maps. Library materials are shared, not cloned (the only vehicle clone, `n9`, was removed by making `n9` double-sided), so `setQuality()` can safely re-point all registered materials and immediately dispose the previous tier's sets.
+- Quality tiers: low 128 px / 4x, medium 256 px / 8x, high 512 px / 16x; tier switches update texture bindings and factors only (no geometry rebuild, no draw-call increase, no shader recompile). `Game.start()` selects the saved tier before world construction; `applySettings({ quality })` switches it alongside sky/renderer quality.
+- Scope limits: `aoMap` is not attached because batched world geometry has no `uv1`; AO is supplied by Module 5 GTAO and contact decals. Triplanar mapping stays terrain-only (props/buildings/vehicles have usable UVs). `terrain.js` and its LOD/shader systems are deliberately untouched. Generated `brick` exists and is tested but is not forced onto the existing vertex-coloured facade atlases. Module 2 reflections remain analysis-only.
+- Verification: Node tests (117/117) and Vite build (80 modules) pass; browser smoke runs in headless Chromium SwiftShader (software rendering) with per-tier PBR diagnostics. Real-GPU visual quality and frame time are not verified.
+
+## DEC-026 – God rays: cascade-shadowed volume march plus depth-masked radial scattering
+
+- High graphics marches half-resolution view rays through the cascaded sun shadow maps and adds quarter-resolution radial scattering; Medium uses the radial layer only; Low keeps the painted sky bands.
+- The pass sits directly after the scene pass (before GTAO) so it always reads the current depth, and the output shader composites it in linear HDR before tone mapping.
+- No new dependencies and no change to shadows, AO or gameplay.
+
+## DEC-027 – Reflections combine a local probe, planar mirrors and screen-space tracing
+
+**Date:** 2026-12-31  
+**Status:** Implemented on `graphics/aaa-development` (Graphics Module 2), checked in a software-rendered browser only
+
+- No single technique fits all surfaces: curved glossy materials use a local cube probe (PMREM, same layout as the sky environment), the sea and flat roads use planar mirrors, and wet ground elsewhere uses screen-space tracing of the previous frame. The sky environment stays the fallback.
+- Reflected light on wet ground replaces the material's environment radiance, so Fresnel and roughness set its strength; no mirror layer is added on top of the final colour.
+- The history pass is inserted into the composer at run time, so `postprocessing.js` is not edited by this module.
+- Quality tiers switch passes on and off with uniforms; material shaders are not rebuilt on a tier change.
+- The history pass sits right after the scene pass, ahead of the light-shaft and GTAO passes (Modules 1 and 5), where the read buffer still holds the scene depth. The copied colour therefore has no AO or light shafts, and AO also darkens wet reflections.
+
+## DEC-028 – Independent real-time cinematic with staged startup
+
+**Date:** 2027-01-01
+**Status:** Implemented on `graphics/loading-streaming-system`
+
+- No original prerecorded WebM/MP4 asset was supplied. Use the request's permitted independent Three.js scene player rather than screenshots, a slideshow or a camera through the gameplay world. Six original scenes own their geometry, materials, lights, cameras and absolute animation timelines; transitions use two render targets and a crossfade shader.
+- Start the cinematic independently of gameplay and keep it audio-free for autoplay compatibility. Provide a CSS fallback and retry when WebGL cannot initialize. Stop rendering and dispose renderer targets, procedural textures, geometries, materials, instances, listeners and the context when gameplay is ready.
+- Replace the monolithic static gameplay import graph with dependency-ordered dynamic batches: core, assets, world, render, actors and gameplay. Retry a failed batch once, yield between batches, and report progress from actual loaded module counts. Reserve the final initialization milestones for physics/save, world/districts, rendering, gameplay and final checks; report 100% only after `Game.start()` resolves.
+- Preserve the existing gameplay methods and initialization order. The initial entry and Game chunk are deliberately small; Three.js, Rapier and domain modules remain separate production chunks. Do not change `main`, production or the fixed preview alias as part of this branch.
+- Verification evidence is recorded in CHANGELOG 0.9.0. Real-GPU/mobile visual review and hardware frame-time measurement remain open; SwiftShader screenshot readback is not treated as a gameplay assertion.
+
+## DEC-030 – Module 15 streetscape is an additive, deterministic 3D world layer
+
+**Date:** 2026-12-31
+**Status:** Implemented on `graphics/module-15-streetscape-detail`
+
+- The authoritative road, lane, junction, pedestrian and collision graphs remain owned by the existing world/gameplay systems. Module 15 only reads `ground.roads` and adds presentation geometry; it does not rewrite roads, traffic signals or vehicle physics.
+- Placement uses hashed per-item PRNG seeds and stable road/junction ordering. Commercial, residential, industrial, harbor and intersection profiles select different existing PBR surface materials and furniture mixes. Roads without sidewalks do not receive sidewalk furniture or inspection covers.
+- Furniture stays outside the carriageway and pedestrian clearance corridors. Large-object collision proxies are limited to safe outer-side/back/pole/cabinet shapes; small visual props do not create route-blocking colliders. Existing source lamps, palms, furniture and Vice Coast building footprints are avoidance inputs.
+- All new visible content is real Three.js 3D geometry built from shared box/cylinder/sphere/torus primitives. There is no canvas or top-down replacement. Spatial base chunks are distance-culled and near chunks add detail; instancing keeps the material/geometry batches bounded.
+- Existing road/asphalt/paver/concrete materials retain the weather and reflection hooks. New prop materials use the central PBR library with authored roughness/metalness/env factors preserved across quality changes. New lamp heads follow the shared night level and join the existing bounded light pool.
+- Junction ramps and tactile pads are placed at both sidewalk edges of a crossing. Roundabout zebra bars are real thin boxes, long along traffic and repeated across the carriageway; legacy signal/crossing meshes are not duplicated or removed.
+
+## DEC-029 – Gameplay smoke uses deterministic real-frame control
+
+**Date:** 2026-12-31
+**Status:** Implemented on `graphics/module-15-gameplay-qa`
+
+- Headless SwiftShader can delay or withhold native RAF callbacks, and automatic game frames can race manual `advance()` calls during vehicle transitions. The original full smoke therefore failed before its gameplay assertions were meaningful.
+- Smoke scripts that need deterministic gameplay opt in through `module.exports.manualRaf`. `tools/smoke.cjs` then queues real `Game.frame` callbacks and exposes a manual pump; gameplay still uses the existing `advance()` API, and presentation pumps temporarily disable drawing only to avoid an unnecessary full render. Explicit `renderSky()`, `renderFrame()` and `snapshot()` checks remain intact.
+- Initialization and drive-mode waits use interval polling rather than RAF-dependent `waitForFunction` defaults. Native RAF remains available with `SMOKE_NATIVE_RAF=1` for separate browser diagnosis.
+- Module 1 god rays belong between `scene` and AO on medium/high; low keeps `scene -> ao -> output`. The full smoke assertions were corrected to this documented cross-module order without removing AO execution or ordering checks.
+- No Kilo-owned world/building/interior files or game source files were changed for this QA repair.

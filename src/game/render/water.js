@@ -6,6 +6,7 @@ import {
   DataTexture,
   Float32BufferAttribute,
   LinearFilter,
+  Matrix4,
   Mesh,
   ShaderMaterial,
   Vector3,
@@ -13,6 +14,8 @@ import {
 import { a7 } from '../world/layout.js';
 import { xT } from '../ui/mapDrawing.js';
 import { dO } from './postprocessing.js';
+import { SEA_LEVEL } from './reflections/config.js';
+import { RAIN_RIPPLE_GLSL } from './rainGlsl.js';
 export function bA(e) {
   let t = new CatmullRomCurve3(
       e.points.map(([e, t]) => new Vector3(e, 0, t)),
@@ -86,7 +89,13 @@ ${SA}
 ${dO}
 uniform vec3 uFogColor;
 uniform float uFogDensity;
-uniform float uNight;
+// Planar mirror of the sea, filled by the reflection system on high quality.
+uniform sampler2D uSeaMirror;
+uniform mat4 uSeaMirrorMatrix;
+uniform float uSeaMirrorAmount;
+uniform float uRain;
+uniform float uChop;
+${RAIN_RIPPLE_GLSL}
 varying vec3 vWorld;
 varying float vDist;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -114,13 +123,17 @@ void main() {
     float s = i == 0 ? 0.55 : 1.7;
     vec2 p = vWorld.xz * s + uTime * (i == 0 ? vec2(0.4, -0.5) : vec2(-0.7, -0.35));
     float h = noise(p);
-    slope += vec2(noise(p + vec2(e, 0.0)) - h, noise(p + vec2(0.0, e)) - h) / e * (i == 0 ? 0.11 : 0.06) * (1.0 - smoothstep(60.0, 300.0, vDist));
+    slope += vec2(noise(p + vec2(e, 0.0)) - h, noise(p + vec2(0.0, e)) - h) / e * (i == 0 ? 0.11 : 0.06) * (1.0 + uChop * 1.4) * (1.0 - smoothstep(60.0, 300.0, vDist));
   }
   slope *= fade;
+  // Raindrop rings near the camera (Module 13).
+  if (uRain > 0.01 && vDist < 55.0) slope += rainRipple(vWorld.xz * 0.8, uTime) * uRain * (1.0 - smoothstep(25.0, 55.0, vDist));
   vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 v = normalize(cameraPosition - vWorld);
   float nv = max(dot(n, v), 0.0);
-  float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+  float om = clamp(1.0 - nv, 0.0, 1.0);
+  float om2 = om * om;
+  float fresnel = 0.02 + 0.98 * (om2 * om2 * om);
 
   float daylight = clamp(uSunDir.y * 2.0 + 0.25, 0.04, 1.0);
   vec3 shallow = vec3(0.035, 0.36, 0.34);
@@ -132,8 +145,20 @@ void main() {
 
   vec3 r = reflect(-v, n);
   r.y = abs(r.y);
-  vec3 col = mix(body, skyBase(r), clamp(fresnel, 0.0, 0.85));
-  float spec = pow(max(dot(r, uSunDir), 0.0), 380.0);
+  vec3 reflected = skyBase(r);
+  if (uSeaMirrorAmount > 0.0) {
+    // Shore, buildings and boats from the planar mirror, bent by the waves.
+    vec4 m = uSeaMirrorMatrix * vec4(vWorld.x, ${SEA_LEVEL.toFixed(3)}, vWorld.z, 1.0);
+    if (m.w > 0.0) {
+      vec2 uv = m.xy / m.w + n.xz * (0.05 / (1.0 + vDist * 0.02));
+      vec2 inside = smoothstep(vec2(0.0), vec2(0.04), uv) * (1.0 - smoothstep(vec2(0.96), vec2(1.0), uv));
+      float lod = clamp(log2(1.0 + vDist * 0.03), 0.0, 3.5);
+      vec3 seen = textureLod(uSeaMirror, clamp(uv, 0.001, 0.999), lod).rgb;
+      reflected = mix(reflected, seen, uSeaMirrorAmount * inside.x * inside.y);
+    }
+  }
+  vec3 col = mix(body, reflected, clamp(fresnel, 0.0, 0.85));
+  float spec = pow(max(dot(r, uSunDir), 0.0001), 380.0);
   col += uSunColor * spec * 5.0 * step(0.0, uSunDir.y);
 
   // Surf: a breaking line at the water's edge plus waves rolling in.
@@ -147,12 +172,55 @@ void main() {
   float alpha = mix(0.35, 0.985, smoothstep(0.0, 2.4, depth));
   alpha = max(max(alpha, foam), fresnel);
   alpha *= smoothstep(-0.45, 0.0, depth);
-  float fog = 1.0 - exp(-pow(uFogDensity * vDist, 2.0));
+  float fd = uFogDensity * vDist;
+  float fog = 1.0 - exp(-(fd * fd));
   col = mix(col, uFogColor, fog);
   gl_FragColor = vec4(col, max(alpha, fog));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+/**
+ * Dense near-field water tessellation preserves the short wind waves around
+ * the player. Beyond the 360 m detailed zone the rings expand geometrically,
+ * keeping the distant ocean inexpensive while retaining a continuous horizon.
+ */
+export function createWaterGeometry() {
+  const radii = [0];
+  for (let radius = 4; radius <= 360; radius += 4) radii.push(radius);
+
+  let radius = radii[radii.length - 1];
+  while (radius < 9000) {
+    radius = Math.min(9000, radius * 1.065);
+    radii.push(radius);
+  }
+
+  const segments = 512;
+  const vertices = [];
+  const indices = [];
+  for (const ringRadius of radii) {
+    for (let segment = 0; segment < segments; segment += 1) {
+      const angle = (segment / segments) * Math.PI * 2;
+      vertices.push(Math.cos(angle) * ringRadius, 0, Math.sin(angle) * ringRadius);
+    }
+  }
+
+  for (let ring = 0; ring < radii.length - 1; ring += 1) {
+    for (let segment = 0; segment < segments; segment += 1) {
+      const a = ring * segments + segment;
+      const b = ring * segments + ((segment + 1) % segments);
+      const c = a + segments;
+      const d = b + segments;
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 export var TA = class {
   sky;
   mesh;
@@ -178,40 +246,28 @@ export var TA = class {
           },
           uFogColor: { value: new Color() },
           uFogDensity: { value: 4e-4 },
+          uSeaMirror: { value: null },
+          uSeaMirrorMatrix: { value: new Matrix4() },
+          uSeaMirrorAmount: { value: 0 },
+          uRain: { value: 0 },
+          uChop: { value: 0 },
         },
         vertexShader: CA,
         fragmentShader: wA,
         transparent: !0,
       })),
       (this.mesh = new Mesh(
-        (function () {
-          let e = [0],
-            t = 0,
-            n = 1.6;
-          for (; t < 9e3;) ((t += n), e.push(t), (n *= 1.065));
-          let r = [],
-            i = [];
-          for (let t of e)
-            for (let e = 0; e < 144; e++) {
-              let n = (e / 144) * Math.PI * 2;
-              r.push(Math.cos(n) * t, 0, Math.sin(n) * t);
-            }
-          for (let t = 0; t < e.length - 1; t++)
-            for (let e = 0; e < 144; e++) {
-              let n = t * 144 + e,
-                r = t * 144 + ((e + 1) % 144),
-                a = n + 144,
-                o = r + 144;
-              i.push(n, r, a, r, o, a);
-            }
-          let a = new BufferGeometry();
-          return (a.setAttribute(`position`, new Float32BufferAttribute(r, 3)), a.setIndex(i), a);
-        })(),
+        createWaterGeometry(),
         this.material,
       )),
       (this.mesh.frustumCulled = !1),
       (this.mesh.renderOrder = 2),
       e.add(this.mesh));
+  }
+  /** Rain rings and wind chop; both 0..1. */
+  setWeather({ rain = 0, wind = 0 } = {}) {
+    this.material.uniforms.uRain.value = rain;
+    this.material.uniforms.uChop.value = Math.max(0, wind - 0.22);
   }
   update(e, t) {
     (this.mesh.position.set(Math.round(e.position.x / 4) * 4, 0, Math.round(e.position.z / 4) * 4),

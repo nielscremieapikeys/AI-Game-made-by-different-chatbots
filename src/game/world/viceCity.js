@@ -1,12 +1,15 @@
 // Renders Vice Coast: Art Deco buildings with neon, palms, street lamps, café terraces and sea wall.
 import {
   BoxGeometry, CanvasTexture, Color, CylinderGeometry, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh,
-  MeshStandardMaterial, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3,
+  MeshStandardMaterial, PointLight, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3,
 } from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { viceAssets } from './viceData.js';
 import { VICE, VICE_LAND, VICE_PLACES } from './viceLayout.js';
+import { pbrLibrary } from '../render/pbrMaterials.js';
+import { CYBERCAB_ROBOTAXI_STOPS } from '../robotaxi/cybercabStops.js';
+import { addContactDecalBatch } from '../render/contactShadows.js';
 
 const UP = new Vector3(0, 1, 0);
 const GROUND = 3;
@@ -45,6 +48,27 @@ function windowTexture(lit) {
   return texture;
 }
 
+/** One instanced totem batch with per-stop beacon tint. */
+function instanceModelTinted(group, model, placements, colors, castShadow = true) {
+  if (!model || !placements.length) return;
+  model.updateMatrixWorld(true);
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    const mesh = new InstancedMesh(node.geometry, node.material, placements.length);
+    const composed = new Matrix4();
+    placements.forEach((placement, index) => {
+      mesh.setMatrixAt(index, composed.multiplyMatrices(placement, node.matrixWorld));
+      mesh.setColorAt(index, new Color(colors[index] ?? '#ffffff'));
+    });
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    group.add(mesh);
+  });
+}
+
 /** Box standing on the ground, its wall UVs in window bays (4 m wide, one floor = 3.5 m), vertex-coloured. */
 function block(width, height, depth, x, y, z, rotationY, color) {
   const geometry = new BoxGeometry(width, height, depth);
@@ -71,12 +95,17 @@ function block(width, height, depth, x, y, z, rotationY, color) {
 }
 
 /** One InstancedMesh per primitive of a loaded model; `placements` are world matrices. */
-function instanceModel(group, model, placements, castShadow = true) {
+function instanceModel(group, model, placements, castShadow = true, transformMaterial = null) {
   if (!model || !placements.length) return;
   model.updateMatrixWorld(true);
   model.traverse((node) => {
     if (!node.isMesh) return;
-    const mesh = new InstancedMesh(node.geometry, node.material, placements.length);
+    const material = transformMaterial
+      ? Array.isArray(node.material)
+        ? node.material.map(transformMaterial)
+        : transformMaterial(node.material)
+      : node.material;
+    const mesh = new InstancedMesh(node.geometry, material, placements.length);
     const m = new Matrix4();
     placements.forEach((p, i) => mesh.setMatrixAt(i, m.multiplyMatrices(p, node.matrixWorld)));
     mesh.castShadow = castShadow;
@@ -114,6 +143,10 @@ export function buildViceCity(scene, physics, ground) {
   const decoModels = ['artdeco_hotel_colony', 'artdeco_hotel_cavalier', 'artdeco_palms_plaza', 'artdeco_club_vice'];
   const heroPlacements = decoModels.map(() => []);
   let heroCount = 0;
+  let placedBuildingCount = 0;
+  let heroBuildingCount = 0;
+  let blockBuildingCount = 0;
+  const contactItems = [];
 
   for (const [lx, lz, rotationY, width, depth, height, stucco, trim, neon, archetype] of data.buildings) {
     const x = lx + VICE.ox;
@@ -123,7 +156,10 @@ export function buildViceCity(scene, physics, ground) {
     const halfZ = (turned ? width : depth) / 2;
     // Skip anything that would stand on a street of this layout.
     if (!clear(x, z, Math.min(halfX, halfZ) + 8.5)) continue;
+    placedBuildingCount++;
     collider(x, GROUND + height / 2, z, width / 2, height / 2, depth / 2, rotationY);
+    // Soft ground-contact AO halo around the building footprint.
+    contactItems.push({ x, y: GROUND, z, rotationY, width: width * 1.16, length: depth * 1.16 });
 
     // Buildings facing Ocean Drive use the detailed Art Deco models.
     if (lx > -75 && lx < 60) {
@@ -131,6 +167,7 @@ export function buildViceCity(scene, physics, ground) {
       const model = models.get(decoModels[index]);
       const size = (model.userData.size ??= measure(model));
       heroPlacements[index].push(matrix(x, GROUND, z, rotationY, width / size.x, height / size.y, depth / size.z));
+      heroBuildingCount++;
       continue;
     }
     const c = chunk(x, z);
@@ -140,6 +177,7 @@ export function buildViceCity(scene, physics, ground) {
     c.trim.push(block(width * 0.4, 1.4, depth * 0.3, x, GROUND + height + 0.4, z, rotationY, stucco));
     c.neon.push(block(width + 0.8, 0.12, depth + 0.8, x, GROUND + height - 0.5, z, rotationY, neon));
     if (archetype === 'neon_club') c.neon.push(block(width + 0.3, 0.14, depth + 0.3, x, GROUND + 3.9, z, rotationY, neon));
+    blockBuildingCount++;
   }
   decoModels.forEach((name, i) => instanceModel(group, models.get(name), heroPlacements[i]));
 
@@ -150,6 +188,9 @@ export function buildViceCity(scene, physics, ground) {
   });
   const trimMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
   const neonMaterial = new MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.2 });
+  // Module 6: stucco facades (day/night window atlas preserved) and stone trim.
+  (pbrLibrary.enhance(walls, 'stucco', { maps: ['normal', 'roughness'] }),
+    pbrLibrary.enhance(trimMaterial, 'stone', { maps: ['normal', 'roughness'] }));
   // Neon glows in its own colour.
   neonMaterial.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -168,29 +209,84 @@ export function buildViceCity(scene, physics, ground) {
     }
   }
 
-  // Palms (every second record of the very dense source set), lamps, sea wall and pickup totems.
+  // Render the complete source placement set with GPU instancing. Collision proxies
+  // remain deliberately sampled to keep the static Rapier broad phase lightweight.
+  // Species come from the source records, not from an index-based pseudo-random pattern.
   const palmNames = ['palm_tall_curved', 'palm_medium_lean', 'palm_cluster'];
   const palmHeights = [10.5, 8, 9.2];
+  const palmSpecies = {
+    royal_palm: { model: 0, referenceHeight: palmHeights[0] },
+    coconut_palm: { model: 1, referenceHeight: palmHeights[1] },
+    fan_palm: { model: 2, referenceHeight: palmHeights[2] },
+  };
   const palms = palmNames.map(() => []);
-  data.palms.forEach(([lx, lz, height, rotationY], i) => {
+  const placedPalmSpecies = { royal_palm: 0, coconut_palm: 0, fan_palm: 0 };
+  let placedPalmCount = 0;
+  let palmColliderCount = 0;
+  data.palms.forEach(([lx, lz, height, rotationY, sourceSpecies], i) => {
     const x = lx + VICE.ox;
     const z = lz + VICE.oz;
-    if (i % 2 || !clear(x, z, 7.2)) return;
-    const kind = i % 7 === 0 ? 2 : (i >> 1) % 2;
-    palms[kind].push(matrix(x, ground.heightAt(x, z), z, rotationY, height / palmHeights[kind]));
-    collider(x, GROUND + 2, z, 0.25, 2, 0.25, 0);
+    if (!clear(x, z, 7.2)) return;
+    const variant = palmSpecies[sourceSpecies];
+    if (!variant) return;
+    palms[variant.model].push(matrix(
+      x, ground.heightAt(x, z), z, rotationY, height / variant.referenceHeight,
+    ));
+    placedPalmCount++;
+    placedPalmSpecies[sourceSpecies]++;
+    const palmContact = 4.8 * (height / variant.referenceHeight);
+    contactItems.push({ x, y: ground.heightAt(x, z), z, rotationY: 0, width: palmContact, length: palmContact });
+    // Keep approximately the former collision density while displaying every palm.
+    if (i % 2 === 0) {
+      collider(x, GROUND + 2, z, 0.25, 2, 0.25, 0);
+      palmColliderCount++;
+    }
   });
   palmNames.forEach((name, i) => instanceModel(group, models.get(name), palms[i]));
 
   const lamps = [];
+  const lampPositions = [];
+  let lampColliderCount = 0;
   data.lamps.forEach(([lx, lz, rotationY], i) => {
     const x = lx + VICE.ox;
     const z = lz + VICE.oz;
-    if (i % 3 || !clear(x, z, 6.8)) return;
-    lamps.push(matrix(x, ground.heightAt(x, z), z, rotationY));
-    collider(x, GROUND + 2.5, z, 0.15, 2.5, 0.15, 0);
+    if (!clear(x, z, 6.8)) return;
+    const y = ground.heightAt(x, z);
+    lamps.push(matrix(x, y, z, rotationY));
+    lampPositions.push({ x, y, z });
+    contactItems.push({ x, y, z, rotationY: 0, width: 1.5, length: 1.5 });
+    // Full visual density, with the old one-in-three collision sampling retained.
+    if (i % 3 === 0) {
+      collider(x, GROUND + 2.5, z, 0.15, 2.5, 0.15, 0);
+      lampColliderCount++;
+    }
   });
-  instanceModel(group, models.get('streetlamp_artdeco'), lamps, false);
+  // The source GLB has a KHR_materials_emissive_strength lamp core (14x).
+  // Clone only that material so the bulbs can follow the shared day/night cycle
+  // without mutating the cached source model or affecting other GLB instances.
+  const lampGlowMaterials = [];
+  instanceModel(group, models.get('streetlamp_artdeco'), lamps, false, (sourceMaterial) => {
+    if (sourceMaterial.name !== 'M_Lamp_Glow') return sourceMaterial;
+    const material = sourceMaterial.clone();
+    material.userData.dayNightBaseEmissiveIntensity = material.emissiveIntensity;
+    material.emissiveIntensity = 0;
+    lampGlowMaterials.push(material);
+    return material;
+  });
+
+  // A small pool of warm point lights follows the nearest street lamps.
+  // This avoids hundreds of expensive lights while keeping the street around
+  // the player naturally illuminated at night. These lights never cast shadows.
+  const streetLights = Array.from({ length: 12 }, () => {
+    const light = new PointLight(0xffd3a0, 0, 38, 2);
+    light.position.set(0, -100, 0);
+    group.add(light);
+    return light;
+  });
+  const lightFocus = new Vector3(Infinity, 0, Infinity);
+  let lightRefresh = 0;
+  let activeLampIndices = [];
+  let activeLampDistances = [];
 
   const wall = [];
   for (let lz = VICE_LAND.z0 + 4; lz < VICE_LAND.z1; lz += 4) {
@@ -214,24 +310,117 @@ export function buildViceCity(scene, physics, ground) {
     bench: new BoxGeometry(1.8, 0.5, 0.6).translate(0, 0.45, 0),
   };
   const furnitureMaterial = new MeshStandardMaterial({ roughness: 0.6 });
+  pbrLibrary.enhance(furnitureMaterial, 'plastic', { maps: ['normal', 'roughness'] });
+  let placedFurnitureCount = 0;
   for (const [kind, geometry] of Object.entries(shapes)) {
     const items = data.furniture.filter(([k, x, z]) => k === kind && clear(x + VICE.ox, z + VICE.oz, 6.6));
     if (!items.length) continue;
+    placedFurnitureCount += items.length;
     const mesh = new InstancedMesh(geometry, furnitureMaterial, items.length);
     items.forEach(([, x, z, rotationY, color], i) => {
       mesh.setMatrixAt(i, matrix(x + VICE.ox, GROUND, z + VICE.oz, rotationY));
       mesh.setColorAt(i, new Color(color));
+      contactItems.push({
+        x: x + VICE.ox, y: GROUND, z: z + VICE.oz, rotationY,
+        width: kind === `bench` ? 2.2 : 1.2, length: kind === `bench` ? 1.0 : 1.2,
+      });
     });
     mesh.computeBoundingSphere();
     group.add(mesh);
   }
 
+  // Each source-authored Robotaxi waiting area gets its real pickup totem.
+  // The beacon tint is per-instance, so all ten stops share one efficient GLB batch.
+  const pickupTotem = models.get('cybercab_pickup_totem');
+  const pickupTotemSize = pickupTotem ? measure(pickupTotem) : new Vector3();
+  const pickupTotemScale = pickupTotemSize.y > 0 ? 2.0 / pickupTotemSize.y : 1;
+  const pickupTotemPlacements = [];
+  const pickupTotemColors = [];
+  for (const stop of CYBERCAB_ROBOTAXI_STOPS) {
+    const wait = stop.passengerWaitArea;
+    const x = wait.center.x;
+    const z = wait.center.z;
+    pickupTotemPlacements.push(
+      matrix(x, ground.heightAt(x, z), z, wait.rotationY, pickupTotemScale),
+    );
+    pickupTotemColors.push(stop.beaconColor);
+    contactItems.push({ x, y: ground.heightAt(x, z), z, rotationY: 0, width: 1.8, length: 1.8 });
+  }
+  instanceModelTinted(group, pickupTotem, pickupTotemPlacements, pickupTotemColors);
+  const placedRobotaxiStopTotemCount = pickupTotem ? pickupTotemPlacements.length : 0;
+
+  addContactDecalBatch(group, contactItems, { name: `viceContactAO` });
   scene.add(group);
   return {
     group,
-    setNight(night) {
-      walls.emissiveIntensity = night * 0.75;
-      neonMaterial.emissiveIntensity = 0.2 + night * 2.4;
+    wetSurfaces: [walls, trimMaterial],
+    cityDiagnostics() {
+      return {
+        sourceBuildingCount: data.buildings.length,
+        placedBuildingCount,
+        heroBuildingCount,
+        blockBuildingCount,
+        sourcePalmCount: data.palms.length,
+        placedPalmCount,
+        placedPalmSpecies: { ...placedPalmSpecies },
+        palmColliderCount,
+        sourceLampCount: data.lamps.length,
+        placedLampCount: lampPositions.length,
+        lampColliderCount,
+        sourceFurnitureCount: data.furniture.length,
+        placedFurnitureCount,
+        sourceRobotaxiStopCount: CYBERCAB_ROBOTAXI_STOPS.length,
+        placedRobotaxiStopTotemCount,
+        chunks: chunks.size,
+        configuredStreetLights: streetLights.length,
+        lampGlowMaterialCount: lampGlowMaterials.length,
+        lampGlowIntensity: lampGlowMaterials[0]?.emissiveIntensity ?? 0,
+        contactDecalCount: contactItems.length,
+      };
+    },
+    setNight(night, focus = null) {
+      const nightLevel = Math.max(0, Math.min(1, Number(night) || 0));
+      walls.emissiveIntensity = nightLevel * 0.75;
+      neonMaterial.emissiveIntensity = 0.2 + nightLevel * 2.4;
+      for (const material of lampGlowMaterials) {
+        material.emissiveIntensity = material.userData.dayNightBaseEmissiveIntensity * nightLevel;
+      }
+      for (const light of streetLights) light.intensity = nightLevel * 18;
+
+      if (!focus || !lampPositions.length) return;
+      const now = performance.now();
+      if (now - lightRefresh < 450 && lightFocus.distanceToSquared(focus) < 144) return;
+
+      lightRefresh = now;
+      lightFocus.copy(focus);
+      const nearest = lampPositions
+        .map((lamp, index) => ({
+          index,
+          distanceSq: (lamp.x - focus.x) ** 2 + (lamp.z - focus.z) ** 2,
+        }))
+        .sort((a, b) => a.distanceSq - b.distanceSq)
+        .slice(0, streetLights.length);
+
+      activeLampIndices = nearest.map(({ index }) => index);
+      activeLampDistances = nearest.map(({ distanceSq }) => Math.sqrt(distanceSq));
+      streetLights.forEach((light, index) => {
+        const lamp = lampPositions[nearest[index]?.index];
+        if (!lamp) {
+          light.position.set(0, -100, 0);
+          light.intensity = 0;
+          return;
+        }
+        light.position.set(lamp.x, lamp.y + 6.2, lamp.z);
+      });
+    },
+    lightingDiagnostics() {
+      return {
+        availableLampPositions: lampPositions.length,
+        activeLights: activeLampIndices.length,
+        configuredLights: streetLights.length,
+        totalIntensity: streetLights.reduce((sum, light) => sum + light.intensity, 0),
+        nearestLampDistance: activeLampDistances.length ? Math.min(...activeLampDistances) : null,
+      };
     },
   };
 }

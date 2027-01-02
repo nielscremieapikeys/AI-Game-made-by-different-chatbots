@@ -11,6 +11,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  PointLight,
   Quaternion,
   TorusGeometry,
   Vector2,
@@ -27,11 +28,20 @@ import { MeshBatcher, l9 } from '../core/meshBatch.js';
 import { T9, _9, aS, eS, f9, g9, h9, iS, m9, nS, oS, p9, rS, tS, v9, w9 } from './buildingKit.js';
 import { Garage } from './garageBuilding.js';
 import { xC } from '../traffic/laneNetwork.js';
+import { addContactDecalBatch } from '../render/contactShadows.js';
 import { bT, vT, yT } from '../ui/mapDrawing.js';
 import { vA } from '../vehicles/vehiclePhysics.js';
 import { EA, TA } from '../render/water.js';
-import { TerrainStreamer, ej, tj, vj, yj } from './terrain.js';
-export async function buildWorld(e, t, n, r) {
+import { TerrainStreamer, ej, tj, vj } from './terrain.js';
+import { pbrLibrary } from '../render/pbrMaterials.js';
+import { buildStreetscape } from './streetscape.js';
+import { viceAssets } from './viceData.js';
+import { VICE } from './viceLayout.js';
+export async function buildWorld(e, t, n, r, qualityName = 'high') {
+  // Module 8: ground cover must not grow through paving, and trees are rendered by the vegetation system.
+  const pavedRects = [[-557, -456, -533, -432]];
+  const authoredVegetation = { oak: [], pine: [], bush: [] };
+  const palmMaterials = new Set();
   let i = () => new Promise((e) => setTimeout(e, 16)),
     a = new vA(),
     o = (function () {
@@ -96,6 +106,30 @@ export async function buildWorld(e, t, n, r) {
         },
         n = { polygonOffset: !0, polygonOffsetFactor: -2, polygonOffsetUnits: -2 },
         r = (e, t, n) => ({ normalMap: loadTexture(e, t), normalScale: new Vector2(n, n) }),
+        q = (seed, base, spread, count = 2800) =>
+          S5(
+            canvasTexture(256, 256, seed, (ctx, width, height, random) => {
+              ctx.fillStyle = `rgb(${base},${base},${base})`;
+              ctx.fillRect(0, 0, width, height);
+              for (let index = 0; index < 180; index++) {
+                const x = random() * width;
+                const y = random() * height;
+                const radius = 3 + random() * 18;
+                const value = Math.max(0, Math.min(255, base + (random() - 0.5) * spread * 2));
+                const alpha = 0.035 + random() * 0.09;
+                ctx.fillStyle = `rgba(${value},${value},${value},${alpha})`;
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              for (let index = 0; index < count; index++) {
+                const value = Math.max(0, Math.min(255, base + (random() - 0.5) * spread * 2));
+                ctx.fillStyle = `rgba(${value},${value},${value},${0.12 + random() * 0.26})`;
+                ctx.fillRect(random() * width, random() * height, 0.6 + random() * 1.8, 0.6 + random() * 1.8);
+              }
+            }),
+            !1,
+          ),
         i = S5(
           canvasTexture(128, 128, 1, (e) => {
             let t = e.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -151,7 +185,8 @@ export async function buildWorld(e, t, n, r) {
                 }),
               );
             })(`#bdb5a6`, `#8d867a`, 51),
-            roughness: 0.9,
+            roughness: 0.94,
+            roughnessMap: q(52, 228, 34, 3600),
             ...n,
             ...r(`sidewalkNormal`, 1, 0.55),
           }),
@@ -170,7 +205,8 @@ export async function buildWorld(e, t, n, r) {
                   C5(e, t, n, r, 2500, [`rgba(60,60,64,0.6)`]));
               }),
             ),
-            roughness: 0.84,
+            roughness: 0.9,
+            roughnessMap: loadTexture(`asphaltRoughness`, 4),
             ...n,
             ...r(`asphaltNormal`, 4, 0.4),
           }),
@@ -182,7 +218,8 @@ export async function buildWorld(e, t, n, r) {
                   C5(e, t, n, r, 8e3, [`#2b2c2f`, `#46474b`, `#515256`, `#333438`]));
               }),
             ),
-            roughness: 0.86,
+            roughness: 0.92,
+            roughnessMap: loadTexture(`asphaltRoughness`, 4),
             ...n,
             ...r(`asphaltNormal`, 4, 0.4),
           }),
@@ -206,7 +243,8 @@ export async function buildWorld(e, t, n, r) {
                   e.strokeRect(0, 0, t, n));
               }),
             ),
-            roughness: 0.75,
+            roughness: 0.88,
+            roughnessMap: q(53, 214, 42, 2400),
             ...r(`concreteNormal`, 1.5, 0.5),
           }),
           lamp: e({ roughness: 0.4, emissive: 0xffd9a0, emissiveIntensity: 0.05 }),
@@ -214,8 +252,20 @@ export async function buildWorld(e, t, n, r) {
           water: e({ roughness: 0.05, metalness: 0.3, transparent: !0, opacity: 0.85 }),
           window: l9({ roughness: 0.08, metalness: 0.6, envMapIntensity: 1.3 }),
           neon: l9({ roughness: 0.4 }),
-        },
-        o = new MeshBasicMaterial({
+        };
+      // Graphics Module 6: procedural PBR detail for the shared Bayside kit.
+      // Existing photo/canvas maps (albedo, emissive night windows, normal maps)
+      // stay untouched; generated tileable maps add micro-surface variation.
+      (pbrLibrary.enhance(a.classic, `stucco`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(a.modern, `facadePanel`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(a.plain, `stucco`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(a.roof, `roofTile`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(a.metal, `brushedSteel`),
+        pbrLibrary.enhance(a.paver, `paver`, { maps: [`roughness`] }),
+        pbrLibrary.enhance(a.road, `asphalt`, { maps: [`roughness`] }),
+        pbrLibrary.enhance(a.asphalt, `asphalt`, { maps: [`roughness`] }),
+        pbrLibrary.enhance(a.concrete, `concrete`, { maps: [`roughness`] }));
+      let o = new MeshBasicMaterial({
           map: i,
           color: 0xffc987,
           transparent: !0,
@@ -245,27 +295,8 @@ export async function buildWorld(e, t, n, r) {
     c = [],
     l = { batch: s, world: t, scene: e, signs: c };
   await i();
-  let u = new TerrainStreamer(
-    e,
-    t,
-    a,
-    S5(
-      canvasTexture(256, 256, 7, (e, t, n, r) => {
-        let i = e.createImageData(t, n);
-        for (let e = 0; e < n; e++)
-          for (let a = 0; a < t; a++) {
-            let o = a / t,
-              s = e / n,
-              c = (t, n) => a5((a + t) / 22, (e + n) / 22, 4),
-              l = c(0, 0) * (1 - o) * (1 - s) + c(-t, 0) * o * (1 - s) + c(0, -n) * (1 - o) * s + c(-t, -n) * o * s,
-              u = Math.max(0, Math.min(255, 150 + l * 150 + (r() - 0.5) * 50));
-            i.data.set([u, u, u, 255], (e * t + a) * 4);
-          }
-        e.putImageData(i, 0, 0);
-      }),
-      !1,
-    ),
-  );
+  let u = new TerrainStreamer(e, t, a);
+  let streetscape = null;
   (await i(),
     (function (e, t, n) {
       let r = [],
@@ -433,6 +464,7 @@ export async function buildWorld(e, t, n, r) {
         n = (t, n, r, i, a, o, s = `#ffffff`, c = 4) => {
           let l = new PlaneGeometry(i - n, a - r).rotateX(-Math.PI / 2);
           l.translate((n + i) / 2, m9 + o, (r + a) / 2);
+          if (t !== `plain`) pavedRects.push([n, r, i, a]);
           let u = l.getAttribute(`uv`);
           for (let e = 0; e < u.count; e++) u.setXY(e, (u.getX(e) * (i - n)) / c, (u.getY(e) * (a - r)) / c);
           e.batch.add(t, l, s);
@@ -675,30 +707,87 @@ export async function buildWorld(e, t, n, r) {
         k.computeBoundingSphere(),
         (k.renderOrder = 1),
         a.add(k));
+
+      // Keep a small number of real, shadowless street lights near the player.
+      // The existing lamp meshes and glow pools remain instanced and unchanged.
+      const dynamicStreetLights = Array.from({ length: 10 }, () => {
+        const light = new PointLight(0xffd5a5, 0, 40, 2);
+        a.add(light);
+        return light;
+      });
+      const lampFocus = new Vector3(Infinity, 0, Infinity);
+      let lampRefresh = 0;
+      let activeLampDistances = [];
+      e.streetLighting = (night, focus) => {
+        for (const light of dynamicStreetLights) light.intensity = night * 16;
+        if (!focus || !s.length) return;
+
+        const now = performance.now();
+        if (now - lampRefresh < 450 && lampFocus.distanceToSquared(focus) < 144) return;
+        lampRefresh = now;
+        lampFocus.copy(focus);
+
+        const nearest = s
+          .map(([x, y, z], index) => ({
+            index,
+            distanceSq: (x - focus.x) ** 2 + (z - focus.z) ** 2,
+          }))
+          .sort((left, right) => left.distanceSq - right.distanceSq)
+          .slice(0, dynamicStreetLights.length);
+
+        activeLampDistances = nearest.map(({ distanceSq }) => Math.sqrt(distanceSq));
+        dynamicStreetLights.forEach((light, index) => {
+          const lamp = s[nearest[index]?.index];
+          if (!lamp) {
+            light.position.set(0, -100, 0);
+            light.intensity = 0;
+            return;
+          }
+          light.position.set(lamp[0], lamp[1] + 5.8, lamp[2]);
+        });
+      };
+      e.streetLampPositions = s;
+      e.streetLightingDiagnostics = () => ({
+        availableLampPositions: s.length,
+        activeLights: activeLampDistances.length,
+        configuredLights: dynamicStreetLights.length,
+        totalIntensity: dynamicStreetLights.reduce((sum, light) => sum + light.intensity, 0),
+        nearestLampDistance: activeLampDistances.length ? Math.min(...activeLampDistances) : null,
+      });
     })(l, a, o),
+    (() => {
+      // Module 15 is an additive layer. Avoid source lamps, furniture and
+      // building footprints instead of drawing duplicates on top of them.
+      const existingProps = [
+        ...(l.streetLampPositions ?? []).map(([x, y, z]) => ({ x, y, z, kind: 'lamp', radius: 0.65 })),
+        ...(viceAssets.data?.lamps ?? []).map(([lx, lz]) => ({ x: lx + VICE.ox, z: lz + VICE.oz, kind: 'lamp', radius: 0.65 })),
+        ...(viceAssets.data?.palms ?? []).map(([lx, lz]) => ({ x: lx + VICE.ox, z: lz + VICE.oz, kind: 'palm', radius: 1.2 })),
+        ...(viceAssets.data?.furniture ?? []).map(([kind, lx, lz]) => ({ x: lx + VICE.ox, z: lz + VICE.oz, kind, radius: 1 })),
+        ...(viceAssets.data?.buildings ?? []).map(([lx, lz, , width, depth]) => ({
+          x: lx + VICE.ox, z: lz + VICE.oz, kind: 'building', radius: Math.max(width, depth) * 0.65 + 2,
+        })),
+      ];
+      streetscape = buildStreetscape({
+        scene: e,
+        physics: t,
+        ground: a,
+        materials: o.materials,
+        quality: qualityName,
+        junctions: ROAD_GRID_NODES,
+        roundabouts: ROAD_GRID_NODES.filter((_, index) => xC(index) === 'roundabout'),
+        existingProps,
+        blocked: (x, z) => Math.abs(x - p7.x) < p7.width / 2 + 2 && Math.abs(z - p7.z) < p7.depth / 2 + 2,
+      });
+      // Reuse the existing bounded light pool; no additional dynamic lights.
+      for (const lamp of streetscape.placements.furniture) {
+        if (lamp.kind !== 'lamp') continue;
+        l.streetLampPositions.push([lamp.x, lamp.y - 0.45, lamp.z]);
+      }
+    })(),
     s.build(e, o),
     await i(),
     (function (e, t, n, r) {
       let i = seededRandom(99),
-        a = S5(
-          canvasTexture(256, 256, 41, (e, t, n, r) => {
-            for (let i = 0; i < 620; i++) {
-              let i = r() * Math.PI * 2,
-                a = Math.sqrt(r()) * t * 0.45,
-                o = t / 2 + Math.cos(i) * a,
-                s = n / 2 + Math.sin(i) * a;
-              (e.save(), e.translate(o, s), e.rotate(r() * Math.PI * 2));
-              let c = 24 + r() * 26 - (s / n) * 8;
-              ((e.fillStyle = `hsl(${80 + r() * 35},${40 + r() * 25}%,${c}%)`),
-                e.beginPath(),
-                e.ellipse(0, 0, 10 + r() * 8, 4 + r() * 3, 0, 0, Math.PI * 2),
-                e.fill(),
-                e.restore());
-            }
-          }),
-          !0,
-          !1,
-        ),
         o = (e) => new MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 0.5, ...e }),
         s = { alphaTest: 0.45, side: 2 },
         c = o({ vertexColors: !0, side: 2 }),
@@ -774,32 +863,6 @@ export async function buildWorld(e, t, n, r) {
             }),
             shadow: !0,
           },
-          oakTrunk: {
-            g: new CylinderGeometry(0.18, 0.34, 3.4, 7).translate(0, 1.7, 0),
-            m: o({ color: 6047026 }),
-            shadow: !0,
-          },
-          oakLeaves: { g: yj(seededRandom(3), 38, 2.7, 2.2, 4.6, 2.2), m: o({ map: a, ...s }), shadow: !0 },
-          pine: {
-            g: (function () {
-              let e = seededRandom(5),
-                t = [];
-              for (let n = 0; n < 6; n++) {
-                let r = new ConeGeometry(2.5 - n * 0.34, 2.3, 11, 1, !0),
-                  i = r.getAttribute(`position`);
-                for (let t = 0; t < i.count; t++)
-                  if (i.getY(t) < 0) {
-                    let n = 0.7 + e() * 0.5;
-                    i.setXYZ(t, i.getX(t) * n, i.getY(t) + (e() - 0.5) * 0.6, i.getZ(t) * n);
-                  }
-                (r.translate(0, 2.2 + n * 1.05, 0), r.computeVertexNormals(), t.push(r));
-              }
-              return mergeGeometries(t);
-            })(),
-            m: o({ color: 3362865, side: 2, flatShading: !0 }),
-            shadow: !0,
-          },
-          bush: { g: yj(seededRandom(4), 12, 0.9, 0.55, 0.55, 1.1), m: o({ map: a, ...s }), shadow: !1 },
           rock: {
             g: (function () {
               let e = seededRandom(8),
@@ -817,8 +880,14 @@ export async function buildWorld(e, t, n, r) {
             m: o({ color: 8485488, roughness: 1, flatShading: !0 }),
             shadow: !0,
           },
-        },
-        d = new Map(),
+        };
+      // Module 6: vegetation, bark and rock share the central PBR library too.
+      (pbrLibrary.enhance(c, `foliage`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(u.palmTrunk.m, `bark`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(u.palmLeaves.m, `foliage`, { maps: [`normal`, `roughness`] }),
+        pbrLibrary.enhance(u.rock.m, `rock`, { maps: [`normal`, `roughness`] }));
+      for (const material of [c, u.palmTrunk.m, u.palmLeaves.m]) palmMaterials.add(material);
+      let d = new Map(),
         f = (e, t, n, r, a, o, s = 0.18) => {
           let c = `${e}:${Math.floor(t / vj)}:${Math.floor(r / vj)}`,
             l = d.get(c);
@@ -892,28 +961,62 @@ export async function buildWorld(e, t, n, r) {
                 ? (h(e, t, a < 14), g++)
                 : _ < 2600 && (f(`bush`, e, s - 0.1, t, 0.5 + i() * 0.9, i() * 6, 0.25), _++));
       }
+      let contactItems = [];
       for (let { kind: t, list: n } of d.values()) {
-        let r = u[t],
-          i = new InstancedMesh(r.g, r.m, n.length);
-        (n.forEach((e, t) => {
-          (i.setMatrixAt(t, e.m), i.setColorAt(t, e.c));
-        }),
-          (i.castShadow = r.shadow),
-          (i.receiveShadow = t === `rock`),
-          i.computeBoundingSphere(),
-          e.add(i));
+        const authored = { oakTrunk: `oak`, pine: `pine`, bush: `bush` }[t];
+        if (authored) {
+          for (const p of n) {
+            const me = p.m.elements;
+            authoredVegetation[authored].push({ x: me[12], y: me[13], z: me[14], yaw: Math.atan2(-me[2], me[0]), scale: Math.hypot(me[0], me[1], me[2]) });
+          }
+        } else if (t !== `oakLeaves`) {
+          let r = u[t],
+            i = new InstancedMesh(r.g, r.m, n.length);
+          (n.forEach((e, t) => {
+            (i.setMatrixAt(t, e.m), i.setColorAt(t, e.c));
+          }),
+            (i.castShadow = r.shadow),
+            (i.receiveShadow = t === `rock`),
+            i.computeBoundingSphere(),
+            e.add(i));
+        }
+        const contactRadius = { palmTrunk: 2.8, oakTrunk: 2.3, pine: 2.2, bush: 0.85, rock: 0.9 }[t];
+        if (contactRadius) {
+          const contactLift = { palmTrunk: 0.18, oakTrunk: 0.22, pine: 0.36, bush: 0.18, rock: 0.08 }[t];
+          n.forEach((p) => {
+            const me = p.m.elements,
+              sx = Math.hypot(me[0], me[1], me[2]) || 1;
+            const rW = Math.max(0.5, Math.min(5, contactRadius * sx));
+            contactItems.push({ x: me[12], y: me[13] + contactLift, z: me[14], rotationY: 0, width: rW * 2, length: rW * 2 });
+          });
+        }
       }
+      if (contactItems.length) addContactDecalBatch(e, contactItems, { name: `baysideContactAO` });
     })(e, t, a, r),
     await i(),
     {
+      vegetation: { authored: authoredVegetation, pavedRects, palmMaterials },
       ground: a,
       kit: o,
       terrain: u,
       ocean: new TA(e, n),
       garage: d,
-      setNight(e) {
+      streetscape,
+      setNight(e, focus = null) {
         o.setNight(e);
+        l.streetLighting?.(e, focus);
+        streetscape?.setNight(e);
+        streetscape?.update(focus);
         for (let t of c) t.emissiveIntensity = 0.1 + e * 0.9;
+      },
+      streetscapeDiagnostics() {
+        return streetscape?.diagnostics() ?? { module: 'STREETSCAPE_MODULE_15', placements: 0, validation: { ok: true } };
+      },
+      lightingDiagnostics() {
+        return l.streetLightingDiagnostics?.() ?? {
+          availableLampPositions: 0, activeLights: 0, configuredLights: 0,
+          totalIntensity: 0, nearestLampDistance: null,
+        };
       },
     }
   );

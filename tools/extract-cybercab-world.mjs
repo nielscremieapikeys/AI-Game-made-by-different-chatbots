@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Safely extract selected static JavaScript literals from the Cybercab bundle.
+ * Safely extract static JavaScript literals and JSON.parse string literals from the Cybercab bundle.
  * Uses the TypeScript AST; the application bundle is never executed.
  * Usage: node tools/extract-cybercab-world.mjs --bundle path/to/index-*.js [--out src/world/data/cybercab]
  */
@@ -26,6 +26,7 @@ const wanted = new Map([
  ['ib', { file:'expansion-connectors.json', description:'World expansion connector definitions.' }],
  ['sb', { file:'traffic-rule.json', description:'Source traffic-rule/handedness token.' }],
  ['ab', { file:'expansion-traffic-light-poles.json', description:'Additional traffic signal pole placements.' }],
+ ['ob', { file:'curb-pickup-zones.json', description:'Source curb pickup/drop-off zones with curb and sidewalk polylines.' }],
 ]);
 const declarations = new Map([...wanted.keys()].map(k => [k, []]));
 function visit(node) {
@@ -67,6 +68,22 @@ function readLiteral(node) {
  }
  throw new Error('Unsupported literal syntax: ' + ts.SyntaxKind[node.kind] + ' (' + node.getText(sourceFile).slice(0,100) + ')');
 }
+function readDatasetValue(node) {
+ if (
+  ts.isCallExpression(node) &&
+  ts.isPropertyAccessExpression(node.expression) &&
+  ts.isIdentifier(node.expression.expression) &&
+  node.expression.expression.text === 'JSON' &&
+  node.expression.name.text === 'parse' &&
+  node.arguments.length === 1
+ ) {
+  const encoded = readLiteral(node.arguments[0]);
+  if (typeof encoded !== 'string') throw new Error('JSON.parse dataset argument must be a static string literal.');
+  try { return JSON.parse(encoded); }
+  catch (error) { throw new Error('Invalid static JSON.parse dataset: ' + error.message); }
+ }
+ return readLiteral(node);
+}
 function count(value) { return Array.isArray(value) ? value.length : value && typeof value === 'object' ? Object.keys(value).length : 1; }
 fs.mkdirSync(outputDir, { recursive:true });
 const manifest = {
@@ -83,7 +100,7 @@ for (const [name, descriptor] of wanted) {
  const matches = declarations.get(name);
  if (matches.length !== 1 || !matches[0]) throw new Error('Expected exactly one initialized declaration for ' + name + '; found ' + matches.length + '.');
  const declaration = matches[0];
- const value = readLiteral(declaration);
+ const value = readDatasetValue(declaration);
  fs.writeFileSync(path.join(outputDir, descriptor.file), JSON.stringify(value, null, 2) + '\n', 'utf8');
  const location = sourceFile.getLineAndCharacterOfPosition(declaration.getStart(sourceFile));
  manifest.datasets.push({ variable:name, file:descriptor.file, description:descriptor.description, recordsOrKeys:count(value), sourceLine:location.line + 1 });

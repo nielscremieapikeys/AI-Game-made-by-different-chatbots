@@ -14,6 +14,7 @@ const sockets = read('expansion-sockets.json');
 const connectors = read('expansion-connectors.json');
 const trafficRule = read('traffic-rule.json');
 const poles = read('expansion-traffic-light-poles.json');
+const curbZones = read('curb-pickup-zones.json');
 const manifest = read('manifest.json');
 
 test('Cybercab main road layout retains source centerline, lanes and markings', () => {
@@ -47,8 +48,18 @@ test('expansion signal poles attach to two expansion intersections', () => {
 });
 
 test('world-data manifest identifies static AST extraction and source axes', () => {
-  assert.equal(manifest.datasets.length, 6);
+  assert.equal(manifest.datasets.length, 7);
   assert.match(manifest.extractionMethod, /never executed/);
   assert.match(manifest.coordinateMetadata.sourceWorld, /\+Z forward/);
   assert.match(manifest.coordinateMetadata.conversion, /No coordinate conversion/);
+});
+
+
+test('curb pickup/drop-off zones are part of the repeatable AST extraction', () => {
+  assert.equal(curbZones.length, 12);
+  assert.equal(new Set(curbZones.map((zone) => zone.id)).size, 12);
+  assert.ok(curbZones.every((zone) => zone.curbPoints.length >= 2 && zone.sidewalkPoints.length === zone.curbPoints.length));
+  assert.ok(manifest.datasets.some((dataset) =>
+    dataset.variable === 'ob' && dataset.file === 'curb-pickup-zones.json' && dataset.recordsOrKeys === 12,
+  ));
 });

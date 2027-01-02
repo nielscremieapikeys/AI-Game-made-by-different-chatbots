@@ -1,17 +1,6 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
-import {
-  CanvasTexture,
-  DepthTexture,
-  HalfFloatType,
-  Mesh,
-  MeshBasicMaterial,
-  PlaneGeometry,
-  ShaderMaterial,
-  Vector2,
-  WebGLRenderTarget,
-} from 'three';
 import { PLACES } from '../robotaxi/autopilot.js';
-import { eO } from '../render/postprocessing.js';
+import { attachVehicleContactShadow } from '../render/contactShadows.js';
 export function __bsViz(g, d) {
   const W = 960,
     H = 600,
@@ -463,97 +452,23 @@ export function __bsViz(g, d) {
   g.fillRect(0, 0, W, 170);
   g.restore();
 }
+// Post-grade hook for the recovered output shader. Ambient occlusion is a
+// dedicated GTAO pass (Graphics Module 5) inserted before bloom; this function
+// only appends the existing contrast, saturation and vignette grade to the
+// output pass, so no second AO path remains.
 export function __bsGfx(renderer) {
-  const composer = renderer.composer,
-    out = composer.passes[composer.passes.length - 1];
-  const scene = composer.readBuffer;
-  const depth = new DepthTexture(1, 1);
-  scene.depthTexture = depth;
-  scene.dispose();
-  const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
-  const material = new ShaderMaterial({
-    depthTest: false,
-    depthWrite: false,
-    uniforms: { tDepth: { value: depth }, uProj: { value: [1, 1, 0.1, 1000] } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `
-      uniform sampler2D tDepth; uniform float uProj[4]; uniform vec2 uTexel; varying vec2 vUv;
-      vec3 posAt(vec2 uv) {
-        uv = (floor(uv / uTexel) + 0.5) * uTexel;
-        float d = texture2D(tDepth, uv).x;
-        float z = uProj[2] * uProj[3] / (uProj[3] - d * (uProj[3] - uProj[2]));
-        return vec3((uv * 2.0 - 1.0) * vec2(uProj[0], uProj[1]) * z, z);
-      }
-      void main() {
-        vec3 P = posAt(vUv);
-        if (P.z > 130.0) { gl_FragColor = vec4(1.0, P.z, 0.0, 1.0); return; }
-        vec3 r = posAt(vUv + vec2(uTexel.x, 0.0)) - P, l = P - posAt(vUv - vec2(uTexel.x, 0.0));
-        vec3 u = posAt(vUv + vec2(0.0, uTexel.y)) - P, b = P - posAt(vUv - vec2(0.0, uTexel.y));
-        vec3 n = normalize(cross(abs(u.z) < abs(b.z) ? u : b, abs(r.z) < abs(l.z) ? r : l));
-        float R = clamp(P.z * 0.12, 0.08, 1.1);
-        vec2 ruv = min(vec2(R) / (2.0 * P.z * vec2(uProj[0], uProj[1])), vec2(0.12));
-        vec2 cell = mod(floor(gl_FragCoord.xy), 4.0);
-        float rot = 6.2831853 * (cell.x * 4.0 + cell.y) / 16.0;
-        float occ = 0.0;
-        for (int i = 0; i < 16; i++) {
-          float t = (float(i) + 0.5) / 16.0, a = float(i) * 2.3999632 + rot;
-          vec3 v = posAt(vUv + vec2(cos(a), sin(a)) * t * ruv) - P;
-          float len = length(v) + 1e-4;
-          occ += max(dot(n, v) / len - 0.1, 0.0) * (1.0 - smoothstep(R * 0.7, R * 1.8, len));
-        }
-        float ao = 1.0 - clamp(occ / 16.0 * 2.6, 0.0, 0.72);
-        gl_FragColor = vec4(mix(ao, 1.0, smoothstep(70.0, 130.0, P.z)), P.z, 0.0, 1.0);
-      }`,
-  });
-  material.uniforms.uTexel = { value: new Vector2(1, 1) };
-  const quad = new eO(material);
-  const pass = {
-    enabled: true,
-    needsSwap: false,
-    renderToScreen: false,
-    setSize(w, h) {
-      const hw = Math.max(1, w >> 1),
-        hh = Math.max(1, h >> 1);
-      target.setSize(hw, hh);
-      material.uniforms.uTexel.value.set(1 / w, 1 / h);
-      out.uniforms.uAoTexel.value.set(1 / hw, 1 / hh);
-    },
-    render(gl) {
-      const c = renderer.camera,
-        p = c.projectionMatrix.elements;
-      material.uniforms.uProj.value = [1 / p[0], 1 / p[5], c.near, c.far];
-      gl.setRenderTarget(target);
-      quad.render(gl);
-    },
-    dispose() {
-      target.dispose();
-      depth.dispose();
-      material.dispose();
-      quad.dispose();
-    },
-  };
-  out.uniforms.tAO = { value: target.texture };
-  out.uniforms.uAoTexel = { value: new Vector2(1, 1) };
-  let f = out.material.fragmentShader;
-  f = f.replace(
-    'varying vec2 vUv;',
-    `varying vec2 vUv;
-    uniform sampler2D tAO; uniform vec2 uAoTexel;
-    float softAO() {
-      float zc = texture2D(tAO, vUv).g, sum = 0.0, total = 1e-4;
-      for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) {
-        vec2 s = texture2D(tAO, vUv + (vec2(float(x), float(y)) - 1.5) * uAoTexel).rg;
-        float w = max(0.0, 1.0 - abs(s.g - zc) / (0.04 * zc + 0.15)) + 1e-4;
-        sum += s.r * w; total += w;
-      }
-      return sum / total;
-    }`,
-  );
-  f = f.replace('// tone mapping', 'gl_FragColor.rgb *= softAO();');
-  const end = f.lastIndexOf('}');
+  const composer = renderer?.composer;
+  const out = composer?.passes?.[composer.passes.length - 1];
+  const material = out?.material;
+  if (!material || typeof material.fragmentShader !== `string`) return;
+  let f = material.fragmentShader;
+  if (f.includes(`BAYSIDE_OUTPUT_GRADE`)) return;
+  const end = f.lastIndexOf(`}`);
+  if (end === -1) return;
   f =
     f.slice(0, end) +
     `
+      // BAYSIDE_OUTPUT_GRADE
       vec3 col = clamp(gl_FragColor.rgb, 0.0, 1.0);
       col = mix(col, col * col * (3.0 - 2.0 * col), 0.18);
       float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -563,44 +478,13 @@ export function __bsGfx(renderer) {
       gl_FragColor.rgb = col;
     ` +
     f.slice(end);
-  out.material.fragmentShader = f;
-  renderer.ao?.dispose();
-  renderer.ao = pass;
-  composer.insertPass(pass, 1);
+  material.fragmentShader = f;
+  material.needsUpdate = true;
 }
-var __bsShadowTex;
+// Kept as the CarVisual entry point; the shared Module 4 contact-shadow system
+// provides the softer footprint texture with darker tyre contact spots.
 export function __bsBlob(model, spec) {
-  if (!__bsShadowTex) {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 256;
-    const g = c.getContext('2d');
-    g.shadowColor = '#fff';
-    g.shadowBlur = 22;
-    g.shadowOffsetX = 1000;
-    g.fillStyle = '#fff';
-    g.beginPath();
-    g.roundRect(26 - 1000, 34, 76, 188, 26);
-    g.fill();
-    __bsShadowTex = new CanvasTexture(c);
-  }
-  const mesh = new Mesh(
-    new PlaneGeometry(spec.shape.width * 1.5, spec.shape.length * 1.3),
-    new MeshBasicMaterial({
-      map: __bsShadowTex,
-      color: 0,
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3,
-    }),
-  );
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.025;
-  mesh.renderOrder = 1;
-  model.root.add(mesh);
+  attachVehicleContactShadow(model.root, spec, { y: 0.03 });
 }
 export function __bsFsd(game) {
   if (game.mode !== 'drive') return game.hud.toast('Get into your car to start FSD.');

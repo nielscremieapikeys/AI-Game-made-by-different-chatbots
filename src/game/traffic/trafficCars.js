@@ -8,11 +8,14 @@ import {
   MeshStandardMaterial,
   Object3D,
   SRGBColorSpace,
+  ConeGeometry,
+  DoubleSide,
 } from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { loadModelPieces } from '../assets/modelPack.js';
 import { f5 } from '../character/walker.js';
 import { aD, cD, dD, lD, oD, sD, uD } from '../render/realityView.js';
+import { attachVehicleContactShadow } from '../render/contactShadows.js';
 var fD = [
   [`sedan`, `#2fb3b0`],
   [`suv`, `#e7e4dc`],
@@ -85,6 +88,10 @@ export var TrafficCars = class {
         this.templates.set(`${e}${t}`, n);
       }));
   }
+  setLights(on) {
+    uD.emissiveIntensity = on ? 1.1 : 0.3;
+    cD.emissiveIntensity = on ? 0.6 : 0.25;
+  }
   create(e) {
     let [t, n] = fD[e.look % fD.length],
       r = this.templates.get(`${t}${n}`),
@@ -99,6 +106,7 @@ export var TrafficCars = class {
     );
     return (
       this.physics.createCollider(RAPIER.ColliderDesc.cuboid(0.9, 0.6, e.half - 0.1).setTranslation(0, 0.85, 0), s),
+      attachVehicleContactShadow(i, { shape: { width: t === `suv` ? 2.0 : 1.85, length: Math.max(3.4, e.half * 2.1) } }, { y: 0.04 }),
       this.scene.add(i),
       { root: i, wheels: a, tails: o, radius: r.radius, spin: 0, body: s }
     );
@@ -158,6 +166,8 @@ export var vD = class {
   parts;
   phase = new Map();
   capacity = 64;
+  rain = 0;
+  umbrellas;
   constructor(e, t) {
     ((this.ground = t),
       (this.parts = f5(`personLow`).map(({ geometry: t, limb: n, role: r, pivot: i }) => {
@@ -167,15 +177,21 @@ export var vD = class {
           this.capacity,
         );
         return ((a.castShadow = !0), (a.frustumCulled = !1), e.add(a), { mesh: a, limb: n, role: r, pivot: i });
-      })));
+      }))),
+      (this.umbrellas = new InstancedMesh(new ConeGeometry(0.62, 0.24, 10, 1, true).translate(0, 2.12, 0), new MeshStandardMaterial({ roughness: 0.4, side: DoubleSide }), this.capacity),
+      (this.umbrellas.count = 0),
+      (this.umbrellas.castShadow = false),
+      (this.umbrellas.frustumCulled = false),
+      e.add(this.umbrellas));
   }
   render(e, t, n) {
     let r = new Object3D(),
       i = new Object3D(),
       a = new Color(),
-      o = 0;
+      o = 0,
+      u = 0;
     for (let s of t) {
-      if (o >= this.capacity || Math.hypot(s.x - n.position.x, s.z - n.position.z) > 140) continue;
+      if (s.hidden || o >= this.capacity || Math.hypot(s.x - n.position.x, s.z - n.position.z) > 140) continue;
       let t = Math.hypot(s.vx, s.vz) > 0.2,
         c = (this.phase.get(s.id) ?? s.look) + (t ? e * s.pace * 4.6 : 0);
       this.phase.set(s.id, c);
@@ -194,8 +210,15 @@ export var vD = class {
           i.updateMatrix(),
           e.mesh.setMatrixAt(o, i.matrix.premultiply(r.matrix)),
           e.mesh.setColorAt(o, a.setHex(_D(e.role, s.look))));
+      if ((s.look * 0.381966) % 1 < this.rain) {
+        this.umbrellas.setMatrixAt(u, r.matrix);
+        this.umbrellas.setColorAt(u++, a.setHex(mD[(s.look + 3) % mD.length]));
+      }
       o++;
     }
+    this.umbrellas.count = u;
+    this.umbrellas.instanceMatrix.needsUpdate = true;
+    if (this.umbrellas.instanceColor) this.umbrellas.instanceColor.needsUpdate = true;
     for (let { mesh: e } of this.parts)
       ((e.count = o), (e.instanceMatrix.needsUpdate = !0), e.instanceColor && (e.instanceColor.needsUpdate = !0));
   }

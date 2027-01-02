@@ -19,6 +19,8 @@ import {
 import { CD, ED, RenderPassBase, TD } from '../traffic/pedestrians.js';
 import { __bsGfx } from '../game/visualExtras.js';
 import { AmbientOcclusionPass } from './ambientOcclusion.js';
+import { GodRaysPass } from './godRays.js';
+import { normalizeGodRayLevel } from './godRayModel.js';
 export var eO = class {
   constructor(e) {
     this._mesh = new Mesh(ED, e);
@@ -204,14 +206,26 @@ var EffectComposer = class {
   dispose() {
     for (const pass of this.passes) pass.dispose?.();
     this.passes.length = 0;
-    this.renderTarget1.depthTexture?.dispose();
-    this.renderTarget2.depthTexture?.dispose();
-    (this.renderTarget1.dispose(), this.renderTarget2.dispose(), this.copyPass.dispose());
+    (this.renderTarget1.depthTexture?.dispose(),
+      this.renderTarget2.depthTexture?.dispose(),
+      this.renderTarget1.dispose(),
+      this.renderTarget2.dispose(),
+      this.copyPass.dispose());
   }
 };
 var aO = {
   name: `OutputShader`,
-  uniforms: { tDiffuse: { value: null }, toneMappingExposure: { value: 1 } },
+  uniforms: {
+    tDiffuse: { value: null },
+    toneMappingExposure: { value: 1 },
+    // Light shafts from GodRaysPass; inert while uShaftsOn is 0.
+    tShafts: { value: null },
+    tShaftDepth: { value: null },
+    uShaftTexel: { value: new Vector2(1, 1) },
+    uShaftRange: { value: new Vector2(0.15, 6000) },
+    uShaftColor: { value: new Vector3(1, 1, 1) },
+    uShaftsOn: { value: 0 },
+  },
   vertexShader: `
 		precision highp float;
 
@@ -240,11 +254,47 @@ var aO = {
 
 		varying vec2 vUv;
 
+		uniform highp sampler2D tShafts;
+		uniform highp sampler2D tShaftDepth;
+		uniform vec2 uShaftTexel;
+		uniform vec2 uShaftRange;
+		uniform vec3 uShaftColor;
+		uniform float uShaftsOn;
+
+		// Depth-aware 2x2 upsample of the half-resolution shafts, so roof lines and
+		// trunks stay sharp against the glow.
+		vec3 lightShafts() {
+			float depth = texture2D( tShaftDepth, vUv ).x;
+			float z = uShaftRange.x * uShaftRange.y / ( uShaftRange.y - depth * ( uShaftRange.y - uShaftRange.x ) );
+			vec2 grid = vUv / uShaftTexel - 0.5;
+			vec2 base = floor( grid );
+			vec2 f = grid - base;
+			float sum = 0.0;
+			float total = 0.0;
+			for ( int i = 0; i < 4; i ++ ) {
+				vec2 corner = vec2( mod( float( i ), 2.0 ), floor( float( i ) / 2.0 ) );
+				vec2 s = texture2D( tShafts, ( base + corner + 0.5 ) * uShaftTexel ).rg;
+				vec2 bilinear = mix( 1.0 - f, f, corner );
+				float w = bilinear.x * bilinear.y * ( max( 0.0, 1.0 - abs( s.g - z ) / ( 0.05 * z + 0.25 ) ) + 0.001 );
+				sum += s.r * w;
+				total += w;
+			}
+			float shaft = total > 0.0 ? sum / total : 0.0;
+			// Soft shoulder: strong beams never clip into a flat white wedge.
+			return uShaftColor * ( shaft / ( 1.0 + 0.6 * shaft ) );
+		}
+
 		void main() {
 
 			gl_FragColor = texture2D( tDiffuse, vUv );
+			// A restrained saturation lift gives sunlit materials a little more colour
+			// without shifting the hue balance or flattening the filmic highlights.
+			float sceneLuma = dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+			gl_FragColor.rgb = mix( vec3( sceneLuma ), gl_FragColor.rgb, 1.035 );
 
 			// tone mapping
+
+			if ( uShaftsOn > 0.5 ) gl_FragColor.rgb += lightShafts();
 
 			#ifdef LINEAR_TONE_MAPPING
 
@@ -283,6 +333,10 @@ var aO = {
 				gl_FragColor = sRGBTransferOETF( gl_FragColor );
 
 			#endif
+
+			// Fine screen-space dither removes 8-bit banding in smooth sky gradients.
+			float ditherNoise = fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) + fract( sin( dot( gl_FragCoord.xy + 17.0, vec2( 39.346, 11.135 ) ) ) * 43758.5453 ) - 1.0;
+			gl_FragColor.rgb += ditherNoise / 255.0;
 
 		}`,
 };
@@ -398,7 +452,11 @@ var cO = {
 
 		void main() {
 
-			vec4 texel = clamp( texture2D( tDiffuse, vUv ), 0.0, 65504.0 ); // clamp to the half float range to prevent NaN, negative and infinite values from propagating
+			vec4 texel = texture2D( tDiffuse, vUv );
+			texel.r = (texel.r >= 0.0 && texel.r <= 65504.0) ? texel.r : 0.0;
+			texel.g = (texel.g >= 0.0 && texel.g <= 65504.0) ? texel.g : 0.0;
+			texel.b = (texel.b >= 0.0 && texel.b <= 65504.0) ? texel.b : 0.0;
+			texel.a = (texel.a >= 0.0 && texel.a <= 1.0) ? texel.a : 1.0;
 
 			float v = luminance( texel.xyz );
 
@@ -694,6 +752,10 @@ export var uO = class {
   composer = null;
   ao = null;
   quality = `high`;
+  nightLevel = 0;
+  godRaysLevel = `high`;
+  lightShafts = null;
+  lightShaftsSupported = true;
   constructor(e, t, n) {
     ((this.canvas = e),
       (this.scene = t),
@@ -708,46 +770,116 @@ export var uO = class {
       e.addEventListener(`webglcontextlost`, (e) => e.preventDefault()));
   }
   setQuality(e) {
+    // Every tier renders through the post chain so the GTAO pass can run before
+    // bloom and output. Low/medium skip bloom but keep AO, tone mapping and grading.
     this.quality = [`low`, `medium`, `high`].includes(e) ? e : `high`;
-    this.composer?.dispose();
-    this.composer = null;
-    this.ao = null;
-
-    // Scene colour and depth are rendered once, then GTAO composites into the
-    // ping-pong target before optional bloom and final output/tone mapping.
+    if (this.composer) {
+      this.composer.dispose();
+      this.composer = null;
+      this.ao = null;
+      this.lightShafts = null;
+    }
     const tier = this.quality;
-    const target = new WebGLRenderTarget(1, 1, {
-      type: HalfFloatType,
-      samples: tier === `low` ? 2 : 4,
-    });
+    const samples = tier === `low` ? 2 : 4;
+    const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples });
     const composer = new EffectComposer(this.gl, target);
     const ao = new AmbientOcclusionPass(this.camera, tier);
     ao.scene = this.scene;
+    ao.setSize(1, 1);
     composer.addPass(new sO(this.scene, this.camera));
     composer.addPass(ao);
+    this.passOrder = [`scene`, `ao`];
     if (tier === `high`) {
       composer.addPass(new UnrealBloomPass(new Vector2(innerWidth, innerHeight), 0.18, 0.35, 4.5));
+      this.passOrder.push(`bloom`);
     }
     composer.addPass(new oO());
-
-    // Both composer buffers need independent depth textures because the
-    // composer swaps targets after the GTAO pass.
+    this.passOrder.push(`output`);
+    // Both ping-pong targets need a depth texture because the scene pass writes
+    // into readBuffer, which alternates after each swapping pass.
     const depthA = new DepthTexture(1, 1);
     const depthB = new DepthTexture(1, 1);
-    depthA.name = `sceneDepthA`;
-    depthB.name = `sceneDepthB`;
+    (depthA.name = `sceneDepthA`), (depthB.name = `sceneDepthB`);
     composer.renderTarget1.depthTexture = depthA;
     composer.renderTarget2.depthTexture = depthB;
-
     this.composer = composer;
     this.ao = ao;
+    this.installLightShafts();
     __bsGfx(this);
+    this.setNight(this.nightLevel);
     this.resize();
   }
   aoDiagnostics() {
-    return this.ao
-      ? { ...this.ao.diagnostics(), composer: !!this.composer }
-      : { enabled: false, technique: `GTAO`, quality: this.quality, composer: !!this.composer };
+    if (!this.ao) return {
+      enabled: false, technique: `GTAO`, quality: this.quality,
+      passOrder: [], composer: false, fullWidth: 0, fullHeight: 0, aoWidth: 0, aoHeight: 0,
+    };
+    return {
+      ...this.ao.diagnostics(),
+      composer: !!this.composer,
+      passOrder: this.passOrder ? [...this.passOrder] : [],
+    };
+  }
+  // God rays read the scene colour and depth straight after the scene pass (before the
+  // AO pass swaps the ping-pong buffers); the OutputPass adds them after AO and bloom.
+  // Low graphics keeps the painted sky bands instead.
+  installLightShafts() {
+    const extensions = this.gl.extensions;
+    this.lightShaftsSupported =
+      extensions.has('EXT_color_buffer_float') || extensions.has('EXT_color_buffer_half_float');
+    if (!this.lightShaftsSupported || this.quality === `low`) return;
+    const passes = this.composer.passes;
+    this.lightShafts = new GodRaysPass(this.camera, passes[passes.length - 1].uniforms);
+    this.lightShafts.setLevel(this.lightShaftLevel());
+    const scene = passes.findIndex((pass) => pass.isRenderPass);
+    this.composer.insertPass(this.lightShafts, scene + 1);
+    this.passOrder.splice(scene + 1, 0, `godRays`);
+  }
+  // The volume march needs the sharper PCF cascades of high graphics.
+  lightShaftLevel() {
+    return this.quality === `medium` && this.godRaysLevel === `high` ? `low` : this.godRaysLevel;
+  }
+  setGodRays(level) {
+    this.godRaysLevel = normalizeGodRayLevel(level);
+    this.lightShafts?.setLevel(this.lightShaftLevel());
+  }
+  updateLightShafts(input) {
+    this.lightShafts?.update(input);
+  }
+  // The painted sky bands stay only where real light shafts cannot run (low graphics
+  // or an unsupported GPU); 'off' removes both.
+  skyShaftFallback() {
+    if (this.godRaysLevel === 'off') return 0;
+    return this.lightShafts && !this.lightShafts.failed ? 0 : 1;
+  }
+  godRayDiagnostics() {
+    return {
+      level: this.godRaysLevel,
+      effectiveLevel: this.lightShafts ? this.lightShaftLevel() : null,
+      supported: this.lightShaftsSupported,
+      installed: !!this.lightShafts,
+      skyFallback: this.skyShaftFallback(),
+      passOrder: this.passOrder ? [...this.passOrder] : [],
+      pass: this.lightShafts?.diagnostics() ?? null,
+    };
+  }
+  setNight(level) {
+    this.nightLevel = Math.max(0, Math.min(1, Number(level) || 0));
+    const bloom = this.composer?.passes.find((pass) => pass instanceof UnrealBloomPass);
+    if (!bloom) return;
+    // Keep daylight highlights controlled; let practical lights and neon bloom
+    // more naturally after dark without turning the whole image into a haze.
+    bloom.threshold = 4.5 - this.nightLevel * 2.1;
+    bloom.strength = 0.18 + this.nightLevel * 0.13;
+  }
+  bloomDiagnostics() {
+    const bloom = this.composer?.passes.find((pass) => pass instanceof UnrealBloomPass);
+    return bloom ? {
+      enabled: true,
+      threshold: bloom.threshold,
+      strength: bloom.strength,
+      nightLevel: this.nightLevel,
+    } : { enabled: false, threshold: null, strength: null, nightLevel: this.nightLevel };
   }
   resize() {
     let e = Math.min(devicePixelRatio, this.quality === `high` ? 1.5 : this.quality === `medium` ? 1.25 : 1),
@@ -766,24 +898,113 @@ export var uO = class {
 };
 export var dO = `
 uniform vec3 uSunDir;
+uniform vec3 uMoonDir;
 uniform vec3 uZenith;
 uniform vec3 uHorizon;
 uniform vec3 uSunColor;
+uniform vec3 uGroundColor;
+uniform float uNight;
+uniform float uDaylight;
+uniform float uTurbidity;
+uniform float uHaze;
+uniform float uRayleigh;
+uniform float uMieG;
+
+const vec3 SKY_LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+// Relative optical air mass (Kasten & Young 1989). Rays at or below the horizon are
+// clamped to the horizon value so twilight extinction stays finite and red-shifted.
+float skyAirMass(float cosZenith) {
+  float c = clamp(cosZenith, 0.0, 1.0);
+  float zDeg = degrees(acos(c));
+  float m = 1.0 / (max(c, 0.0) + 0.50572 * pow(max(96.07995 - zDeg, 0.001), -1.6364));
+  return clamp(m, 1.0, 42.0);
+}
+
+float skyPhaseRayleigh(float mu) {
+  return 0.0596831 * (1.0 + mu * mu);
+}
+
+float skyPhaseMie(float mu, float g) {
+  float g2 = g * g;
+  float denom = max(1.0 + g2 - 2.0 * g * mu, 0.0001);
+  return (1.0 - g2) / (12.5663706 * denom * sqrt(denom));
+}
+
+// Single-scattering tint and relative sun transmittance along one view ray.
+// The JavaScript mirror lives in skyModel.js (skyScattering) and drives the fog colour.
+vec3 skyScattering(vec3 d, out vec3 sunTransmittance) {
+  vec3 betaR = vec3(0.046, 0.108, 0.265) * uRayleigh;
+  vec3 betaM = vec3(0.017, 0.019, 0.022) * uTurbidity;
+  vec3 beta = betaR + betaM;
+  float mSun = skyAirMass(uSunDir.y);
+  float mView = skyAirMass(d.y);
+  sunTransmittance = exp(-beta * mSun);
+  vec3 viewTransmittance = exp(-beta * mView);
+  float mu = dot(d, uSunDir);
+  float phaseR = skyPhaseRayleigh(mu);
+  float phaseM = skyPhaseMie(mu, clamp(uMieG, 0.0, 0.95));
+  vec3 scatter = (betaR * phaseR + betaM * phaseM) / beta;
+  // A small twilight residual keeps the warm horizon band alive while the sun is just below it.
+  vec3 twilight = 0.055 * vec3(1.0, 0.45, 0.18) * uTurbidity;
+  return scatter * (1.0 - viewTransmittance) * (sunTransmittance + twilight);
+}
+
+// Artistic keyframe gradient shaped by physical Rayleigh/Mie scattering.
+// Shared by the sky dome and the ocean shader (water reflections call skyBase).
 vec3 skyBase(vec3 d) {
   float up = clamp(d.y, 0.0, 1.0);
-  vec3 col = mix(uHorizon, uZenith, pow(up, 0.52));
-  float s = max(dot(d, uSunDir), 0.0);
-  col += uSunColor * (pow(s, 9.0) * 0.18 + pow(s, 220.0) * 0.9);
-  col = mix(col, uHorizon * 0.55, smoothstep(0.0, -0.25, d.y));
+  float mu = max(dot(d, uSunDir), 0.0);
+  float muPow = max(mu, 0.0001);
+
+  // 1. Artist-graded keyframe gradient along the view elevation.
+  vec3 palette = mix(uHorizon, uZenith, pow(max(up, 0.0001), 0.44));
+
+  // 2. Physically shaped chroma: Rayleigh zenith, Mie forward scatter, sun-path reddening.
+  vec3 sunTransmittance;
+  vec3 phys = skyScattering(d, sunTransmittance) * 15.0;
+  float palLum = dot(palette, SKY_LUMA);
+  float physLum = max(dot(phys, SKY_LUMA), 0.0001);
+  vec3 physTint = phys * (palLum / physLum);
+  vec3 col = mix(palette, physTint, clamp(uRayleigh * 0.42 * (1.0 - uNight * 0.85), 0.0, 0.6));
+
+  // 3. Warm forward-scattering glow around the sun (the solar disc is added by the dome).
+  col += uSunColor * (pow(muPow, 9.0) * 0.18 + pow(muPow, 220.0) * 0.9);
+
+  // 4. Luminous horizon haze band that melts into the scene fog.
+  vec3 hazeCol = mix(uHorizon, vec3(dot(uHorizon, SKY_LUMA)), 0.25) + uSunColor * pow(muPow, 6.0) * 0.22;
+  float horizonBand = exp(-up * mix(9.0, 4.0, clamp(uHaze, 0.0, 1.0)));
+  col = mix(col, hazeCol, clamp(horizonBand * uHaze * 0.55, 0.0, 0.8));
+
+  // 5. Below the eye line the dome falls to the ground-bounce colour used by PMREM.
+  col = mix(col, uGroundColor, smoothstep(0.0, 0.4, -d.y));
   return col;
 }
 `;
 export var fO = `
 ${dO}
 uniform float uTime;
-uniform float uNight;
 uniform float uCloud;
 uniform float uDisc;
+uniform float uCloudCoverage;
+uniform float uOvercast;
+uniform float uFlash;
+uniform vec3 uCloudLit;
+uniform vec3 uCloudShade;
+uniform vec3 uCloudRim;
+uniform vec3 uCloudMoon;
+uniform float uCloudLayers;
+uniform float uCloudOctaves;
+uniform float uCirrusOctaves;
+uniform float uStormOctaves;
+uniform float uCloudSelfShadow;
+uniform float uSkyShafts;
+// Module 13: wind-driven drift, crepuscular rays and fog near the horizon.
+uniform vec2 uCloudDrift;
+uniform float uShafts;
+uniform float uCloudRays;
+uniform float uMist;
+uniform vec3 uFogTint;
 varying vec3 vDir;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -791,31 +1012,212 @@ float noise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
 }
-float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p *= 2.07; a *= 0.5; } return s; }
+float hash3(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.07 + vec2(3.1, 7.7); a *= 0.5; } return s; }
+// Quality-scaled cloud octave budget: constant loop bound with a uniform break,
+// so low/medium/high never need a separate shader compilation.
+float cloudLookup(vec2 p, float octaves) {
+  float a = 0.56, s = 0.0, norm = 0.0;
+  for (int i = 0; i < 4; i++) {
+    if (float(i) >= octaves) break;
+    s += a * noise(p);
+    norm += a;
+    p = p * 2.03 + vec2(11.7, 5.3);
+    a *= 0.5;
+  }
+  return s / max(norm, 0.0001);
+}
+float cloudFbm(vec2 p) { return cloudLookup(p, uCloudOctaves); }
+
+// Round, sub-cell jittered stars. Empty cells cost a single hash and return early.
+float starLayer(vec3 d, float scale, float threshold, float size, float seed) {
+  vec3 q = d * scale;
+  vec3 cell = floor(q);
+  float present = hash3(cell + seed);
+  if (present < threshold) return 0.0;
+  vec3 jitter = vec3(hash3(cell + seed + 13.1), hash3(cell + seed + 47.3), hash3(cell + seed + 91.7)) - 0.5;
+  float dist = length(fract(q) - 0.5 - jitter * 0.6);
+  float radius = size * (0.35 + 0.65 * hash3(cell + seed + 5.5));
+  float core = 1.0 - smoothstep(0.0, radius, dist);
+  return core * core * (0.5 + 0.5 * hash3(cell + seed + 23.9));
+}
+
 void main() {
   vec3 d = normalize(vDir);
   vec3 col = skyBase(d);
   float s = max(dot(d, uSunDir), 0.0);
-  col += uSunColor * smoothstep(0.99955, 0.9998, s) * 14.0 * uDisc;
+
+  // Atmospheric sun shafts: narrow angular bands radiate from the sun and
+  // fade into the sky haze. They stay in the sky dome, so geometry correctly
+  // occludes them and the effect also contributes to the environment map.
+  vec3 sunReference = abs(uSunDir.y) > 0.94 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+  vec3 sunRight = normalize(cross(sunReference, uSunDir));
+  vec3 sunUp = normalize(cross(uSunDir, sunRight));
+  float sunAngle = acos(clamp(s, 0.0, 1.0));
+  float sunAzimuth = atan(dot(d, sunUp), dot(d, sunRight));
+  float sunRayNoise = noise(d.xz * 72.0 + vec2(uTime * 0.004, -uTime * 0.003));
+  float sunRayBands = pow(max(0.0001, 0.5 + 0.5 * cos(sunAzimuth * 18.0 + sunRayNoise * 2.2)), 10.0);
+  float sunRayFalloff = (1.0 - smoothstep(0.035, 0.68, sunAngle)) * smoothstep(0.035, 0.12, sunAngle);
+  float sunShafts = sunRayBands * sunRayFalloff * smoothstep(0.015, 0.18, d.y) * smoothstep(0.06, 0.5, uCloud);
+  float hazeVariation = 0.55 + 0.45 * noise(d.xz * 9.0 + vec2(uTime * 0.0015, -uTime * 0.001));
+  // uSkyShafts is 0 while GodRaysPass draws real shafts (Graphics Module 1).
+  col += uSunColor * sunShafts * hazeVariation * (1.0 - uNight) * (1.0 - uOvercast * 0.8) * uShafts * 0.26 * uSkyShafts;
+
+  // Anti-aliased solar disc; hidden once the sun is below the horizon.
+  float sunVisible = smoothstep(-0.035, 0.015, uSunDir.y);
+  col += uSunColor * smoothstep(0.99955, 0.9998, s) * 14.0 * uDisc * sunVisible;
+
+  // Moon disc and halo: a soft night key light that sits behind the cloud deck.
+  float moonMu = max(dot(d, uMoonDir), 0.0);
+  float moonUp = smoothstep(-0.04, 0.05, uMoonDir.y);
+  float moonDisc = smoothstep(0.99962, 0.99984, moonMu);
+  float moonHalo = pow(max(moonMu, 0.0001), 700.0) * 0.5 + pow(max(moonMu, 0.0001), 36.0) * 0.05;
+  vec3 moonTint = vec3(0.72, 0.82, 1.0);
+  col += moonTint * (moonDisc * 2.6 + moonHalo) * uNight * (1.0 - uOvercast * 0.75) * moonUp;
+
   if (d.y > 0.0) {
-    vec2 p = d.xz / (d.y + 0.16) * 1.3 + vec2(uTime * 0.006, 0.0);
-    float c = smoothstep(uCloud, uCloud + 0.32, fbm(p * 1.4));
-    vec3 cloudCol = mix(uHorizon * 1.05 + uSunColor * 0.25, uHorizon * 0.6 + uZenith * 0.3, fbm(p * 3.1));
-    cloudCol += uSunColor * pow(s, 6.0) * 0.35;
-    col = mix(col, cloudCol, c * smoothstep(0.02, 0.22, d.y) * 0.9);
-    vec3 q = floor(d * 420.0);
-    float star = step(0.9975, hash(q.xy + q.z * 17.0));
-    col += vec3(star) * uNight * (1.0 - c) * smoothstep(0.05, 0.3, d.y);
+    float cloudCover = 0.0;
+    // PMREM environment-map renders use uDisc = 0. Give reflections a cheap
+    // two-sample cloud deck with the same coverage and colours as the visible sky;
+    // reserve the layered, warped cloud field for the player camera.
+    if (uDisc < 0.5) {
+      vec2 envUv = d.xz / max(d.y + 0.24, 0.24) * 0.82;
+      float envCloud = smoothstep(uCloud - 0.1, uCloud + 0.2, noise(envUv));
+      envCloud = max(envCloud, smoothstep(uCloud - 0.02, uCloud + 0.26, noise(envUv * 2.37 + vec2(3.1, -1.7))) * 0.6);
+      float envHorizonFade = smoothstep(0.012, 0.22, d.y);
+      vec3 envCloudCol = mix(uCloudShade, uCloudLit, 0.45 + 0.55 * d.y);
+      envCloudCol += uCloudRim * pow(s, 5.0) * 0.6 + uCloudMoon * pow(moonMu, 4.0) * 0.5;
+      envCloudCol = mix(envCloudCol, uHorizon, (1.0 - envHorizonFade) * 0.4 + 0.08);
+      cloudCover = envCloud * envHorizonFade * 0.62;
+      col = mix(col, envCloudCol, cloudCover);
+    } else {
+      float cloudHorizonFade = smoothstep(0.012, 0.22, d.y);
+      float cloudZenithFade = 1.0 - smoothstep(0.88, 0.995, d.y) * 0.24;
+      vec3 horizonVeil = mix(uHorizon, vec3(dot(uHorizon, SKY_LUMA)), 0.2);
+      float moonFace = pow(moonMu, 5.0);
+
+      // Layer 1 - high cirrus streaks; rotated and stretched so it never lines up with the cumulus grid.
+      vec2 cirrusUv = d.xz / max(d.y + 0.32, 0.32);
+      cirrusUv = mat2(0.82, -0.57, 0.57, 0.82) * cirrusUv;
+      cirrusUv = cirrusUv * vec2(1.05, 2.45) + vec2(uTime * 0.0016, -uTime * 0.0009) + vec2(2.7, -1.3) + uCloudDrift * 0.35;
+      float cirrusWarp = noise(cirrusUv * vec2(0.7, 0.45) + vec2(1.7, 4.1));
+      float cirrusShape = cloudLookup(cirrusUv + vec2(cirrusWarp - 0.5, 0.0) * 0.6, uCirrusOctaves);
+      cirrusShape *= 0.72 + 0.28 * noise(cirrusUv * 3.7 + vec2(uTime * 0.002, 0.0));
+      float cirrusLow = mix(0.62, 0.44, uCloudCoverage);
+      float cirrusHigh = mix(0.88, 0.64, uCloudCoverage);
+      float cirrusMask = smoothstep(cirrusLow, cirrusHigh, cirrusShape);
+      float cirrusCover = cloudHorizonFade * cirrusMask * (0.34 + 0.24 * uCloudCoverage);
+      vec3 cirrusCol = mix(uCloudShade, uCloudLit, 0.72 + 0.28 * cirrusShape);
+      cirrusCol += uCloudRim * pow(s, 4.0) * 0.8 + uCloudMoon * moonFace * 0.55;
+      cirrusCol = mix(cirrusCol, horizonVeil, (1.0 - cloudHorizonFade) * 0.45 + 0.12);
+      col = mix(col, cirrusCol, cirrusCover);
+      cloudCover = cirrusCover * 0.8;
+
+      // Layer 2 - warped, multi-scale cumulus / altocumulus masses with soft edges.
+      vec2 cloudUv = d.xz / max(d.y + 0.24, 0.24);
+      cloudUv = cloudUv * 1.18 + vec2(uTime * 0.0025, -uTime * 0.0007) + uCloudDrift;
+      float cloudWarpA = noise(cloudUv * 0.44 + vec2(4.3, 1.7));
+      float cloudWarpB = noise(cloudUv * 0.44 + vec2(-2.8, 8.1));
+      vec2 cloudP = cloudUv + (vec2(cloudWarpA, cloudWarpB) - 0.5) * 0.72;
+      float cloudMass = cloudFbm(cloudP * 1.28);
+      float cloudPuffs = cloudFbm(cloudP * 2.55 + vec2(uTime * 0.0015, -uTime * 0.002));
+      float cloudShape = cloudMass * 0.72 + cloudPuffs * 0.28;
+      float cloudSoft = mix(0.13, 0.08, uOvercast);
+      float cloudDensity = smoothstep(uCloud - cloudSoft, uCloud + 0.16, cloudShape);
+      float cloudCore = smoothstep(uCloud + 0.04, uCloud + 0.34, cloudShape);
+      float cloudBody = cloudDensity * cloudHorizonFade * cloudZenithFade * 0.94;
+
+      // Directional self-shadowing toward the sun for bright rims and shaded cores.
+      float sunFacing = 0.0;
+      if (uCloudSelfShadow > 0.5) {
+        vec2 sunShift = uSunDir.xz * min(0.28 / max(uSunDir.y + 0.3, 0.3), 0.85);
+        float towardSun = cloudLookup(cloudP + sunShift, min(uCloudOctaves, 2.0));
+        sunFacing = clamp(towardSun - cloudShape, 0.0, 1.0);
+      }
+      float cloudTop = smoothstep(0.36, 0.76, cloudPuffs * 0.56 + cloudMass * 0.44);
+      // High sun lights cloud tops; deep cores and thick overcast stay shaded.
+      float lightDepth = cloudCore * mix(0.5, 0.95, uOvercast) * (1.0 - 0.45 * cloudTop) + sunFacing * 1.5;
+      float lightTransmit = exp(-lightDepth * 2.1);
+      float cloudLight = clamp(lightTransmit * (0.55 + 0.45 * cloudTop) + (1.0 - cloudCore) * 0.32, 0.0, 1.0);
+      vec3 cloudUnderside = uCloudShade * (1.0 - 0.18 * uOvercast);
+      vec3 cloudLit = uCloudLit * (0.82 + 0.18 * cloudTop);
+      vec3 cloudCol = mix(cloudUnderside, cloudLit, cloudLight);
+      float edgeThin = 1.0 - cloudCore;
+      cloudCol += uCloudRim * pow(s, 6.0) * (0.18 + 0.72 * edgeThin);
+      cloudCol += uCloudRim * pow(s, 24.0) * 0.55;
+      cloudCol += uCloudMoon * moonFace * (0.32 + 0.5 * edgeThin);
+      cloudCol = mix(cloudCol, horizonVeil, (1.0 - cloudHorizonFade) * 0.5);
+      col = mix(col, cloudCol, cloudBody);
+      cloudCover = cloudBody;
+
+      // Layer 3 - low fast storm deck during rain; independent projection, scale and speed.
+      if (uCloudLayers > 2.5 && uOvercast > 0.04) {
+        vec2 stormUv = d.xz / max(d.y + 0.085, 0.085);
+        stormUv = mat2(0.866, 0.5, -0.5, 0.866) * stormUv * 0.62 + vec2(-uTime * 0.0052, uTime * 0.0021) + vec2(7.1, 3.4) + uCloudDrift * 2.2;
+        float stormWarp = noise(stormUv * 0.6 + vec2(2.2, -4.6));
+        float stormShape = cloudLookup(stormUv * vec2(1.0, 1.35) + vec2(stormWarp - 0.5, 0.0) * 0.55, uStormOctaves);
+        float stormThreshold = mix(0.86, 0.30, smoothstep(0.05, 0.95, uOvercast));
+        float stormBody = smoothstep(stormThreshold, stormThreshold + 0.24, stormShape) * smoothstep(0.02, 0.35, uOvercast);
+        float stormHorizonFade = smoothstep(0.008, 0.16, d.y);
+        vec3 stormCol = mix(uCloudShade * 0.70, uCloudLit * 0.72, 0.25 + 0.35 * (stormShape - stormThreshold) + uFlash * 0.5);
+        stormCol += uCloudMoon * moonFace * 0.3;
+        stormCol = mix(stormCol, horizonVeil * 0.85, (1.0 - stormHorizonFade) * 0.45 + 0.08);
+        float stormCover = stormBody * stormHorizonFade * 0.86;
+        col = mix(col, stormCol, clamp(stormCover, 0.0, 1.0));
+        cloudCover = max(cloudCover, stormCover * 0.92);
+      }
+    }
+
+    // Crepuscular rays: a few density samples between the view ray and the sun tell how
+    // much light reaches this part of the haze through gaps in the moving cumulus.
+    float raySun = max(dot(d, uSunDir), 0.0);
+    if (uCloudRays > 0.5 && uDisc > 0.5 && raySun > 0.72 && uSunDir.y > 0.02 && uShafts > 0.01) {
+      float covered = 0.0;
+      for (int i = 0; i < 8; i++) {
+        if (float(i) >= uCloudRays) break;
+        vec3 rd = normalize(mix(d, uSunDir, (float(i) + 0.5) / uCloudRays));
+        vec2 rayUv = rd.xz / max(rd.y + 0.24, 0.24) * 1.18 + vec2(uTime * 0.0025, -uTime * 0.0007) + uCloudDrift;
+        covered += smoothstep(uCloud - 0.12, uCloud + 0.16, noise(rayUv * 1.28));
+      }
+      float open = 1.0 - covered / uCloudRays;
+      float glow = smoothstep(0.72, 0.99, raySun) * max(open - 0.35, 0.0) * smoothstep(0.02, 0.2, d.y);
+      col += uSunColor * glow * uShafts * (1.0 - uNight) * (1.0 - uOvercast) * 0.16;
+    }
+
+    // Lightning flash lights the cloud deck and the haze below it.
+    col += vec3(0.62, 0.72, 0.92) * uFlash * (0.10 + 0.55 * cloudCover) * smoothstep(-0.02, 0.3, d.y);
+
+    // Night stars, occluded by the combined cloud coverage of every layer.
+    if (uNight > 0.01 && uDisc > 0.5) {
+      float starFade = smoothstep(0.55, 0.95, uNight) * (1.0 - smoothstep(0.03, 0.45, uOvercast)) * (1.0 - cloudCover) * smoothstep(0.04, 0.28, d.y);
+      if (starFade > 0.001) {
+        float starFar = starLayer(d, 430.0, 0.9970, 0.42, 0.0);
+        float starNear = starLayer(d, 215.0, 0.9974, 0.34, 37.0);
+        vec3 starCell = floor(d * 430.0);
+        float starSeed = hash(starCell.xz + starCell.y * 17.0);
+        float starTone = 0.72 + 0.28 * hash(starCell.yz + starCell.x * 11.0);
+        float starTwinkle = 0.78 + 0.22 * sin(uTime * (0.8 + starSeed * 2.4) + starSeed * 6.28318);
+        float starWarm = hash(floor(d * 215.0).xz + 5.0);
+        vec3 starColor = mix(vec3(0.74, 0.82, 1.0), vec3(1.0, 0.90, 0.78), starWarm);
+        col += starColor * (starFar + starNear * 1.6) * starTone * starTwinkle * starFade * 1.8;
+      }
+    }
   }
+  // Ground fog swallows the horizon and thins towards the zenith.
+  col = mix(col, uFogTint, uMist * (1.0 - smoothstep(0.02, 0.6, d.y) * 0.65));
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  // Fine screen-space dither removes 8-bit banding in smooth linear sky gradients.
+  if (uDisc > 0.5) {
+    float skyDither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) + fract(sin(dot(gl_FragCoord.xy + 17.0, vec2(39.346, 11.135))) * 43758.5453) - 1.0;
+    gl_FragColor.rgb = clamp(gl_FragColor.rgb + skyDither / 255.0, 0.0, 1.0);
+  }
 }`;
-export var pO = [
-  { e: -1, zenith: `#050a18`, horizon: `#111b34`, sun: `#000000`, light: 0, hemi: 0.75 },
-  { e: -0.16, zenith: `#0a1430`, horizon: `#232d52`, sun: `#1a0a05`, light: 0, hemi: 0.7 },
-  { e: 0, zenith: `#27416e`, horizon: `#e08a5c`, sun: `#ff7b33`, light: 0.7, hemi: 0.55 },
-  { e: 0.2, zenith: `#3f74b8`, horizon: `#f0c49a`, sun: `#ffb566`, light: 2.6, hemi: 0.75 },
-  { e: 0.5, zenith: `#2f6fc4`, horizon: `#c4dcee`, sun: `#ffe6bd`, light: 3.2, hemi: 0.95 },
-  { e: 1, zenith: `#1f62bd`, horizon: `#b6d6f0`, sun: `#fff4e0`, light: 3.4, hemi: 1.05 },
-];
+// Keyframes now live in the pure skyModel.js module (9 profiles, blue hour included).
+// Re-exported as pO so existing imports and profiling tools keep working.
+export { SKY_PROFILES as pO } from './skyModel.js';

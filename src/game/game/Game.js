@@ -1,6 +1,24 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
-import { buildViceCity } from '../world/viceCity.js';
-import {
+import { CityPulse, cityTip } from '../city/cityPulse.js';
+import { loadGameplayModules, yieldToBrowser } from '../../loading/progressive.js';
+import { reportLoading } from '../../loading/loadingBus.js';
+
+const {
+  buildViceCity,
+  buildViceInteriors,
+  buildViceMarina,
+  viceAssets,
+  equippedWardrobeColor,
+  ensureVenueProgress,
+  recordVenueVisit,
+  nextWeatherSetting,
+  weatherLabel,
+  weatherType,
+  weatherTypeIds,
+  DYNAMIC_WEATHER,
+  VegetationSystem,
+  createExclusion,
+  createWorldAdapter,
   CanvasTexture,
   Color,
   CylinderGeometry,
@@ -16,43 +34,85 @@ import {
   Scene,
   SpotLight,
   Vector3,
-} from 'three';
-import RAPIER from '@dimforge/rapier3d-compat';
-import { AudioEngine, RADIO_STATIONS, c5, wx } from '../audio/audioEngine.js';
-import { Walker } from '../character/walker.js';
-import { InputManager, b5, y5 } from '../core/input.js';
-import { VEHICLES, r7 } from '../vehicles/catalog.js';
-import { createSave, g7, h7, p7 } from '../world/layout.js';
-import { CarVisual } from '../vehicles/carVisual.js';
-import { vS, yS } from '../world/buildingKit.js';
-import { SS } from '../world/garageBuilding.js';
-import { GarageScreen, dC, pC } from '../garage/garageUi.js';
-import { ChaseCamera } from '../render/chaseCamera.js';
-import { LaneNetwork, environmentState, lw, ow, wC } from '../traffic/laneNetwork.js';
-import { vw } from '../traffic/driverModel.js';
-import { TrafficSim } from '../traffic/trafficSim.js';
-import { MISSIONS, PLACES, cT } from '../robotaxi/autopilot.js';
-import { RobotaxiService } from '../robotaxi/robotaxiService.js';
-import { eE, gT, tE, yT } from '../ui/mapDrawing.js';
-import { PhoneShell, aE, iE, oE } from '../phone/phoneShell.js';
-import { PhoneCamera } from '../phone/camera.js';
-import { PhoneMap, uE } from '../phone/mapApp.js';
-import { CE, RideApp, wE } from '../phone/rideApp.js';
-import { RealityView } from '../render/realityView.js';
-import { TrafficCars, vD } from '../traffic/trafficCars.js';
-import { TrafficSignals } from '../world/trafficSignals.js';
-import { PedestrianSystem } from '../traffic/pedestrians.js';
-import { uO } from '../render/postprocessing.js';
-import { DayNightSky } from '../render/dayNight.js';
-import { SaveStore } from '../ui/saveStore.js';
-import { Hud } from '../ui/hud.js';
-import { Menus } from '../ui/menus.js';
-import { Minimap } from '../ui/minimap.js';
-import { RobotaxiModel, fA } from '../vehicles/robotaxiModel.js';
-import { VehiclePhysics } from '../vehicles/vehiclePhysics.js';
-import { buildWorld } from '../world/buildWorld.js';
-import { Weather } from '../render/weather.js';
-import { __bsFsd } from './visualExtras.js';
+  RAPIER,
+  AudioEngine,
+  RADIO_STATIONS,
+  c5,
+  wx,
+  Walker,
+  InputManager,
+  b5,
+  y5,
+  VEHICLES,
+  r7,
+  createSave,
+  g7,
+  h7,
+  p7,
+  CarVisual,
+  vS,
+  yS,
+  SS,
+  GarageScreen,
+  dC,
+  pC,
+  ChaseCamera,
+  pbrLibrary,
+  LaneNetwork,
+  environmentState,
+  lw,
+  ow,
+  wC,
+  vw,
+  TrafficSim,
+  MISSIONS,
+  PLACES,
+  cT,
+  RobotaxiService,
+  eE,
+  gT,
+  tE,
+  yT,
+  PhoneShell,
+  aE,
+  iE,
+  oE,
+  PhoneCamera,
+  PhoneMap,
+  uE,
+  CE,
+  RideApp,
+  wE,
+  RealityView,
+  TrafficCars,
+  vD,
+  TrafficSignals,
+  PedestrianSystem,
+  uO,
+  DayNightSky,
+  attachVehicleContactShadow,
+  SaveStore,
+  Hud,
+  Menus,
+  Minimap,
+  RobotaxiModel,
+  fA,
+  CYBERCAB_CURB_ZONES,
+  nearestCybercabCurbPlace,
+  VehiclePhysics,
+  buildWorld,
+  Weather,
+  ReflectionSystem,
+  VEHICLE_ENTRY_DURATION,
+  VEHICLE_EXIT_DURATION,
+  vehicleTransitionFrame,
+  __bsFsd,
+} = await loadGameplayModules({
+  onProgress: (progress) => reportLoading({
+    ...progress,
+    detail: progress.status === 'loaded' ? `Loaded ${progress.module}` : progress.label,
+  }),
+});
 var Ej = 1 / 60;
 var eM = { stop: `STOP`, limit50: `50`, limit70: `70`, roundabout: `RBT`, crossing: `XING` };
 var gameApp = new (class {
@@ -68,6 +128,10 @@ var gameApp = new (class {
   deliveries = new pC();
   physics;
   world;
+  viceInteriors;
+  viceMarina;
+  interiorId = null;
+  interiorReturnPose = null;
   sky;
   walker;
   garageUi;
@@ -76,6 +140,7 @@ var gameApp = new (class {
   model;
   headlights = [];
   lightsForced = !1;
+  policeSirenActive = !1;
   marker;
   net;
   reservations;
@@ -89,11 +154,12 @@ var gameApp = new (class {
   cameraApp;
   reality;
   weather;
+  reflections;
   nav = null;
   navRoute = null;
   navTimer = 0;
   sprint = { state: `moving`, seconds: 0, last: 0 };
-  carShot = ``;
+  carShots = new Map();
   flash = 0;
   screenView = null;
   screenMap = !1;
@@ -101,9 +167,12 @@ var gameApp = new (class {
   realityPref = null;
   realityTimer = 0;
   cabModel;
+  cybercabModel;
+  city = new CityPulse();
   cabBody;
   cabSteer = 0;
   doorOpen = [0, 0, 0];
+  vehicleTransition = null;
   cabSpin = 0;
   simTime = 0;
   actors = [];
@@ -149,20 +218,40 @@ var gameApp = new (class {
       }));
   }
   async start() {
-    (await RAPIER.init(),
-      (this.save = await this.store.load()),
-      (this.physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 })),
-      (this.physics.timestep = Ej),
-      (this.sky = new DayNightSky(this.scene, this.renderer.gl)),
-      (this.sky.time = this.save.time),
-      (this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`)),
-      (this.vice = buildViceCity(this.scene, this.physics, this.world.ground)),
-      (this.weather = new Weather(this.scene, [
-        p7.x - p7.width / 2,
-        p7.z - p7.depth / 2,
-        p7.x + p7.width / 2,
-        p7.z + p7.depth / 2,
-      ])));
+    reportLoading({ phase: 'physics', label: 'Starting physics and save data', progress: 0.9, detail: 'Initializing the physics engine and player save.' });
+    await yieldToBrowser();
+    await RAPIER.init();
+    this.save = await this.store.load();
+    this.physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    this.physics.timestep = Ej;
+    this.sky = new DayNightSky(this.scene, this.renderer.gl);
+    this.sky.time = this.save.time;
+    pbrLibrary.setQuality(this.save.settings.quality);
+    reportLoading({ phase: 'physics', label: 'Physics and save data ready', progress: 0.92, detail: 'Preparing the island terrain and road network.' });
+    await yieldToBrowser();
+    this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`, this.save.settings.quality);
+    reportLoading({ phase: 'world', label: 'Building districts and interiors', progress: 0.94, detail: 'Adding Vice Coast, interiors and marina geometry.' });
+    await yieldToBrowser();
+    this.vice = buildViceCity(this.scene, this.physics, this.world.ground);
+    this.viceInteriors = buildViceInteriors(this.scene, this.physics, this.world.ground);
+    this.viceMarina = buildViceMarina(this.scene, this.physics, this.world.ground);
+    this.weather = new Weather(this.scene, [
+      p7.x - p7.width / 2,
+      p7.z - p7.depth / 2,
+      p7.x + p7.width / 2,
+      p7.z + p7.depth / 2,
+    ], { heightAt: (x, z) => this.world.ground.heightAt(x, z) });
+    this.weather.setQuality(this.save.settings.weatherQuality, this.save.settings.quality);
+    reportLoading({ phase: 'render', label: 'Preparing lighting and reflections', progress: 0.96, detail: 'Connecting weather, sky and reflective surfaces.' });
+    this.reflections = new ReflectionSystem({
+      renderer: this.renderer,
+      scene: this.scene,
+      sky: this.sky,
+      weather: this.weather,
+      ocean: this.world.ocean,
+      ground: this.world.ground,
+      isWater: (x, z) => yT(x, z) < 0,
+    });
     let e = this.world.kit.materials;
     for (let [t, n, r] of [
       [`road`, 1, 0.45],
@@ -171,13 +260,27 @@ var gameApp = new (class {
       [`concrete`, 0.6, 0.3],
       [`plain`, 0.45, 0.2],
       [`roof`, 0.3, 0.25],
-    ])
-      this.weather.wetten(e[t], n, r);
+      [`classic`, 0.35, 0.2],
+      [`modern`, 0.45, 0.18],
+      [`metal`, 0.5, 0.12],
+    ]) {
+      this.weather.wetten(e[t], n, r, this.reflections.uniforms);
+      this.reflections.exclude(e[t]);
+    }
+    for (const material of this.vice.wetSurfaces ?? []) {
+      this.weather.wetten(material, 0.35, 0.22, this.reflections.uniforms);
+      this.reflections.exclude(material);
+    }
+    this.buildVegetation();
+    await yieldToBrowser();
+    reportLoading({ phase: 'gameplay', label: 'Spawning vehicles and pedestrians', progress: 0.97, detail: 'Creating traffic, Robotaxi, phone and garage systems.' });
     ((this.walker = new Walker(this.physics, this.scene)),
       (this.garageUi = new GarageScreen(document.getElementById(`ui`), this.scene, this.physics, this)),
       (this.minimap = new Minimap(this.hud.map, this.world.ground)),
       this.buildMarker(),
       this.buildTraffic());
+    reportLoading({ phase: 'gameplay', label: 'Restoring the player vehicle', progress: 0.98, detail: 'Restoring traffic routes and the saved vehicle position.' });
+    await yieldToBrowser();
     let t = this.save.carPose;
     (this.world.terrain.update(t.x, t.z, 999), this.spawnCar(t.x, t.y + 0.05, t.z, t.heading));
     for (let e of [-1, 1]) {
@@ -193,6 +296,7 @@ var gameApp = new (class {
     }
     (this.garageUi.refreshStored(),
       this.applySettings(this.save.settings),
+      this.walker.setWardrobeColor(equippedWardrobeColor(ensureVenueProgress(this.save))),
       this.chase.snap(this.save.footPose?.heading ?? t.heading),
       addEventListener(`pagehide`, () => this.persist()),
       document.addEventListener(`visibilitychange`, () => {
@@ -203,9 +307,11 @@ var gameApp = new (class {
       this.save.deliveries > 0 ||
       this.save.money !== 65e3 ||
       Math.hypot(t.x + 40, t.z - 1203) > 5;
-    (this.menus.ready(n, this.store.warning),
-      (this.last = performance.now()),
-      requestAnimationFrame((e) => this.frame(e)));
+    reportLoading({ phase: 'final-checks', label: 'Final checks and start menu', progress: 0.99, detail: 'Enabling the existing start menu and gameplay loop.' });
+    await yieldToBrowser();
+    this.menus.ready(n, this.store.warning);
+    this.last = performance.now();
+    requestAnimationFrame((e) => this.frame(e));
   }
   buildTraffic() {
     let e = document.getElementById(`ui`);
@@ -232,6 +338,7 @@ var gameApp = new (class {
       driving: () => this.mode === `drive`,
       relocate: (e, t, n) => this.placeCar(e, t, n),
       toast: (e) => this.hud.toast(e),
+      fareFactor: () => this.city.state.fare,
       persist: () => this.persist(),
     })),
       this.buildPhone(e),
@@ -240,9 +347,14 @@ var gameApp = new (class {
       e.appendChild(this.reality.canvas),
       (this.realityTexture = new CanvasTexture(this.reality.canvas)),
       (this.realityTexture.colorSpace = SRGBColorSpace),
-      (this.cabModel = new RobotaxiModel()),
+      (this.cabModel = new RobotaxiModel({ externalModel: false })),
+      attachVehicleContactShadow(this.cabModel.root, { shape: { width: 2.05, length: 4.7 } }, { y: 0.04 }),
       (this.cabModel.root.visible = !1),
       this.scene.add(this.cabModel.root),
+      (this.cybercabModel = new RobotaxiModel({ externalModel: true })),
+      attachVehicleContactShadow(this.cybercabModel.root, { shape: { width: 2.05, length: 4.7 } }, { y: 0.04 }),
+      (this.cybercabModel.root.visible = !1),
+      this.scene.add(this.cybercabModel.root),
       (this.cabBody = this.physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased())),
       this.physics.createCollider(
         RAPIER.ColliderDesc.cuboid(0.99, 0.65, 2.17).setTranslation(0, 0.85, 0),
@@ -282,7 +394,8 @@ var gameApp = new (class {
         toggleLights: () => {
           this.lightsForced = !this.lightsForced;
         },
-        carImage: () => this.carPicture(),
+        carImage: (vehicleId) => this.carPicture(vehicleId),
+        modelVersion: () => 0,
         radio: () => ({
           on: this.audio.radioOn,
           station: RADIO_STATIONS[this.audio.station].name,
@@ -532,6 +645,15 @@ var gameApp = new (class {
               ],
             ],
             [
+              `godRays`,
+              `Light shafts`,
+              [
+                [`Off`, `off`],
+                [`Low`, `low`],
+                [`High`, `high`],
+              ],
+            ],
+            [
               `traffic`,
               `Traffic`,
               [
@@ -557,6 +679,22 @@ var gameApp = new (class {
                 [`Low`, 0.3],
                 [`Medium`, 0.6],
                 [`Full`, 1],
+              ],
+            ],
+            [
+              `weather`,
+              `Weather`,
+              [...weatherTypeIds().map((id) => [weatherLabel(id), id]), [weatherLabel(DYNAMIC_WEATHER), DYNAMIC_WEATHER]],
+            ],
+            [
+              `weatherQuality`,
+              `Weather effects`,
+              [
+                [`Auto`, `auto`],
+                [`Low`, `low`],
+                [`Medium`, `medium`],
+                [`High`, `high`],
+                [`Ultra`, `ultra`],
               ],
             ],
             [
@@ -725,33 +863,41 @@ var gameApp = new (class {
         : ((this.nav = t), (this.navRoute = null), (this.navTimer = 0), this.hud.toast(`Route to ${t.name} shown.`));
     }
   }
-  carPicture() {
-    if (this.carShot) return this.carShot;
-    let e = this.renderer.gl,
-      t = e.getPixelRatio();
-    if (e.domElement.width < 460 || e.domElement.height < 250) return ``;
-    let n = new Scene();
-    ((n.background = new Color(1513500)), (n.environment = this.scene.environment));
-    let r = this.cabModel.root.clone(!0);
-    ((r.visible = !0), r.position.set(0, 0, 0), r.rotation.set(0, 0, 0));
-    let i = new DirectionalLight(0xffffff, 2.6);
-    (i.position.set(3, 6, 4), n.add(r, i, new HemisphereLight(0xdfe8f5, 2763312, 1.4)));
-    let a = new PerspectiveCamera(26, 1.84, 0.1, 60);
-    (a.position.set(6.4, 2.5, 8),
-      a.lookAt(0, 0.7, 0),
-      e.setViewport(0, 0, 460 / t, 250 / t),
-      e.setScissor(0, 0, 460 / t, 250 / t),
-      e.setScissorTest(!0),
-      e.render(n, a));
-    let o = document.createElement(`canvas`);
-    return (
-      (o.width = 460),
-      (o.height = 250),
-      o.getContext(`2d`).drawImage(e.domElement, 0, e.domElement.height - 250, 460, 250, 0, 0, 460, 250),
-      e.setScissorTest(!1),
-      e.setViewport(0, 0, e.domElement.width / t, e.domElement.height / t),
-      (this.carShot = o.toDataURL(`image/png`))
-    );
+  activeCabModel(vehicleId = this.robotaxi?.cabVehicleId ?? `bayside-pod`) {
+    return vehicleId === `cybercab` ? this.cybercabModel : this.cabModel;
+  }
+  carPicture(vehicleId = this.robotaxi?.cabVehicleId ?? `bayside-pod`) {
+    const model = this.activeCabModel(vehicleId);
+    if (this.carShots.has(vehicleId)) return this.carShots.get(vehicleId);
+    const renderer = this.renderer.gl, ratio = renderer.getPixelRatio();
+    if (renderer.domElement.width < 460 || renderer.domElement.height < 250) return ``;
+    const scene = new Scene();
+    scene.background = new Color(1513500);
+    scene.environment = this.scene.environment;
+    const clone = model.root.clone(true);
+    clone.visible = true;
+    clone.position.set(0, 0, 0);
+    clone.rotation.set(0, 0, 0);
+    const keyLight = new DirectionalLight(0xffffff, 2.6);
+    keyLight.position.set(3, 6, 4);
+    scene.add(clone, keyLight, new HemisphereLight(0xdfe8f5, 2763312, 1.4));
+    const camera = new PerspectiveCamera(26, 1.84, 0.1, 60);
+    camera.position.set(6.4, 2.5, 8);
+    camera.lookAt(0, 0.7, 0);
+    renderer.setViewport(0, 0, 460 / ratio, 250 / ratio);
+    renderer.setScissor(0, 0, 460 / ratio, 250 / ratio);
+    renderer.setScissorTest(true);
+    renderer.render(scene, camera);
+    const canvas = document.createElement(`canvas`);
+    canvas.width = 460; canvas.height = 250;
+    const context = canvas.getContext(`2d`);
+    if (!context) { renderer.setScissorTest(false); renderer.setViewport(0, 0, renderer.domElement.width / ratio, renderer.domElement.height / ratio); return ``; }
+    context.drawImage(renderer.domElement, 0, renderer.domElement.height - 250, 460, 250, 0, 0, 460, 250);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, renderer.domElement.width / ratio, renderer.domElement.height / ratio);
+    const image = canvas.toDataURL(`image/png`);
+    this.carShots.set(vehicleId, image);
+    return image;
   }
   boardCab() {
     let e = this.robotaxi.cab;
@@ -783,7 +929,7 @@ var gameApp = new (class {
   focusPoint() {
     return this.mode === `ride` && this.robotaxi.cab
       ? this.robotaxi.cab
-      : this.mode === `foot`
+      : this.mode === `foot` || this.mode === `entering` || this.mode === `exiting`
         ? this.walker.position
         : this.car.position;
   }
@@ -799,6 +945,7 @@ var gameApp = new (class {
     return this.save.cars.find((e) => e.uid === this.save.activeCar);
   }
   spawnCar(e, t, n, r) {
+    this.policeSirenActive = false;
     let i = this.activeCar,
       a = r7(i.modelId);
     ((this.car = new VehiclePhysics(this.physics, a, i.setup, e, t, n, r, (e, t) =>
@@ -821,8 +968,9 @@ var gameApp = new (class {
     this.save.carPose = { x: e.x, y: e.y, z: e.z, heading: this.car.heading };
     let t = this.mode === `foot` || this.mode === `ride` || (this.mode !== `drive` && this.returnMode === `foot`),
       n = this.mode === `ride` ? this.robotaxi.cab : null,
-      r = n ? { x: n.x, y: this.world.ground.heightAt(n.x, n.z), z: n.z } : this.walker.position;
-    ((this.save.footPose = t ? { x: r.x, y: r.y, z: r.z, heading: this.walker.heading } : null),
+      r = this.interiorReturnPose ?? (n ? { x: n.x, y: this.world.ground.heightAt(n.x, n.z), z: n.z } : this.walker.position),
+      heading = this.interiorReturnPose?.heading ?? this.walker.heading;
+    ((this.save.footPose = t ? { x: r.x, y: r.y, z: r.z, heading } : null),
       (this.save.time = this.sky.time),
       this.store.save(this.save));
   }
@@ -877,8 +1025,9 @@ var gameApp = new (class {
   applySettings(e) {
     Object.assign(this.save.settings, e);
     let t = this.save.settings.quality;
-    (e.quality !== void 0 &&
-      (this.sky.setShadowQuality(t === `high` ? 2048 : t === `medium` ? 1024 : 0), this.renderer.setQuality(t)),
+    (e.quality !== void 0 && (this.sky.setQuality(t), this.renderer.setQuality(t), pbrLibrary.setQuality(t), this.vegetation?.setQuality(t), this.viceInteriors?.setQuality(t)),
+      (e.quality !== void 0 || e.weatherQuality !== void 0) && this.weather?.setQuality(this.save.settings.weatherQuality, t),
+      e.godRays !== void 0 && this.renderer.setGodRays(this.save.settings.godRays),
       (this.sky.dayMinutes = this.save.settings.dayMinutes),
       this.traffic && (this.traffic.density = this.save.settings.traffic),
       this.audio.setVolume(this.save.settings.volume),
@@ -972,15 +1121,16 @@ var gameApp = new (class {
       n = !!this.robotaxi.autopilot.route;
     if (
       ((this.simTime += e),
-      this.weather.update(e, this.save.settings.weather === `rain`),
+      this.weather.update(e, { setting: this.save.settings.weather, daylight: this.sky.state.daylight }),
       this.reservations.tick(e),
       this.mode === `foot` && !n)
     ) {
       let e = this.walker.position.distanceTo(this.car.position) > 190;
       this.car.body.isEnabled() === e && this.car.body.setEnabled(!e);
     } else this.car.body.isEnabled() || this.car.body.setEnabled(!0);
-    let r = this.focusPoint();
-    this.actors = this.gatherActors(r);
+    let r = this.focusPoint(),
+      worldFocus = this.interiorReturnPose ?? r;
+    this.actors = this.gatherActors(worldFocus);
     let i = this.scanObstacle();
     i && this.actors.push(i);
     let a = this.car.body.isEnabled();
@@ -1004,7 +1154,9 @@ var gameApp = new (class {
     if (
       (this.track(e, t, n),
       this.soundStep(t, a),
-      this.traffic.step(e, this.simTime, r.x, r.z, this.actors),
+      this.updateCity(e),
+      (this.traffic.siren = this.policeSirenActive && this.mode === `drive` ? this.car.position : null),
+      this.traffic.step(e, this.simTime, worldFocus.x, worldFocus.z, this.actors),
       this.robotaxi.step(e, this.simTime, this.actors),
       this.moveCabBody(),
       this.trafficView.step(this.traffic.agents),
@@ -1012,7 +1164,9 @@ var gameApp = new (class {
         e,
         this.simTime,
         this.actors.filter((e) => e.kind === `vehicle` || e.id === `walker`),
+        worldFocus,
       ),
+      this.updateVehicleTransition(e),
       this.physics.step(),
       !a)
     )
@@ -1085,7 +1239,7 @@ var gameApp = new (class {
   }
   advance(e) {
     for (let t = 0; t < e / Ej; t++) {
-      let e = this.focusPoint();
+      let e = this.interiorReturnPose ?? this.focusPoint();
       (this.world.terrain.update(e.x, e.z, 4),
         this.step(Ej),
         this.world.garage.update(Ej, e.x, e.z, this.car.position.x, this.car.position.z),
@@ -1093,6 +1247,7 @@ var gameApp = new (class {
     }
   }
   rules(e) {
+    if (this.interiorId) return;
     if (this.mode !== `drive` && this.mode !== `foot` && this.mode !== `ride`) return;
     let t = y5(this.save),
       n = this.focusPoint();
@@ -1123,15 +1278,20 @@ var gameApp = new (class {
   interact() {
     let e = this.input;
     this.prompt = ``;
+    if (this.vehicleTransition) return;
     let t = Math.abs(this.car.speed) < 1.5;
     if (
       (e.take(`KeyH`) && (this.lightsForced = !this.lightsForced),
       e.take(`KeyT`) && (this.sky.time = (this.sky.time + 2) % 24),
       e.take(`KeyG`))
     ) {
-      let e = this.save.settings.weather !== `rain`;
-      (this.applySettings({ weather: e ? `rain` : `clear` }),
-        this.hud.toast(e ? `Rain: the roads get slippery` : `The rain stops`));
+      const next = nextWeatherSetting(this.save.settings.weather);
+      (this.applySettings({ weather: next }),
+        this.hud.toast(`${weatherLabel(next)}${weatherType(next)?.rain ? `: the roads get slippery` : ``}`));
+    }
+    if (e.take(`KeyJ`) && this.mode === `drive` && this.car.spec.police) {
+      this.policeSirenActive = !this.policeSirenActive;
+      this.hud.toast(this.policeSirenActive ? `Police siren activated.` : `Police siren deactivated.`);
     }
     (e.take(`KeyC`) && this.applySettings({ camera: (this.save.settings.camera + 1) % 4 }),
       e.take(`KeyP`) && this.phone.toggle(),
@@ -1163,6 +1323,29 @@ var gameApp = new (class {
       ((this.prompt = `<kbd>F</kbd> Get into the Robotaxi`), e.take(`KeyF`) && this.boardCab());
       return;
     }
+    if (this.mode === `foot`) {
+      if (this.interiorId) {
+        const pos = this.walker.position;
+        const offer = this.viceInteriors.nearestOffer(this.interiorId, pos.x, pos.z, this.save);
+        if (offer) {
+          this.prompt = offer.prompt;
+          if (e.take(`KeyE`)) this.runVenueInteraction(offer.id);
+          return;
+        }
+        const exit = this.viceInteriors.findExit(this.interiorId, pos.x, pos.z);
+        this.prompt = exit
+          ? `<kbd>E</kbd> Leave ${exit.name}`
+          : `Explore ${this.viceInteriors.room(this.interiorId)?.name ?? `the venue`}`;
+        if (exit && e.take(`KeyE`)) this.leaveViceInterior();
+        return;
+      }
+      const entrance = this.viceInteriors.findEntrance(this.walker.position.x, this.walker.position.z);
+      if (entrance) {
+        this.prompt = `<kbd>E</kbd> Enter ${entrance.name}`;
+        if (e.take(`KeyE`)) this.enterViceInterior(entrance.id);
+        return;
+      }
+    }
     if (this.mode === `drive`) {
       e.take(`KeyR`) && this.recover();
       let n = this.car.position,
@@ -1175,6 +1358,7 @@ var gameApp = new (class {
         ((this.prompt = t ? `<kbd>E</kbd> Take a courier job` : `Stop here for a courier job`), t && e.take(`KeyE`))
       ) {
         let e = this.deliveries.start(this.save.deliveries, this.activeCar.setup.condition);
+        e.pay = Math.round((e.pay * this.city.state.fare) / 50) * 50;
         this.hud.toast(`Parcel loaded. Deliver to ${e.name} for $${e.pay.toLocaleString(`en-US`)}.`);
       }
       t && this.mode === `drive` && e.take(`KeyF`) && this.exitCar();
@@ -1191,6 +1375,60 @@ var gameApp = new (class {
           e.take(`KeyE`) && this.openGarage(o ?? void 0))
         : i < 4 && (this.prompt = `<kbd>F</kbd> Get in`);
   }
+  enterViceInterior(id) {
+    if (this.mode !== `foot` || this.interiorId) return !1;
+    const target = this.viceInteriors.enter(id);
+    if (!target) return !1;
+    this.interiorReturnPose = {
+      x: this.walker.position.x,
+      y: this.walker.position.y,
+      z: this.walker.position.z,
+      heading: this.walker.heading,
+    };
+    this.interiorId = id;
+    recordVenueVisit(this.save, id);
+    this.walker.show(target.x, target.y, target.z, target.heading);
+    this.footPrev.copy(this.walker.position);
+    this.chase.snap(target.heading);
+    this.input.clear();
+    this.persist();
+    const room = this.viceInteriors.room(id);
+    this.hud.toast(`Entered ${room.name}.`);
+    return !0;
+  }
+  runVenueInteraction(interactionId) {
+    if (!this.interiorId) return null;
+    const result = this.viceInteriors.interact(this.interiorId, interactionId, this.save, {
+      now: Date.now(),
+      carName: this.car?.spec?.name,
+    });
+    if (!result) return null;
+    const concierge = result.ok && interactionId === 'hotel-tips';
+    this.hud.toast(concierge ? cityTip(this.city.state) : result.message);
+    if (result.ok) {
+      for (const effect of result.effects ?? []) {
+        if (effect.type === 'time') this.sky.time = effect.time;
+        else if (effect.type === 'wardrobe') this.walker.setWardrobeColor(effect.color);
+      }
+      this.persist();
+    }
+    return result;
+  }
+  leaveViceInterior() {
+    if (!this.interiorId || !this.interiorReturnPose) return !1;
+    const room = this.viceInteriors.room(this.interiorId);
+    const pose = this.interiorReturnPose;
+    this.viceInteriors.leave(this.interiorId);
+    this.interiorId = null;
+    this.interiorReturnPose = null;
+    this.walker.show(pose.x, pose.y, pose.z, pose.heading);
+    this.footPrev.copy(this.walker.position);
+    this.chase.snap(pose.heading);
+    this.input.clear();
+    this.persist();
+    this.hud.toast(`Left ${room?.name ?? `interior`}.`);
+    return !0;
+  }
   stepOut() {
     let e = this.robotaxi.cab,
       t = e ?? this.walker.position,
@@ -1204,55 +1442,165 @@ var gameApp = new (class {
       this.input.clear(),
       this.persist());
   }
-  exitCar() {
-    this.robotaxi.cancel(`Autopilot off.`);
-    let e = this.car,
-      t = e.spec.shape.width / 2,
-      n = new Vector3(1, 0, 0).applyQuaternion(e.rotation).setY(0).normalize(),
-      r = e.position.clone().add(new Vector3(0, 0.9, 0));
-    for (let i of [1, -1]) {
-      let a = n.clone().multiplyScalar(i);
-      if (
-        this.physics.castRay(
-          new RAPIER.Ray(r, a),
-          t + 1.1,
-          !0,
-          RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
-          void 0,
-          void 0,
-          e.body,
-        )
-      )
-        continue;
-      let o = r.clone().addScaledVector(a, t + 0.7),
-        s = this.physics.castRay(
-          new RAPIER.Ray({ x: o.x, y: o.y + 0.6, z: o.z }, { x: 0, y: -1, z: 0 }),
-          6,
-          !0,
-          RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
-          void 0,
-          void 0,
-          e.body,
-        );
-      if (s) {
-        (this.walker.show(o.x, o.y + 0.6 - s.timeOfImpact, o.z, e.heading),
-          this.footPrev.copy(this.walker.position),
-          (this.mode = `foot`),
-          this.chase.snap(e.heading),
-          this.input.clear());
-        return;
-      }
+  findVehicleDoorway() {
+    const car = this.car;
+    const halfWidth = car.spec.shape.width / 2;
+    const right = new Vector3(1, 0, 0).applyQuaternion(car.rotation).setY(0).normalize();
+    const forward = new Vector3(0, 0, 1).applyQuaternion(car.rotation).setY(0).normalize();
+    const origin = car.position.clone().add(new Vector3(0, 0.9, 0));
+
+    for (const side of [1, -1]) {
+      const direction = right.clone().multiplyScalar(side);
+      if (this.physics.castRay(
+        new RAPIER.Ray(origin, direction),
+        halfWidth + 1.1,
+        true,
+        RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+        undefined,
+        undefined,
+        car.body,
+      )) continue;
+
+      const groundPoint = car.position.clone()
+        .addScaledVector(forward, 0.12)
+        .addScaledVector(right, side * (halfWidth + 0.72));
+      const floorHit = this.physics.castRay(
+        new RAPIER.Ray(
+          { x: groundPoint.x, y: groundPoint.y + 3, z: groundPoint.z },
+          { x: 0, y: -1, z: 0 },
+        ),
+        8,
+        true,
+        RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+        undefined,
+        undefined,
+        car.body,
+      );
+      const floorY = floorHit
+        ? groundPoint.y + 3 - floorHit.timeOfImpact
+        : this.world.ground.heightAt(groundPoint.x, groundPoint.z);
+      const outside = new Vector3(groundPoint.x, floorY + 0.15, groundPoint.z);
+      const doorway = outside.clone().addScaledVector(direction, -0.12);
+      const seatOffset = this.model.driverSeat?.clone() ?? new Vector3(halfWidth * 0.42, 0.2, 0);
+      const seat = seatOffset.applyQuaternion(car.rotation).add(car.position);
+      seat.y = Math.max(seat.y, floorY + 0.12);
+      return {
+        side,
+        outside,
+        doorway,
+        seat,
+        heading: car.heading,
+        outsideHeading: car.heading + side * Math.PI / 2,
+      };
     }
-    this.hud.toast(`No room to open the door here.`);
+    return null;
+  }
+  beginVehicleTransition(kind, doorway) {
+    if (this.vehicleTransition || !doorway) return false;
+    const entering = kind === `enter`;
+    const start = entering ? this.walker.position.clone() : doorway.seat.clone();
+    const end = entering ? doorway.seat.clone() : doorway.outside.clone();
+    this.robotaxi.cancel(entering ? `Summon ended: you are at the wheel.` : `Autopilot off.`);
+    this.car.body.setEnabled(true);
+    this.car.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    this.car.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.car.speed = 0;
+    this.model.setDoorOpen(doorway.side, 0);
+    this.vehicleTransition = {
+      kind,
+      side: doorway.side,
+      elapsed: 0,
+      duration: entering ? VEHICLE_ENTRY_DURATION : VEHICLE_EXIT_DURATION,
+      start,
+      doorway: doorway.doorway.clone(),
+      end,
+      startHeading: entering ? this.walker.heading : doorway.heading,
+      endHeading: entering ? doorway.heading : doorway.outsideHeading,
+      position: new Vector3(),
+    };
+    this.mode = entering ? `entering` : `exiting`;
+    if (entering) {
+      this.walker.resetPose();
+      this.footPrev.copy(this.walker.position);
+    } else {
+      this.walker.show(start.x, start.y, start.z, doorway.heading);
+      this.walker.poseSeat(1);
+      this.footPrev.copy(this.walker.position);
+    }
+    this.input.clear();
+    return true;
+  }
+  updateVehicleTransition(delta) {
+    const transition = this.vehicleTransition;
+    if (!transition) return;
+    transition.elapsed = Math.min(transition.duration, transition.elapsed + delta);
+    const frame = vehicleTransitionFrame(transition.kind, transition.elapsed);
+    const path = frame.pathProgress;
+    const firstHalf = path <= 0.5;
+    const from = firstHalf ? transition.start : transition.doorway;
+    const to = firstHalf ? transition.doorway : transition.end;
+    const segmentProgress = firstHalf ? path * 2 : (path - 0.5) * 2;
+    transition.position.lerpVectors(from, to, segmentProgress);
+    transition.position.y += Math.sin(path * Math.PI) * 0.075;
+    const headingDelta = Math.atan2(
+      Math.sin(transition.endHeading - transition.startHeading),
+      Math.cos(transition.endHeading - transition.startHeading),
+    );
+    const heading = transition.startHeading + headingDelta * path;
+    this.footPrev.copy(this.walker.position);
+    this.walker.moveTo(
+      transition.position.x,
+      transition.position.y,
+      transition.position.z,
+      heading,
+    );
+    this.walker.poseSeat(frame.seatProgress, transition.elapsed * 8.5);
+    this.walker.root.visible = frame.visible;
+    this.model.setDoorOpen(transition.side, frame.doorOpen);
+
+    if (!frame.done) return;
+    if (transition.kind === `enter`) {
+      this.walker.hide();
+      this.mode = `drive`;
+      this.chase.snap(this.car.heading);
+      this.lookYaw = this.lookPitch = 0;
+    } else {
+      this.walker.poseSeat(0);
+      this.walker.resetPose();
+      this.mode = `foot`;
+      this.footPrev.copy(this.walker.position);
+      this.chase.snap(this.walker.heading);
+    }
+    this.model.setDoorOpen(transition.side, 0);
+    this.vehicleTransition = null;
+    this.input.clear();
+    this.persist();
+  }
+  exitCar() {
+    if (this.mode !== `drive` || this.vehicleTransition) return false;
+    if (Math.abs(this.car.speed) >= 1.5) {
+      this.hud.toast(`Stop the car before getting out.`);
+      return false;
+    }
+    const doorway = this.findVehicleDoorway();
+    if (!doorway) {
+      this.hud.toast(`No room to open the door here.`);
+      return false;
+    }
+    return this.beginVehicleTransition(`exit`, doorway);
   }
   enterCar() {
-    (this.robotaxi.cancel(`Summon ended: you are at the wheel.`),
-      this.walker.hide(),
-      (this.mode = `drive`),
-      this.car.body.setEnabled(!0),
-      this.chase.snap(this.car.heading),
-      this.input.clear(),
-      this.persist());
+    if (this.mode !== `foot` || this.vehicleTransition) return false;
+    if (Math.abs(this.car.speed) >= 1.5) {
+      this.hud.toast(`Wait until the car has stopped.`);
+      return false;
+    }
+    const doorway = this.findVehicleDoorway();
+    if (!doorway) {
+      this.hud.toast(`No room to open the door here.`);
+      return false;
+    }
+    return this.beginVehicleTransition(`enter`, doorway);
   }
   frame(e) {
     requestAnimationFrame((e) => this.frame(e));
@@ -1269,9 +1617,10 @@ var gameApp = new (class {
             : this.mode !== `title` &&
               (this.input.clear(), this.persist(), this.menus.open(this.save.settings, !!this.deliveries.job)));
     let r = this.menus.paused,
-      i = (this.mode === `drive` || this.mode === `foot` || this.mode === `ride`) && !r,
-      a = this.focusPoint();
-    this.world.terrain.update(a.x, a.z);
+      i = (this.mode === `drive` || this.mode === `foot` || this.mode === `ride` || this.mode === `entering` || this.mode === `exiting`) && !r,
+      a = this.focusPoint(),
+      terrainFocus = this.interiorReturnPose ?? a;
+    this.world.terrain.update(terrainFocus.x, terrainFocus.z);
     let o = 1;
     if (i) {
       for (this.interact(), this.accumulator = Math.min(this.accumulator + t, Ej * 5); this.accumulator >= Ej;)
@@ -1289,7 +1638,7 @@ var gameApp = new (class {
     (i.root.position.lerpVectors(this.prevPos, r.position, t),
       i.root.quaternion.slerpQuaternions(this.prevRot, r.rotation, t),
       i.syncWheels(r.wheels));
-    let a = this.mode === `foot`,
+    let a = this.mode === `foot` || this.mode === `entering` || this.mode === `exiting`,
       o = this.mode === `ride`;
     (a && this.walker.root.position.lerpVectors(this.footPrev, this.walker.position, t), this.presentCab(n ? 0 : e, t));
     let s = a ? this.walker.root.position : o ? this.cabModel.root.position : i.root.position,
@@ -1306,7 +1655,7 @@ var gameApp = new (class {
         n ? 0 : e,
         this.input,
         s,
-        t ? this.cabModel.root.rotation.y : a ? this.walker.heading : r.heading,
+        t ? this.activeCabModel().root.rotation.y : a ? this.walker.heading : r.heading,
         t ? t.v : r.speed,
         Math.min(2, this.save.settings.camera),
         a,
@@ -1322,13 +1671,30 @@ var gameApp = new (class {
       (l.position.set(e, t, n), l.lookAt(r, i, a));
     }
     let u = n || this.mode === `garage` ? 0 : e;
-    (this.weather.follow(l.position),
-      this.world.terrain.material.color.setScalar(1 - 0.22 * environmentState.wet),
+    this.updateVegetation(u, l);
+    (this.presentWeather(l),
+      this.world.terrain.setWet?.(environmentState.wet),
+      this.world.terrain.material.color.setScalar(1 - 0.06 * environmentState.wet),
       (this.sky.overcast = this.weather.rain),
       (this.sky.flash = this.weather.flash),
+      (this.sky.uniforms.uSkyShafts.value = this.renderer.skyShaftFallback()),
       this.sky.update(u, l, s),
-      this.world.setNight(this.sky.night),
-      this.vice.setNight(this.sky.night),
+      this.renderer.updateLightShafts({
+        sky: this.sky.state,
+        sun: this.sky.sun,
+        sunDirection: this.sky.sunDir,
+        wetness: environmentState.wet,
+        indoors: this.mode === `garage` || !!this.interiorId || c,
+        groundHeight: s.y,
+        dt: e,
+      }),
+      this.renderer.setNight(this.sky.night),
+      this.world.setNight(this.sky.night, s),
+      this.vice.setNight(this.sky.night, s),
+      this.viceInteriors.setNight(this.sky.night),
+      this.viceInteriors.update(u, this.simTime, this.walker.position),
+      this.viceMarina.setNight(this.sky.night),
+      this.viceMarina.update(this.simTime),
       this.world.ocean.update(l, this.scene.fog),
       this.world.garage.update(e, s.x, s.z, r.position.x, r.position.z),
       this.furniture.update(this.simTime),
@@ -1357,9 +1723,12 @@ var gameApp = new (class {
           : [];
     (this.peopleView.render(u, [...this.people.list, ...f], l), (this.flash = Math.max(0, this.flash - e)));
     let p = this.flash > 0 && Math.floor(this.flash * 4) % 2 == 1;
-    p && this.cabModel.setLights(this.sky.night, !0, !0);
-    let m = this.sky.night > 0.35 || this.lightsForced || p;
+    p && this.activeCabModel().setLights(this.sky.night, !0, !0);
+    let m = this.city.state.headlights || this.lightsForced || p;
+    this.trafficView.setLights(this.city.state.headlights);
+    this.peopleView.rain = this.city.state.umbrellas;
     i.setLights(this.sky.night, this.mode === `drive` && r.braking, this.mode === `drive` && r.reversing, m);
+    i.setPoliceLights(this.mode === `drive` && this.policeSirenActive, this.simTime);
     for (let e of this.headlights) {
       let t = i.headlightAnchor;
       (e.position
@@ -1401,7 +1770,9 @@ var gameApp = new (class {
       seaDistance: Math.max(0, yT(s.x, s.z)),
       paused: n || this.mode === `title`,
       rain: this.weather.rain,
-      indoors: yS(s.x, s.z),
+      weatherWind: this.weather.model.wind.strength,
+      indoors: !!this.interiorId || yS(s.x, s.z),
+      siren: this.mode === `drive` && this.policeSirenActive && !!r.spec.police,
     });
     let y = this.mode === `title` || this.mode === `garage`;
     ((this.phone.button.hidden = y),
@@ -1409,10 +1780,71 @@ var gameApp = new (class {
       this.phone.update(e),
       this.drawing &&
         (this.presentReality(e),
-        this.save.settings.quality !== `low` && this.weather.reflect(this.renderer.gl, this.scene, l),
-        this.renderer.render(),
-        this.weather.done(),
+        this.renderWorld(l, s),
         this.cameraApp.afterRender(this.renderer.gl.domElement)));
+  }
+  // Draws the main view with the reflections that are valid for it.
+  renderWorld(camera, focus) {
+    this.reflections.beforeRender(camera, {
+      focus,
+      // Left out of the local probe, which is captured from among them.
+      hidden: [this.model?.root, this.cabModel?.root, this.walker?.root, this.marker].filter(Boolean),
+      wet: Math.max(environmentState.wet, this.weather.model.puddles),
+      rain: this.weather.rain,
+    });
+    this.renderer.render();
+    this.reflections.afterRender();
+  }
+  // Module 8: built after every system that adds building colliders.
+  buildVegetation() {
+    const { authored, pavedRects, palmMaterials } = this.world.vegetation;
+    this.vegetation = new VegetationSystem({
+      scene: this.scene,
+      world: createWorldAdapter(this.world.ground),
+      exclusion: createExclusion(this.physics, pavedRects),
+      authored,
+      quality: this.save.settings.quality,
+      pbr: pbrLibrary,
+    });
+    this.vegetation.attachWind(this.scene, { materials: palmMaterials });
+    const palms = new Set();
+    for (const [name, model] of viceAssets.models) {
+      if (name.startsWith('palm_')) model.traverse((node) => node.isMesh && palms.add(node.geometry));
+    }
+    this.vegetation.attachWind(this.scene, { geometries: palms });
+  }
+  // Precipitation, ocean and sky inputs that follow the camera every rendered frame.
+  presentWeather(camera) {
+    this.weather.follow(camera.position, { sheltered: !!this.interiorId });
+    this.world.ocean.setWeather?.({ rain: this.weather.rain, wind: this.weather.model.wind.strength });
+    this.sky.weather = this.weather.skyInput();
+  }
+  updateVegetation(dt, camera, force = false) {
+    this.vegetation.update(dt, {
+      camera,
+      force,
+      rain: this.weather.rain,
+      flash: this.weather.flash,
+      wind: this.weather.model.wind,
+      wet: environmentState.wet,
+      sun: this.sky.sun,
+      push: this.mode === `drive` ? this.model.root.position : this.mode === `foot` ? this.walker.root.position : null,
+    });
+  }
+  updateCity(dt) {
+    const news = this.city.update(dt, {
+      hour: this.sky.time,
+      night: this.sky.night,
+      rain: this.weather.rain,
+      mist: this.weather.model.params.mist,
+      wet: environmentState.wet,
+    });
+    const s = this.city.state;
+    environmentState.pace = s.drivePace;
+    this.traffic.crowd = s.trafficLevel;
+    this.people.level = s.walkLevel;
+    this.people.paceScale = s.walkPace;
+    if (news && this.mode !== `title`) this.hud.toast(news);
   }
   firstPersonActive() {
     return (
@@ -1435,56 +1867,50 @@ var gameApp = new (class {
       t.setNextKinematicRotation(r));
   }
   presentCab(e, t) {
-    let n = this.robotaxi.cab,
-      r = this.cabModel.root;
-    if (((r.visible = !!n), !n)) return;
-    let i = n.px + (n.x - n.px) * t,
-      a = n.pz + (n.z - n.pz) * t,
-      o = n.ph + Math.atan2(Math.sin(n.heading - n.ph), Math.cos(n.heading - n.ph)) * t,
-      s = Math.sin(o),
-      c = Math.cos(o),
-      l = this.world.ground,
-      u = l.heightAt(i + s * 1.4, a + c * 1.4),
-      d = l.heightAt(i - s * 1.4, a - c * 1.4);
-    (r.position.set(i, (u + d) / 2 + 0.05, a),
-      r.rotation.set(Math.atan2(d - u, 2.8), o, 0, `YXZ`),
-      (this.cabSpin += (n.v * e) / 0.36));
-    let f = n.route.at(n.s + 5),
-      p = Math.atan2(f.tx, f.tz) - n.heading,
-      m = wx(Math.atan2(Math.sin(p), Math.cos(p)) * 0.6, -0.5, 0.5);
-    ((this.cabSteer += (m - this.cabSteer) * Math.min(1, e * 6)),
-      this.cabModel.roll(this.cabSpin, this.cabSteer),
-      this.cabModel.setLights(this.sky.night, n.braking, this.sky.night > 0.35 || this.flash > 0));
-    let h = this.robotaxi.doors;
-    ([h.left, h.right, h.trunk].forEach((t, n) => {
-      this.doorOpen[n] += wx(+!!t - this.doorOpen[n], -e * 1.4, e * 1.4);
-    }),
-      this.cabModel.pose(this.doorOpen[0], this.doorOpen[1], this.doorOpen[2]));
+    const cab = this.robotaxi.cab, model = this.activeCabModel(), root = model.root;
+    this.cabModel.root.visible = !!cab && model === this.cabModel;
+    this.cybercabModel.root.visible = !!cab && model === this.cybercabModel;
+    if (!cab) return;
+    const x = cab.px + (cab.x - cab.px) * t, z = cab.pz + (cab.z - cab.pz) * t;
+    const heading = cab.ph + Math.atan2(Math.sin(cab.heading - cab.ph), Math.cos(cab.heading - cab.ph)) * t;
+    const sin = Math.sin(heading), cos = Math.cos(heading), ground = this.world.ground;
+    const front = ground.heightAt(x + sin * 1.4, z + cos * 1.4), rear = ground.heightAt(x - sin * 1.4, z - cos * 1.4);
+    root.position.set(x, (front + rear) / 2 + 0.05, z);
+    root.rotation.set(Math.atan2(rear - front, 2.8), heading, 0, `YXZ`);
+    this.cabSpin += (cab.v * e) / 0.36;
+    const target = cab.route.at(cab.s + 5), delta = Math.atan2(target.tx, target.tz) - cab.heading;
+    const steer = wx(Math.atan2(Math.sin(delta), Math.cos(delta)) * 0.6, -0.5, 0.5);
+    this.cabSteer += (steer - this.cabSteer) * Math.min(1, e * 6);
+    model.roll(this.cabSpin, this.cabSteer);
+    model.setLights(this.sky.night, cab.braking, this.sky.night > 0.35 || this.flash > 0);
+    const doors = this.robotaxi.doors;
+    [doors.left, doors.right, doors.trunk].forEach((open, index) => { this.doorOpen[index] += wx(+!!open - this.doorOpen[index], -e * 1.4, e * 1.4); });
+    model.pose(this.doorOpen[0], this.doorOpen[1], this.doorOpen[2]);
   }
   presentInside(e) {
-    let t = this.firstPersonActive(),
-      n = this.mode === `ride`;
-    (this.model.firstPerson(t && !n, this.realityTexture),
-      this.cabModel.firstPerson(t && n, this.realityTexture),
-      this.cabModel.seated(n && !t));
-    let r = this.chase.camera;
-    if (((r.near = t ? 0.05 : 0.15), !t)) return;
-    let i = this.input;
-    (i.dragging &&
-      (i.dragX || i.dragY) &&
-      ((this.lookYaw = wx(this.lookYaw - i.dragX * 0.005, -2.7, 2.7)),
-      (this.lookPitch = wx(this.lookPitch - i.dragY * 0.004, -0.6, 0.5)),
-      (this.lookIdle = 0)),
-      (this.lookIdle += e),
-      this.lookIdle > 2.5 && ((this.lookYaw *= 1 - Math.min(1, e * 3)), (this.lookPitch *= 1 - Math.min(1, e * 3))));
-    let a = n ? this.cabModel : this.model;
-    (a.root.updateMatrixWorld(!0),
-      r.position.copy(n ? this.cabModel.passengerEye : this.model.driverEye).applyMatrix4(a.root.matrixWorld),
-      r.quaternion
-        .copy(a.root.quaternion)
-        .multiply(new Quaternion().setFromEuler(new Euler(this.lookPitch - 0.07, Math.PI + this.lookYaw, 0, `YXZ`))),
-      (r.fov = 72),
-      r.updateProjectionMatrix());
+    const firstPerson = this.firstPersonActive(), riding = this.mode === `ride`, model = riding ? this.activeCabModel() : null;
+    this.model.firstPerson(firstPerson && !riding, this.realityTexture);
+    this.cabModel.firstPerson(firstPerson && riding && model === this.cabModel, this.realityTexture);
+    this.cybercabModel.firstPerson(firstPerson && riding && model === this.cybercabModel, this.realityTexture);
+    this.cabModel.seated(riding && !firstPerson && model === this.cabModel);
+    this.cybercabModel.seated(riding && !firstPerson && model === this.cybercabModel);
+    const camera = this.chase.camera;
+    camera.near = firstPerson ? 0.05 : 0.15;
+    if (!firstPerson) return;
+    const input = this.input;
+    if (input.dragging && (input.dragX || input.dragY)) {
+      this.lookYaw = wx(this.lookYaw - input.dragX * 0.005, -2.7, 2.7);
+      this.lookPitch = wx(this.lookPitch - input.dragY * 0.004, -0.6, 0.5);
+      this.lookIdle = 0;
+    }
+    this.lookIdle += e;
+    if (this.lookIdle > 2.5) { this.lookYaw *= 1 - Math.min(1, e * 3); this.lookPitch *= 1 - Math.min(1, e * 3); }
+    const active = riding ? model : this.model;
+    active.root.updateMatrixWorld(true);
+    camera.position.copy(riding ? model.passengerEye : this.model.driverEye).applyMatrix4(active.root.matrixWorld);
+    camera.quaternion.copy(active.root.quaternion).multiply(new Quaternion().setFromEuler(new Euler(this.lookPitch - 0.07, Math.PI + this.lookYaw, 0, `YXZ`)));
+    camera.fov = 72;
+    camera.updateProjectionMatrix();
   }
   realityShown() {
     return this.realityPref ?? (!!this.robotaxi.autopilot.route || this.mode === `ride`);
@@ -1590,7 +2016,7 @@ var gameApp = new (class {
     if (((this.reality.canvas.hidden = !r), (this.realityTimer -= e), !t || (!r && !n) || this.realityTimer > 0))
       return;
     this.realityTimer = 1 / 30;
-    let i = this.mode === `ride` && this.robotaxi.cab ? this.cabModel : this.model,
+    let i = this.mode === `ride` && this.robotaxi.cab ? this.activeCabModel() : this.model,
       a = this.perceive(),
       o = { x: i.root.position.x, z: i.root.position.z, heading: a.ego.heading };
     (n && i.firstPerson(!1),
@@ -1712,7 +2138,7 @@ var gameApp = new (class {
               : String(t.gear),
       rpm: t.rpm / t.spec.redline,
       condition: this.mode === `ride` ? 1 : this.activeCar.setup.condition,
-      carName: this.mode === `ride` ? `Bayside Pod` : t.spec.name,
+      carName: this.mode === `ride` ? (this.robotaxi.cabVehicle?.name ?? `Robotaxi`) : t.spec.name,
       prompt: this.prompt,
       job: i
         ? `<b>Deliver to ${i.name}</b><br>${Math.ceil(i.timeLeft)} s left · $${i.pay.toLocaleString(`en-US`)}`
@@ -1751,6 +2177,8 @@ var gameApp = new (class {
     return {
       state: () => ({
         mode: this.mode,
+        interiorId: this.interiorId,
+        venueState: this.save.venueState,
         paused: this.menus.paused,
         money: this.save.money,
         activeCar: this.save.activeCar,
@@ -1786,6 +2214,10 @@ var gameApp = new (class {
       drawing: (e) => {
         this.drawing = e;
       },
+      snapshot: () => {
+        this.renderWorld(this.chase.camera, this.focusPoint());
+        return this.renderer.gl.domElement.toDataURL(`image/png`);
+      },
       road: (e) => this.world.ground.roads.find((t) => t.def.id === e).points.map((e) => [e.x, e.z, e.y, e.tx, e.tz]),
       triangles: () => {
         let e = {};
@@ -1808,16 +2240,148 @@ var gameApp = new (class {
       time: (e) => {
         ((this.sky.time = e), (this.sky.dayMinutes = 0));
       },
+      godRayDiagnostics: () => this.renderer.godRayDiagnostics(),
+      renderSky: () => {
+        const focus = this.focusPoint();
+        this.sky.overcast = this.weather.rain;
+        this.sky.flash = this.weather.flash;
+        this.sky.weather = this.weather.skyInput();
+        this.sky.update(0, this.chase.camera, focus);
+        this.renderer.setNight(this.sky.night);
+        this.world.setNight(this.sky.night, focus);
+        this.vice.setNight(this.sky.night, focus);
+        this.viceMarina.setNight(this.sky.night);
+        this.updateVegetation(0, this.chase.camera, true);
+      },
+      syncWeatherView: () => {
+        const camera = this.chase.camera;
+        this.presentWeather(camera);
+        if (this.save.settings.quality !== `low`) this.weather.reflect(this.renderer.gl, this.scene, camera);
+        this.weather.done();
+      },
+      setWeather: (type, options) => this.weather.setWeather(type, options),
+      setWeatherTransition: (seconds) => this.weather.setTransitionDuration(seconds),
+      setWind: (wind) => (wind ? this.weather.setWind(wind) : this.weather.clearWind()),
+      weatherDiagnostics: () => ({
+        ...this.weather.getState(),
+        rain: this.weather.rain,
+        wet: environmentState.wet,
+        dropletsVisible: this.weather.drops.visible,
+        wetUniform: this.weather.uniforms.uWet.value,
+        rainUniform: this.weather.uniforms.uRain.value,
+        reflectionWidth: this.weather.target.width,
+        reflectionHeight: this.weather.target.height,
+      }),
+      reflectionDiagnostics: () => this.reflections.diagnostics(),
+      skyDiagnostics: () => ({
+        time: this.sky.time,
+        night: this.sky.night,
+        sunDirection: this.sky.sunDir.toArray(),
+        sunIntensity: this.sky.sun.intensity,
+        cloud: this.sky.uniforms.uCloud.value,
+        bloom: this.renderer.bloomDiagnostics(),
+        ao: this.renderer.aoDiagnostics(),
+        ...this.sky.diagnostics(),
+      }),
+      cityDiagnostics: () => ({ ...this.city.state, traffic: this.traffic.agents.length, peopleOut: this.people.list.filter((person) => !person.hidden).length, umbrellasShown: this.peopleView.umbrellas.count }),
+      shadowDiagnostics: () => this.sky.shadows.diagnostics(),
+      vegetationDiagnostics: () => this.vegetation.diagnostics(),
+      advanceWind: (seconds) => { for (let i = 0; i < seconds * 10; i++) this.vegetation.wind.update(0.1, { rain: this.weather.rain, wind: this.weather.model.wind }); },
+      aoDiagnostics: () => this.renderer.aoDiagnostics(),
+      present: (e = 0) => this.present(e, 1, false),
+      renderFrame: () => this.renderer.render(),
+      nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
+      viceCityDiagnostics: () => this.vice.cityDiagnostics(),
+      streetscapeDiagnostics: () => this.world.streetscapeDiagnostics(),
+      surfaceMaterialDiagnostics: () => {
+        const materials = this.world.kit.materials;
+        const result = Object.fromEntries(['road', 'asphalt', 'paver', 'concrete'].map((name) => {
+          const material = materials[name];
+          return [name, {
+            roughness: material.roughness,
+            hasRoughnessMap: !!material.roughnessMap,
+            roughnessColorSpace: material.roughnessMap?.colorSpace ?? null,
+            roughnessRepeat: material.roughnessMap?.repeat?.toArray?.() ?? null,
+            roughnessSize: material.roughnessMap?.image?.width ?? null,
+            hasNormalMap: !!material.normalMap,
+            normalColorSpace: material.normalMap?.colorSpace ?? null,
+            normalSize: material.normalMap?.image?.width ?? null,
+            normalRepeat: material.normalMap?.repeat?.toArray?.() ?? null,
+            pbrPreset: material.userData?.pbrPreset ?? null,
+            pbrQuality: material.userData?.pbrQuality ?? null,
+          }];
+        }));
+        result.terrain = this.world.terrain.materialDiagnostics?.() ?? null;
+        result.pbr = pbrLibrary.diagnostics();
+        return result;
+      },
+      pbrDiagnostics: () => pbrLibrary.diagnostics(),
+      marinaDiagnostics: () => this.viceMarina.diagnostics(),
+      updateMarina: (time) => this.viceMarina.update(time),
       play: () => this.play(),
       key: (e) => {
         (this.input.press(e), this.interact(), this.input.endFrame());
       },
-      walk: (e, t) => {
-        (this.world.terrain.update(e, t, 999),
-          this.walker.show(e, this.world.ground.heightAt(e, t) + 0.15, t, 0),
-          this.footPrev.copy(this.walker.position),
-          (this.mode = `foot`));
+      syncPoliceLights: () => {
+        this.model?.setPoliceLights(this.mode === `drive` && this.policeSirenActive, this.simTime);
       },
+      walk: (e, t) => {
+        const floorY = this.interiorId
+          ? this.viceInteriors.room(this.interiorId)?.floorY ?? 3
+          : this.world.ground.heightAt(e, t) + 0.15;
+        if (!this.interiorId) this.world.terrain.update(e, t, 999);
+        this.walker.show(e, floorY, t, 0);
+        this.footPrev.copy(this.walker.position);
+        this.mode = `foot`;
+      },
+      prepareVehicleInteraction: () => {
+        this.car.body.setEnabled(true);
+        this.car.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        this.car.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        this.car.speed = 0;
+        const doorway = this.findVehicleDoorway();
+        if (!doorway) return false;
+        this.walker.show(doorway.outside.x, doorway.outside.y, doorway.outside.z, doorway.outsideHeading);
+        this.footPrev.copy(this.walker.position);
+        this.mode = `foot`;
+        this.vehicleTransition = null;
+        return true;
+      },
+      vehicleInteractionDiagnostics: () => ({
+        mode: this.mode,
+        transition: this.vehicleTransition ? {
+          kind: this.vehicleTransition.kind,
+          elapsed: this.vehicleTransition.elapsed,
+          duration: this.vehicleTransition.duration,
+        } : null,
+        personVisible: this.walker.root.visible,
+        personPosition: this.walker.position.toArray(),
+        limbRotations: this.walker.limbs.map((limb) => [limb.rotation.x, limb.rotation.z]),
+        driverDoor: this.model?.doorOpenAmount?.driver ?? null,
+        passengerDoor: this.model?.doorOpenAmount?.passenger ?? null,
+        doorRigCount: Number(!!this.model?.doorPivots?.driver) + Number(!!this.model?.doorPivots?.passenger),
+        driverHandsVisible: !!this.model?.driverHands?.visible,
+        steeringWheelAngle: this.model?.steering?.rotation?.z ?? null,
+        driverHandsSteer: this.model?.driverHands?.rotation?.z ?? null,
+        frontWheelSteer: this.car?.wheels?.[0]?.steer ?? null,
+        controllerSteerAngle: this.car?.steerAngle ?? null,
+        debugSteerInput: this.debugInput?.steer ?? null,
+        externalModelVisible: !!this.model?.externalModel?.visible,
+      }),
+      interiorDiagnostics: () => ({
+        ...this.viceInteriors.diagnostics(),
+        inside: this.interiorId,
+        returnPose: this.interiorReturnPose ? { ...this.interiorReturnPose } : null,
+      }),
+      trafficInfrastructureDiagnostics: () => this.furniture.diagnostics(),
+      roadInfrastructureDiagnostics: () => {
+        const roads = this.world.ground.roads.filter((road) => road.def.id.startsWith(`vc_`));
+        return {
+          viceRoads: roads.length,
+          sidewalkRoads: roads.filter((road) => road.def.sidewalk).length,
+        };
+      },
+      marinaDiagnostics: () => this.viceMarina.diagnostics(),
       robotaxi: () => {
         let e = this.robotaxi,
           t = e.autopilot;
@@ -1837,7 +2401,7 @@ var gameApp = new (class {
           own: e.own?.kind ?? null,
           taxiOn: e.taxiOn,
           job: e.job
-            ? { phase: e.job.phase, from: e.job.from.id, to: e.job.to.id, person: e.job.person, stars: e.job.stars }
+            ? { phase: e.job.phase, from: e.job.from.id, to: e.job.to.id, person: e.job.person, stars: e.job.stars, fare: e.job.fare, metres: e.job.metres, seconds: e.job.seconds, timer: e.job.timer }
             : null,
           cab: e.cab
             ? {
@@ -1860,14 +2424,157 @@ var gameApp = new (class {
         };
       },
       drive: (e) => this.robotaxi.driveTo(PLACES.find((t) => t.id === e)),
+      cancelAutopilot: () => this.robotaxi.cancel(),
+      cybercabStopDiagnostics: (routeStopId = null) => {
+        const stops = PLACES.filter((place) => place.sourceStopId);
+        const origin = PLACES.find((place) => place.id === 'vc_ocean_s');
+        const pose = origin ? { x: origin.x, z: origin.z, heading: 0 } : this.robotaxi.ownPose();
+        const laneChecks = stops.map((place) => {
+          const candidates = this.net.places(place.x, place.z, 120);
+          const nearest = candidates[0] ?? null;
+          return {
+            id: place.sourceStopId,
+            name: place.name,
+            laneAccess: !!nearest,
+            laneDistance: nearest?.dist ?? null,
+            laneId: nearest?.lane ?? null,
+          };
+        });
+        const selected = routeStopId
+          ? stops.find((place) => place.sourceStopId === routeStopId)
+          : null;
+        const route = selected ? cT(this.net, pose, selected) : null;
+        return {
+          count: stops.length,
+          totemCount: this.vice?.cityDiagnostics?.().placedRobotaxiStopTotemCount ?? 0,
+          stops: laneChecks,
+          route: selected
+            ? { id: selected.sourceStopId, routeable: !!route, metres: route?.metres ?? null }
+            : null,
+        };
+      },
+      cybercabCurbDiagnostics: (zoneId = null) => {
+        const zones = CYBERCAB_CURB_ZONES.map((zone) => {
+          const point = zone.curbPoints[Math.floor(zone.curbPoints.length / 2)];
+          const lane = this.net.places(point.x, point.z, 12)[0] ?? null;
+          const destination = nearestCybercabCurbPlace(point.x, point.z, 4);
+          return {
+            id: zone.id,
+            roadId: zone.roadId,
+            laneAccess: !!lane,
+            laneDistance: lane?.dist ?? null,
+            selectedZoneId: destination?.curbPickupZoneId ?? null,
+            curbPoint: point,
+            sidewalkPoint: destination?.sidewalkPosition ?? null,
+          };
+        });
+        const selected = zoneId ? CYBERCAB_CURB_ZONES.find((zone) => zone.id === zoneId) : null;
+        const point = selected?.curbPoints[Math.floor(selected.curbPoints.length / 2)];
+        const destination = point ? nearestCybercabCurbPlace(point.x, point.z, 4) : null;
+        const origin = PLACES.find((place) => place.id === 'vc_ocean_s');
+        const pose = origin ? { x: origin.x, z: origin.z, heading: 0 } : this.robotaxi.ownPose();
+        const route = destination ? cT(this.net, pose, destination) : null;
+        return {
+          count: CYBERCAB_CURB_ZONES.length,
+          zones,
+          route: selected
+            ? {
+                id: selected.id,
+                selectedZoneId: destination?.curbPickupZoneId ?? null,
+                routeable: !!route,
+                metres: route?.metres ?? null,
+              }
+            : null,
+        };
+      },
       order: (e) => this.robotaxi.order(PLACES.find((t) => t.id === e) ?? null),
+      boardRobotaxi: () => this.boardCab(),
+      setRobotaxiDestination: (id) => this.robotaxi.cabDestination(PLACES.find((place) => place.id === id)),
+      startRobotaxiRide: () => this.robotaxi.startRide(),
+      leaveRobotaxi: () => this.leaveCab(),
       summon: () => this.robotaxi.summon(),
       park: () => this.robotaxi.park(),
       taxi: (e) => this.robotaxi.setTaxi(e),
+      seedTaxiRandom: () => {
+        this.robotaxi.random = () => 0.5;
+        return true;
+      },
+      setTaxiTestDestination: (id) => {
+        const job = this.robotaxi.job;
+        const destination = PLACES.find((place) => place.id === id);
+        if (!job || !destination) return false;
+        const route = cT(
+          this.net,
+          { x: job.person.x, z: job.person.z, heading: job.person.heading },
+          destination,
+        );
+        if (!route) return false;
+        job.to = destination;
+        job.metres = route.metres;
+        job.fare = Math.round(120 + route.metres * 1.1);
+        return true;
+      },
       traffic: (e) => this.applySettings({ traffic: e }),
       setting: (e) => this.applySettings(e),
       perceive: () => this.perceive(),
       sounds: () => this.audio.loaded,
+      openGarage: () => this.openGarage(),
+      renderRobotaxi: () => this.presentCab(0, 1),
+      assetDiagnostics: () => ({
+        loadedViceModels: [...viceAssets.models.keys()].sort(),
+        viceDataLoaded: !!viceAssets.data,
+      }),
+      garageDiagnostics: () => ({
+        open: !!this.garageUi?.isOpen,
+        tab: this.garageUi?.tab ?? null,
+        dealer: this.garageUi?.dealer ?? null,
+        ownedCars: this.save.cars.length,
+        capacity: this.save.capacity,
+        preview: this.garageUi?.show ? {
+          id: this.garageUi.show.spec?.id ?? null,
+          hasExternalModel: !!this.garageUi.show.externalModel,
+          assetName: this.garageUi.show.externalModel?.userData?.assetName ?? null,
+        } : null,
+      }),
+      vehicleDiagnostics: () => {
+        const describe = (visual) => visual ? {
+          id: visual.spec?.id ?? null,
+          assetName: visual.externalModel?.userData?.assetName ?? null,
+          hasExternalModel: !!visual.externalModel,
+          policeLightbar: !!visual.policeLightbar,
+          visible: !!visual.root.visible,
+        } : null;
+        return {
+          dealership: VEHICLES.filter((vehicle) => vehicle.assetModel).map((vehicle) => ({
+            id: vehicle.id,
+            assetModel: vehicle.assetModel,
+            sourcePresetId: vehicle.sourcePresetId,
+          })),
+          preview: describe(this.garageUi?.show),
+          player: describe(this.model),
+          robotaxi: {
+            assetName: this.cabModel?.externalModel?.userData?.assetName ?? null,
+            hasExternalModel: !!this.cabModel?.externalModel,
+            visible: !!this.cabModel?.root.visible,
+            wheelRigCount: this.cabModel?.wheels?.length ?? 0,
+            animatedWheelRigVisible: !!this.cabModel?.wheels?.length
+              && this.cabModel.wheels.every((wheel) => wheel.pivot.parent === this.cabModel.root && wheel.pivot.visible),
+          },
+          robotaxiActive: !!this.robotaxi?.cab,
+          policeSirenActive: this.policeSirenActive,
+          policeLightbar: this.model?.policeLightbarDiagnostics?.() ?? null,
+          loadedAudioBuffers: this.audio.loaded,
+          sirenAudio: {
+            ready: !!this.audio.ctx,
+            wailLoaded: this.audio.buffers.has('sirenWail'),
+            yelpLoaded: this.audio.buffers.has('sirenYelp'),
+          },
+        };
+      },
+      funds: (amount) => {
+        this.save.money = Math.max(0, Number(amount) || 0);
+        this.persist();
+      },
       renderInfo: () => ({
         calls: this.renderer.gl.info.render.calls,
         triangles: this.renderer.gl.info.render.triangles,
@@ -1880,15 +2587,17 @@ var gameApp = new (class {
     };
   }
 })(document.querySelector(`#view`), document.querySelector(`#ui`));
-export const gameReady = gameApp.start();
-gameReady.then(
+export const gameReady = gameApp.start().then(
   () => {
     new URLSearchParams(location.search).has(`debug`) && Object.assign(window, { bayside: gameApp.debugApi() });
+    reportLoading({ phase: 'ready', label: 'Ready', progress: 1, detail: 'BAYSIDE is ready.' });
   },
   (e) => {
     console.error(e);
     let t = document.querySelector(`#title .note`);
-    t &&
-      (t.textContent = `The game could not start: ${e instanceof Error ? e.message : String(e)}. It needs a browser with WebGL 2.`);
+    const message = e instanceof Error ? e.message : String(e);
+    t && (t.textContent = `The game could not start: ${message}. It needs a browser with WebGL 2.`);
+    reportLoading({ phase: 'error', label: 'Startup failed', progress: 0.9, detail: message });
+    throw e;
   },
 );

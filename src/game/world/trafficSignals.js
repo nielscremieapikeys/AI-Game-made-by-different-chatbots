@@ -11,14 +11,50 @@ import {
 import RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from '../core/geometry.js';
 import { ROAD_GRID_NODES } from './layout.js';
+import { VICE, VICE_JUNCTIONS, VICE_SIGNALS } from './viceLayout.js';
+import SUPPLEMENTAL_POLES from '../../world/data/cybercab/expansion-traffic-light-poles.json';
 import { SC, wC, xC } from '../traffic/laneNetwork.js';
 import { bD, yD } from '../traffic/trafficCars.js';
 export var TrafficSignals = class {
   signs;
   signals;
   lamps = new Map();
+  viceSignalHeads = 0;
+  viceCrosswalkApproaches = 0;
+  mappedSupplementalPoles = 0;
   constructor(e, t, n, r) {
-    let i = (function (e) {
+        const supplementalByArm = new Map();
+    const groupedPoles = new Map();
+    for (const pole of SUPPLEMENTAL_POLES) {
+      if (!groupedPoles.has(pole.intersectionId)) groupedPoles.set(pole.intersectionId, []);
+      groupedPoles.get(pole.intersectionId).push(pole);
+    }
+    for (const poles of groupedPoles.values()) {
+      const centreX = poles.reduce((sum, pole) => sum + pole.position.x, 0) / poles.length;
+      const centreZ = poles.reduce((sum, pole) => sum + pole.position.z, 0) / poles.length;
+      const worldX = VICE.ox + centreX;
+      const worldZ = VICE.oz + centreZ;
+      const node = VICE_JUNCTIONS.reduce((nearest, candidate) => {
+        const current = Math.hypot(candidate.x - worldX, candidate.z - worldZ);
+        return !nearest || current < nearest.distance ? { candidate, distance: current } : nearest;
+      }, null);
+      if (!node || node.distance > 12) continue;
+      const junction = ROAD_GRID_NODES.indexOf(node.candidate);
+      if (junction < 0) continue;
+      for (const pole of poles) {
+        const arm = pole.approach.toLowerCase();
+        if (!['n', 's', 'e', 'w'].includes(arm)) continue;
+        supplementalByArm.set(`${junction}:${arm}`, {
+          id: pole.id,
+          x: VICE.ox + pole.position.x,
+          z: VICE.oz + pole.position.z,
+          poleHeight: pole.poleHeightMeters,
+          mountHeight: pole.mountHeightMeters,
+        });
+      }
+    }
+    this.mappedSupplementalPoles = supplementalByArm.size;
+    let i = (function (e, supplementalByArm) {
       let t = [],
         n = [];
       ROAD_GRID_NODES.forEach((e, r) => {
@@ -29,8 +65,17 @@ export var TrafficSignals = class {
             c = Math.atan2(a, o),
             l = SC(r, i);
           if (l === `signal`) {
-            let [e, t] = s(9.6);
-            n.push({ junction: r, arm: i, x: e, z: t });
+            const sourcePole = supplementalByArm.get(`${r}:${i}`);
+            const [e, t] = sourcePole ? [sourcePole.x, sourcePole.z] : s(9.6);
+            n.push({
+              junction: r,
+              arm: i,
+              x: e,
+              z: t,
+              poleHeight: sourcePole?.poleHeight ?? 3.6,
+              mountHeight: sourcePole?.mountHeight ?? 3.9,
+              sourcePoleId: sourcePole?.id ?? null,
+            });
           }
           if (l === `stop`) {
             let [e, n] = s(10.5);
@@ -69,7 +114,7 @@ export var TrafficSignals = class {
         ),
         { signs: t, signals: n }
       );
-    })(n);
+    })(n, supplementalByArm);
     ((this.signs = i.signs), (this.signals = i.signals));
     let a = [],
       o = [],
@@ -100,15 +145,17 @@ export var TrafficSignals = class {
     }
     let f = new Map();
     for (let e of this.signals) {
-      let t = l(e.x, e.z, 3.6),
-        [n, r] = yD[e.arm],
-        i = Math.atan2(n, r);
-      (a.push(new BoxGeometry(0.42, 1.15, 0.32).rotateY(i).translate(e.x, t + 3.9, e.z)),
-        [`red`, `amber`, `green`].forEach((a, o) => {
-          let s = `${e.junction}:${e.arm === `n` || e.arm === `s` ? `n` : `e`}:${a}`,
-            c = new CircleGeometry(0.13, 16).rotateY(i).translate(e.x + n * 0.17, t + 4.25 - o * 0.34, e.z + r * 0.17);
-          (f.get(s) ?? f.set(s, []).get(s)).push(c);
-        }));
+      const base = l(e.x, e.z, e.poleHeight ?? 3.6);
+      const [n, r] = yD[e.arm];
+      const i = Math.atan2(n, r);
+      const mountHeight = e.mountHeight ?? 3.9;
+      a.push(new BoxGeometry(0.42, 1.15, 0.32).rotateY(i).translate(e.x, base + mountHeight, e.z));
+      [`red`, `amber`, `green`].forEach((colour, index) => {
+        const key = `${e.junction}:${e.arm === `n` || e.arm === `s` ? `n` : `e`}:${colour}`;
+        const geometry = new CircleGeometry(0.13, 16).rotateY(i)
+          .translate(e.x + n * 0.17, base + mountHeight + 0.35 - index * 0.34, e.z + r * 0.17);
+        (f.get(key) ?? f.set(key, []).get(key)).push(geometry);
+      });
     }
     for (let [t, n] of f) {
       let r = new MeshStandardMaterial({
@@ -118,6 +165,29 @@ export var TrafficSignals = class {
       });
       (this.lamps.set(t, r), e.add(new Mesh(mergeGeometries(n), r)));
     }
+    // Zebra crossings on every approach of the Cybercab's 16 signalised junctions.
+    // The existing lane controller and signal-cycle state remain authoritative.
+    const viceSignalKeys = new Set(VICE_SIGNALS);
+    for (const node of VICE_JUNCTIONS) {
+      if (!viceSignalKeys.has(`${node.x},${node.z}`)) continue;
+      for (const arm of [`n`, `s`, `e`, `w`]) {
+        if (!node.open[arm]) continue;
+        const [dx, dz] = yD[arm];
+        const heading = Math.atan2(dx, dz);
+        const centreX = node.x + dx * 6.4;
+        const centreZ = node.z + dz * 6.4;
+        for (let stripe = 0; stripe < 6; stripe++) {
+          const geometry = new PlaneGeometry(6.7, 0.34).rotateX(-Math.PI / 2);
+          geometry.translate(0, 0, (stripe - 2.5) * 0.62);
+          o.push(geometry.rotateY(heading).translate(centreX, 3.068, centreZ));
+        }
+        this.viceCrosswalkApproaches++;
+      }
+    }
+    this.viceSignalHeads = this.signals.filter((signal) => {
+      const node = ROAD_GRID_NODES[signal.junction];
+      return node && viceSignalKeys.has(`${node.x},${node.z}`);
+    }).length;
     for (let e of r.lanes) {
       if (!e.end || e.end.control === `none`) continue;
       let t = e.pts[e.pts.length - 1],
@@ -164,6 +234,17 @@ export var TrafficSignals = class {
       ),
       p(s, new MeshStandardMaterial({ color: 0xcfc8ba, roughness: 0.85 }), !0),
       p(c, new MeshStandardMaterial({ color: 5208636, roughness: 0.95 }), !1));
+  }
+  diagnostics() {
+    return {
+      totalSignalHeads: this.signals.length,
+      viceSignalJunctions: VICE_SIGNALS.length,
+      viceSignalHeads: this.viceSignalHeads,
+      supplementalSourcePoles: SUPPLEMENTAL_POLES.length,
+      mappedSupplementalPoles: this.mappedSupplementalPoles,
+      viceCrosswalkApproaches: this.viceCrosswalkApproaches,
+      viceCrosswalkStripes: this.viceCrosswalkApproaches * 6,
+    };
   }
   update(e) {
     for (let [t, n] of this.lamps) {

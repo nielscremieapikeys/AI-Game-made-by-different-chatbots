@@ -13,16 +13,37 @@ const server = http.createServer((req, res) => {
 server.listen(0, async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  const script = process.env.SMOKE_SCRIPT ? require(path.resolve(process.env.SMOKE_SCRIPT)) : null;
+  if (script?.manualRaf && process.env.SMOKE_NATIVE_RAF !== '1') {
+    await page.addInitScript(() => {
+      let nextId = 1;
+      const callbacks = new Map();
+      let timestamp = null;
+      window.requestAnimationFrame = (callback) => {
+        const id = nextId++;
+        callbacks.set(id, callback);
+        return id;
+      };
+      window.cancelAnimationFrame = (id) => callbacks.delete(id);
+      window.__smokeFrame = () => {
+        const pending = [...callbacks.values()];
+        callbacks.clear();
+        if (!pending.length) return false;
+        timestamp = timestamp === null ? performance.now() : timestamp + 16;
+        for (const callback of pending) callback(timestamp);
+        return true;
+      };
+    });
+  }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.stack || e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
   await page.goto(`http://localhost:${server.address().port}/?debug`);
   let ready = true;
-  await page.waitForFunction(() => window.bayside, null, { timeout: 120000 }).catch(() => (ready = false));
-  await page.screenshot({ path: `${out}/title.png` });
-  const script = process.env.SMOKE_SCRIPT ? require(path.resolve(process.env.SMOKE_SCRIPT)) : null;
+  await page.waitForFunction(() => window.bayside, null, { timeout: 120000, polling: 100 }).catch(() => (ready = false));
+  if (process.env.CAPTURE_SMOKE_SCREENSHOTS === '1') await page.screenshot({ path: `${out}/title.png`, timeout: 90000 });
   if (ready && script) await script(page, out).catch((e) => errors.push('script: ' + e.stack));
   console.log(JSON.stringify({ ready, errors: errors.slice(0, 12) }, null, 1));
   await browser.close();

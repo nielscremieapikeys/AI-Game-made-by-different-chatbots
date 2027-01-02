@@ -8,6 +8,13 @@ import { environmentState } from '../traffic/laneNetwork.js';
 import { bT, xT, yT } from '../ui/mapDrawing.js';
 import { mA, pA } from './robotaxiModel.js';
 import { bA } from '../render/water.js';
+
+// The source SI tunes are preserved on each vehicle. Rapier's raycast chassis is
+// a simpler single-body approximation, so its spring rates need a modest adapter
+// scale to keep the current collider envelope supported instead of belly-sliding.
+// Damping scales by sqrt(k) to preserve approximately the same damping ratio.
+export const CYBERCAB_RAPIER_SPRING_SCALE = 1.5;
+export const CYBERCAB_RAPIER_DAMPING_SCALE = Math.sqrt(CYBERCAB_RAPIER_SPRING_SCALE);
 export var VehiclePhysics = class {
   world;
   spec;
@@ -47,8 +54,13 @@ export var VehiclePhysics = class {
         return {
           torque: e.torque * n * (0.55 + 0.45 * t.condition),
           brakeForce: e.brakeForce * (t.parts.brakes === `brakes.sport` ? 1.3 : 1),
-          stiffness: e.stiffness * (r ? 1.25 : 1),
-          restLength: e.travel + 0.12 - (r ? 0.035 : 0),
+          // Rapier multiplies wheel spring/damper coefficients by chassis mass.
+          // Convert the source SI rates here so the resulting forces remain in N.
+          stiffness: e.sourceSuspension
+            ? (((e.sourceSuspension.front.springRateNpm + e.sourceSuspension.rear.springRateNpm) / 2) / e.mass) *
+              CYBERCAB_RAPIER_SPRING_SCALE
+            : e.stiffness * (r ? 1.25 : 1),
+          restLength: e.sourceSuspension?.restLengthM ?? (e.travel + 0.12 - (r ? 0.035 : 0)),
           grip: a,
           rearDownforce: o === `spoiler.wing` ? 1.1 : o === `spoiler.lip` ? 0.4 : 0,
           drag: e.drag * (o === `spoiler.wing` ? 1.08 : 1),
@@ -105,11 +117,27 @@ export var VehiclePhysics = class {
         [-b, -x],
       ];
     (S.forEach(([e, n], r) => {
+      const axleTune = t.sourceSuspension ? (r < 2 ? t.sourceSuspension.front : t.sourceSuspension.rear) : null;
+      const springStiffness = axleTune
+        ? (axleTune.springRateNpm / d) * CYBERCAB_RAPIER_SPRING_SCALE
+        : this.tuned.stiffness;
+      const compressionDamping = axleTune
+        ? (axleTune.bumpDampingNspm / d) * CYBERCAB_RAPIER_DAMPING_SCALE
+        : 0.64 * Math.sqrt(this.tuned.stiffness);
+      const reboundDamping = axleTune
+        ? (axleTune.reboundDampingNspm / d) * CYBERCAB_RAPIER_DAMPING_SCALE
+        : Math.sqrt(this.tuned.stiffness);
+      // Rapier exposes one symmetric travel limit; use the larger source-side
+      // excursion rather than summing compression and droop into extra travel.
+      const maxTravel = t.sourceSuspension
+        ? Math.max(t.sourceSuspension.maxCompressionM, t.sourceSuspension.maxDroopM)
+        : t.travel;
       (this.vc.addWheel({ x: e, y, z: n }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, _, t.wheelRadius),
-        this.vc.setWheelSuspensionStiffness(r, this.tuned.stiffness),
-        this.vc.setWheelSuspensionCompression(r, 0.64 * Math.sqrt(this.tuned.stiffness)),
-        this.vc.setWheelSuspensionRelaxation(r, +Math.sqrt(this.tuned.stiffness)),
-        this.vc.setWheelMaxSuspensionTravel(r, t.travel),
+        this.vc.setWheelSuspensionRestLength(r, _),
+        this.vc.setWheelSuspensionStiffness(r, springStiffness),
+        this.vc.setWheelSuspensionCompression(r, compressionDamping),
+        this.vc.setWheelSuspensionRelaxation(r, reboundDamping),
+        this.vc.setWheelMaxSuspensionTravel(r, maxTravel),
         this.vc.setWheelMaxSuspensionForce(r, d * 25),
         this.vc.setWheelSideFrictionStiffness(r, 1));
     }),
@@ -274,23 +302,30 @@ export var vA = class {
     return n;
   }
   roadDistance(e, t) {
-    let n = 1 / 0;
-    for (let r of this.near(e, t).values()) n = Math.min(n, r.dist);
-    return n;
+    return this.sample(e, t).roadDist;
   }
-  heightAt(e, t) {
+  /**
+   * Samples terrain height and nearest-road distance in one spatial query.
+   * Terrain cell generation needs both values at every lattice point.
+   */
+  sample(e, t) {
     let n = xT(e, t),
       r = 0,
       i = 0,
-      a = 0;
+      a = 0,
+      d = 1 / 0;
     for (let [n, o] of this.near(e, t)) {
+      if (o.dist < d) d = o.dist;
       let e = this.roads[n].halfTotal + 6,
         t = 1 - Ex(e, e + 26, o.dist);
       if (t <= 0) continue;
       let s = t ** 4 + 1e-6;
       ((r += o.y * s), (i += s), (a = Math.max(a, t)));
     }
-    return a > 0 ? Tx(n, r / i, a) : n;
+    return { height: a > 0 ? Tx(n, r / i, a) : n, roadDist: d };
+  }
+  heightAt(e, t) {
+    return this.sample(e, t).height;
   }
   surfaceAt(e, t) {
     if (yA(e, t)) return `asphalt`;

@@ -1,4 +1,109 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+// The source archive provides one shared Cybercab chassis tune in three presets.
+// Values below adapt the three SI presets to the existing Bayside vehicle-controller
+// input scale; the source preset records remain unchanged in src/world/cybercab-presets.ts.
+const cybercabShape = (length, width, height, style = 'sport') => {
+  const top = style === 'suv'
+    ? [[-1, 1.02], [-0.82, height * 0.78], [-0.36, height * 0.91], [0.3, height * 0.9], [0.78, height * 0.76], [1, 0.88]]
+    : style === 'police'
+      ? [[-1, 0.82], [-0.82, height * 0.73], [-0.36, height * 0.86], [0.3, height * 0.86], [0.78, height * 0.74], [1, 0.72]]
+      : [[-1, 0.62], [-0.82, height * 0.72], [-0.36, height * 0.96], [0.3, height * 0.96], [0.78, height * 0.72], [1, 0.56]];
+  return {
+    length, width, sill: style === 'suv' ? 0.3 : 0.2,
+    plan: [[-1, 0.82], [-0.86, 0.96], [-0.42, 1], [0.38, 0.99], [0.84, 0.93], [1, 0.72]],
+    // VehiclePhysics creates a rounded cabin collider with an 0.08 m bevel.
+    // Keep at least 0.24 m between the roof and the lower body hull so every
+    // rounded half-extent remains valid in Rapier's shape queries.
+    top: top.map(([position, y]) => [position, Math.min(y, height - 0.24)]),
+    cabin: {
+      rearBase: -0.78, rearRoof: -0.48, frontRoof: 0.08, frontBase: 0.46,
+      roof: height, tumble: style === 'suv' ? 0.8 : 0.72,
+      pillars: style === 'suv' ? [-0.5, -0.1] : [-0.42, -0.08],
+    },
+  };
+};
+
+const cybercabVehicle = (config) => ({
+  id: config.id,
+  name: config.name,
+  category: config.category,
+  price: config.price,
+  blurb: config.blurb,
+  mass: config.mass,
+  drivetrain: config.drivetrain,
+  torque: config.torque,
+  redline: config.redline,
+  gears: [1],
+  finalDrive: config.finalDrive,
+  brakeForce: config.brakeForce,
+  maxSteer: config.maxSteer,
+  grip: config.grip,
+  drag: config.drag,
+  wheelRadius: config.wheelRadius,
+  wheelWidth: 0.235,
+  wheelbase: config.wheelbase,
+  track: config.track,
+  comHeight: config.comHeight,
+  stiffness: config.stiffness,
+  travel: config.travel,
+  shape: cybercabShape(config.length, config.width, config.height, config.style),
+  sound: { cylinders: 4, wave: 'sine', tone: config.soundTone },
+  defaultPaint: config.paint,
+  assetModel: config.assetModel,
+  sourcePresetId: config.sourcePresetId,
+  sourceSuspension: config.sourceSuspension,
+  electric: true,
+  ...(config.police ? { police: true } : {}),
+});
+
+const CYBERCAB_VEHICLES = [
+  cybercabVehicle({
+    id: 'cybercab-sport', name: 'Aurum GT', category: 'Sports', price: 58000,
+    blurb: 'Electric performance coupe with the original Aurum Cybercab body model.',
+    mass: 1380, drivetrain: 'rwd', torque: 430, redline: 18000, finalDrive: 8.5,
+    brakeForce: 11500, maxSteer: 0.59, grip: 1.72, drag: 0.42,
+    wheelRadius: 0.34, wheelbase: 2.5, track: 1.64, comHeight: 0.36,
+    stiffness: 34, travel: 0.26, length: 4.5, width: 1.95, height: 1.22,
+    style: 'sport', soundTone: 2.2, paint: '#c7d4df', assetModel: 'aurum_cab', sourcePresetId: 'sportsCar',
+    sourceSuspension: {
+      restLengthM: 0.26, maxCompressionM: 0.09, maxDroopM: 0.07,
+      front: { springRateNpm: 62000, bumpDampingNspm: 4600, reboundDampingNspm: 6600, antiRollBarNpm: 22000 },
+      rear: { springRateNpm: 68000, bumpDampingNspm: 4800, reboundDampingNspm: 7000, antiRollBarNpm: 18000 },
+      bumpStopStartRatio: 0.8, bumpStopRateNpm: 320000,
+    },
+  }),
+  cybercabVehicle({
+    id: 'cybercab-suv', name: 'Coastal Cyber SUV', category: 'SUV', price: 112000,
+    blurb: 'All-wheel-drive coastal electric SUV with a high-travel chassis.',
+    mass: 2350, drivetrain: 'awd', torque: 520, redline: 16000, finalDrive: 8.2,
+    brakeForce: 10500, maxSteer: 0.56, grip: 1.55, drag: 0.5,
+    wheelRadius: 0.39, wheelbase: 2.95, track: 1.7, comHeight: 0.68,
+    stiffness: 28, travel: 0.38, length: 4.95, width: 2, height: 1.75,
+    style: 'suv', soundTone: 1.9, paint: '#65736a', assetModel: 'traffic_suv_coastal', sourcePresetId: 'suv',
+    sourceSuspension: {
+      restLengthM: 0.38, maxCompressionM: 0.16, maxDroopM: 0.13,
+      front: { springRateNpm: 42000, bumpDampingNspm: 3800, reboundDampingNspm: 5600, antiRollBarNpm: 9000 },
+      rear: { springRateNpm: 40000, bumpDampingNspm: 3600, reboundDampingNspm: 5400, antiRollBarNpm: 7000 },
+      bumpStopStartRatio: 0.8, bumpStopRateNpm: 320000,
+    },
+  }),
+  cybercabVehicle({
+    id: 'cybercab-police', name: 'Miami Police Interceptor', category: 'Police', price: 128000,
+    blurb: 'High-performance electric AWD interceptor with a roof lightbar.',
+    mass: 1950, drivetrain: 'awd', torque: 560, redline: 17500, finalDrive: 8.5,
+    brakeForce: 13500, maxSteer: 0.59, grip: 1.62, drag: 0.43,
+    wheelRadius: 0.36, wheelbase: 2.9, track: 1.66, comHeight: 0.46,
+    stiffness: 34, travel: 0.3, length: 5, width: 1.98, height: 1.5,
+    style: 'police', soundTone: 2.1, paint: '#f0f2f4', assetModel: 'traffic_sedan_miami', sourcePresetId: 'policeInterceptor', police: true,
+    sourceSuspension: {
+      restLengthM: 0.3, maxCompressionM: 0.11, maxDroopM: 0.09,
+      front: { springRateNpm: 64000, bumpDampingNspm: 5200, reboundDampingNspm: 7600, antiRollBarNpm: 24000 },
+      rear: { springRateNpm: 60000, bumpDampingNspm: 5000, reboundDampingNspm: 7400, antiRollBarNpm: 20000 },
+      bumpStopStartRatio: 0.8, bumpStopRateNpm: 320000,
+    },
+  }),
+];
+
 export var VEHICLES = [
   {
     id: `marlin`,
@@ -459,6 +564,7 @@ export var VEHICLES = [
     sound: { cylinders: 4, wave: `sine`, tone: 2.6 },
     defaultPaint: `#c9473d`,
   },
+  ...CYBERCAB_VEHICLES,
 ];
 export function r7(e) {
   let t = VEHICLES.find((t) => t.id === e);
