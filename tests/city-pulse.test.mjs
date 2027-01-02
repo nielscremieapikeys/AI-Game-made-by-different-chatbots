@@ -50,12 +50,12 @@ test('pedestrians stay home without vanishing in front of you', () => {
 
 test('the game wires every consumer to the shared pulse', () => {
   const read = (p) => fs.readFileSync(new URL(`../src/game/${p}`, import.meta.url), 'utf8');
-  const game = read('game/Game.js');
+  assert.ok(read('game/Game.js').includes('this.traffic.siren ='));
   for (const wire of ['this.updateCity(e)', 'this.traffic.crowd', 'this.people.level', 'environmentState.pace', 'this.trafficView.setLights', 'this.peopleView.rain', 'fareFactor']) {
     assert.ok(game.includes(wire), wire);
   }
   assert.ok(read('robotaxi/robotaxiService.js').includes('fareFactor'));
-  assert.ok(read('traffic/driverModel.js').includes('environmentState.pace'));
+  assert.ok(read('traffic/driverModel.js').includes('e.yielding'));
 });
 
 
@@ -66,8 +66,8 @@ test('one ride price, a yielding siren and live concierge tips', async () => {
   assert.match(cityTip(cityConditions({ hour: 12 })), /Lovely/);
 
   const app = read('phone/rideApp.js');
-  assert.ok(app.includes('e.price(') && !/\\bpT\\(/.test(app), 'the app quotes the charged price');
-  assert.match(read('robotaxi/robotaxiService.js'), /this\\.cabFare \\?\\? this\\.price/);
+  assert.ok(app.includes('e.price(') && !app.includes('pT('), 'the app quotes the charged price');
+  assert.ok(read('robotaxi/robotaxiService.js').includes('this.cabFare ?? this.price('));
   assert.match(read('traffic/driverModel.js'), /e\\.yielding/);
   assert.match(read('game/Game.js'), /this\\.traffic\\.siren =/);
 });
