@@ -2,7 +2,7 @@ import './styles/game.css';
 import './styles/loading.css';
 import { createLoadingScreen } from './loading/loadingScreen.js';
 import { subscribeLoading } from './loading/loadingBus.js';
-import { startVideoCinematic } from './loading/videoCinematicPlayer.js';
+import { startFilmCinematic } from './loading/filmCinematicPlayer.js';
 
 const screen = createLoadingScreen();
 let cinematic = null;
@@ -12,14 +12,14 @@ function report(progress, label, detail) {
 }
 
 async function boot() {
-  report(0.02, 'Preparing the BAYSIDE cinematic', 'Seven original moving scenes are starting while the world is prepared.');
+  report(0.02, 'Preparing the BAYSIDE film', 'Photorealistic film frames are rolling while the island is prepared.');
 
   try {
-    cinematic = startVideoCinematic(document.querySelector('#cinematic'), {
+    cinematic = startFilmCinematic(document.querySelector('#cinematic'), {
       onSceneChange: (scene) => screen.scene(scene),
       onError: (error) => {
-        console.warn('Cinematic video fallback:', error);
-        screen.fallback('A cinematic clip could not be decoded. The loading screen is continuing.');
+        console.warn('Cinematic film fallback:', error);
+        screen.fallback('A film frame could not be loaded. The loading screen is continuing.');
       },
     });
   } catch (error) {

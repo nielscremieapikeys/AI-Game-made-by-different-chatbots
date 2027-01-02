@@ -7,6 +7,7 @@ export function createLoadingScreen(root = document) {
   const screen = root.querySelector('#loading-screen');
   const media = root.querySelector('#cinematic');
   const phase = root.querySelector('#loading-phase');
+  const caption = root.querySelector('#loading-caption');
   const detail = root.querySelector('#loading-detail');
   const percent = root.querySelector('#loading-percent');
   const progress = root.querySelector('#loading-progress');
@@ -27,12 +28,11 @@ export function createLoadingScreen(root = document) {
   function scene(event = {}) {
     if (complete || !screen) return;
     screen.dataset.scene = event.id || '';
-    if (detail && event.name) {
-      detail.textContent = `${event.name} · original Blender cinematic`;
-    }
+    if (caption && event.name) caption.textContent = event.name;
+    if (detail && event.caption) detail.textContent = event.caption;
   }
 
-  function fallback(message = 'Original cinematic unavailable; showing a poster fallback.') {
+  function fallback(message = 'Film still unavailable; showing a poster fallback.') {
     if (complete || !screen) return;
     screen.classList.add('is-fallback');
     media?.classList.add('is-fallback');
@@ -40,7 +40,9 @@ export function createLoadingScreen(root = document) {
       media.hidden = false;
       media.dataset.fallback = 'true';
       if (!media.style.backgroundImage) {
-        media.style.backgroundImage = 'url("./assets/cinematic/01-island-arrival.jpg")';
+        media.style.backgroundImage = 'url("./assets/cinematic/film/01-coast-boulevard.jpg")';
+        media.style.backgroundSize = 'cover';
+        media.style.backgroundPosition = 'center';
       }
     }
     if (detail) detail.textContent = message;
