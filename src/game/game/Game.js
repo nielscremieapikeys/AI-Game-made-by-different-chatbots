@@ -2487,7 +2487,7 @@ var gameApp = new (class {
             : null,
         };
       },
-      order: (e) => this.robotaxi.order(PLACES.find((t) => t.id === e) ?? null),
+      order: (e, vehicleId = `cybercab`) => this.robotaxi.order(PLACES.find((t) => t.id === e) ?? null, vehicleId),
       boardRobotaxi: () => this.boardCab(),
       setRobotaxiDestination: (id) => this.robotaxi.cabDestination(PLACES.find((place) => place.id === id)),
       startRobotaxiRide: () => this.robotaxi.startRide(),
@@ -2537,6 +2537,7 @@ var gameApp = new (class {
         } : null,
       }),
       vehicleDiagnostics: () => {
+        const robotaxiModel = this.activeCabModel();
         const describe = (visual) => visual ? {
           id: visual.spec?.id ?? null,
           assetName: visual.externalModel?.userData?.assetName ?? null,
@@ -2553,12 +2554,12 @@ var gameApp = new (class {
           preview: describe(this.garageUi?.show),
           player: describe(this.model),
           robotaxi: {
-            assetName: this.cabModel?.externalModel?.userData?.assetName ?? null,
-            hasExternalModel: !!this.cabModel?.externalModel,
-            visible: !!this.cabModel?.root.visible,
-            wheelRigCount: this.cabModel?.wheels?.length ?? 0,
-            animatedWheelRigVisible: !!this.cabModel?.wheels?.length
-              && this.cabModel.wheels.every((wheel) => wheel.pivot.parent === this.cabModel.root && wheel.pivot.visible),
+            assetName: robotaxiModel?.externalModel?.userData?.assetName ?? null,
+            hasExternalModel: !!robotaxiModel?.externalModel,
+            visible: !!robotaxiModel?.root.visible,
+            wheelRigCount: robotaxiModel?.wheels?.length ?? 0,
+            animatedWheelRigVisible: !!robotaxiModel?.wheels?.length
+              && robotaxiModel.wheels.every((wheel) => wheel.pivot.parent === robotaxiModel.root && wheel.pivot.visible),
           },
           robotaxiActive: !!this.robotaxi?.cab,
           policeSirenActive: this.policeSirenActive,
