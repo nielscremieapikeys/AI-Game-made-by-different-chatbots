@@ -220,7 +220,7 @@ not necessary for the current budget.
 
 ## 6. Tests and verification
 
-- Current consolidated `main` (2027-01-02, `a658f9e`): `npm test` **232/232 passed** and `npm run build`
+- Current consolidated `main` (2027-01-02, `cf35213`): `npm test` **232/232 passed** and `npm run build`
   **passed**. The detailed counts and browser run below are the historical verification on the original
   branch before consolidation.
 - `tests/pbr-materials.test.mjs` (7 tests):

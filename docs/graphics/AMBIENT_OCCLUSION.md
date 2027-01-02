@@ -179,7 +179,7 @@ samples, a larger radius and a second denoise pass for the cleanest contact deta
 
 ## 6. Verification
 
-- Current consolidated `main` (2027-01-02, `a658f9e`): `npm test` **232/232 passed** and `npm run build`
+- Current consolidated `main` (2027-01-02, `cf35213`): `npm test` **232/232 passed** and `npm run build`
   **passed**, including the GTAO horizon fix. The detailed counts and smoke run below are the historical
   verification on the original branch before consolidation; real-GPU review remains open.
 - `npm test`: **110/110 passed** (105 existing + 5 new tests in `tests/ambient-occlusion.test.mjs`).

@@ -188,7 +188,7 @@ The shader loops keep constant bounds and break on a uniform (`if (float(i) >= o
 
 ## 6. Verification
 
-- Current consolidated `main` (2027-01-02, `a658f9e`): `npm test` **232/232 passed** and `npm run build`
+- Current consolidated `main` (2027-01-02, `cf35213`): `npm test` **232/232 passed** and `npm run build`
   **passed**. The detailed counts and visual checks below are the historical verification on the original
   branch before consolidation.
 - `npm test`: 95/95 passed (82 existing + 13 new tests in `tests/sky-atmosphere.test.mjs`).

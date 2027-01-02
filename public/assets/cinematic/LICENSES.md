@@ -1,8 +1,8 @@
 # BAYSIDE original cinematic provenance
 
-## Active code-drawn loading film
+## Active 3D code-built loading film
 
-The active loading film is drawn live from code by `src/loading/scenes/` and uses **no image, video, font or audio files** (DEC-038). The earlier AI-generated photorealistic JPEG stills under `public/assets/cinematic/film/` and their AI-generation provenance were removed in commit `a658f9e`; they are no longer part of the project or its loading screen. `docs/cinematic/loading-film-preview.jpg` is a screenshot of the game's own code-drawn loading screen.
+The active loading film is built live in real 3D from Three.js primitives by `src/loading/scenes3d/` and uses **no image, video, font or audio files** (DEC-039). The earlier AI-generated photorealistic JPEG stills under `public/assets/cinematic/film/` and their AI-generation provenance were removed in commit `a658f9e`, and the 2D Canvas scenes were replaced by the 3D worlds in `cf35213`; neither is part of the project or its loading screen. `docs/cinematic/loading-film-preview.jpg` is a screenshot of the game's own live 3D loading screen.
 
 ## Archived original Blender cinematic sequences
 

@@ -25,7 +25,7 @@ Rejected: screen-space only (no beams once the sun leaves the frame or hides ful
 "Light shafts: Off" removes every variant. Without a PCF shadow depth texture the volume march is skipped.
 
 ## Verification status
-Unit tests (`tests/god-rays.test.mjs`, 13 tests), the production build and a headless Chromium (SwiftShader) shader/render check passed on the original branch; `tests/god-rays.test.mjs` is part of the 232-test suite passing on consolidated `main` at `a658f9e`. **Not verified:** real-GPU frame time, visual quality on hardware, mobile devices.
+Unit tests (`tests/god-rays.test.mjs`, 13 tests), the production build and a headless Chromium (SwiftShader) shader/render check passed on the original branch; `tests/god-rays.test.mjs` is part of the 232-test suite passing on consolidated `main` at `cf35213`. **Not verified:** real-GPU frame time, visual quality on hardware, mobile devices.
 
 ## Tuning
 All constants are in `GOD_RAY_TUNING`.

@@ -1,6 +1,22 @@
 # Changelog
 
-> Historical entries below 0.9.5 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+> Historical entries below 0.9.6 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+
+## [0.9.6] - 2027-01-02 (main – live 3D Three.js story loading film)
+
+### Added
+- `src/loading/scenes3d/kit.js`: 3D scene-building kit with Three.js primitives (boxes, rounded boxes, spheres, cylinders, cones, capsules, tori, octahedra), an articulated person rig with pivoted arms/legs and heads, instanced 3D block-letter signs, a sky-gradient dome, soft radial-falloff glow billboards, blob shadows, rain lines, palm trees and a portrait-aware perspective camera framer.
+- Four real 3D world builders: `cybercabPickup.js` (dusk waterfront street, neon hotel windows, pod-shaped cybercab with a gull-wing door and seats, waiting/hailing/entering rider, headlight spotlight), `jewelryGetaway.js` (JEWELERS storefront with 3D sign, lit display windows, alarm beacon, rainy street, robber with duffel bag, muscle-style getaway car, tire smoke), `parkPond.js` (sunny pond with lily pads, reeds, stones, ripples, benches, flowers, trees, an elderly couple toss looping breadcrumbs and five ducks plus three ducklings) and `casinoFloor.js` (neon casino room, hanging lamps, four themed slot machines with spinning 3D reel drums, four players, JACKPOT wall sign and topper, coin and confetti fountain, winner arms-up turn).
+- `FilmCinematicPlayer` WebGL pipeline: linear HDR render targets (half-float when available, 2× MSAA), a fullscreen composite shader with smoothstep crossfades, ACES tone mapping, sRGB conversion and vignette; 24 fps pacing, camera drift, reduced-motion static poses, capped DPR/pixels, context-loss handling, diagnostics and full GPU/geometry/material disposal.
+
+### Changed
+- Replaced the 2D canvas scenes and removed `src/loading/scenes/` (sceneKit and four canvas drawers). The film remains asset-free: no image, photo, still, video, font or audio file is loaded.
+- `src/main.js` loads the 3D film player on demand so the entry chunk stays small; film player builds as its own `filmCinematicPlayer` chunk beside the shared Three.js chunk.
+- Updated loading copy to “Live 3D code film · Color · 24 FPS” and “LIVE 3D · BUILT IN CODE”; `loadingScreen.js` and `main.js` fallback text refer to the 3D film; refreshed `docs/cinematic/loading-film-preview.jpg` with a real screenshot of the 3D loading screen.
+
+### Verification
+- `npm test`: **232/232 passed** across 40 files (5 rewritten film tests cover Three.js scene builders, perspective cameras, moving geometry/camera across progress values, portrait framing, primitive-only/no-media checks, removed 2D scenes and stills, timeline continuity, and WebGL player wiring); `npm run build`: passed on `cf35213`.
+- Browser dev-server preview: WebGL 3D loading screen rendered with `webgl-3d`, half-float targets, 2 MSAA, Curb Pickup scene and labels at 8–16%; caption advanced to Afternoon at the Pond at 93% loading; no console errors or warnings. All four 3D scenes and key beats were inspected via a temporary seek page (removed before commit). Full Chromium smoke, real-GPU 60 fps review, loading completion/disposal in the browser, physical phone check and real low-end laptop measurements remain open.
 
 ## [0.9.5] - 2027-01-02 (main – fully code-drawn animated story loading film)
 

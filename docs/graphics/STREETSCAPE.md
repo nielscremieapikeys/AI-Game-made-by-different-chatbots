@@ -70,4 +70,4 @@ Node measurements on the real road graph produced approximately 142–156 draw c
 - Existing source buildings from the legacy Bayside building kit do not have a central footprint registry; avoidance is guaranteed for the registered Vice Coast footprints and road/pedestrian clearance, but legacy building overlap remains a visual review item.
 - Small props intentionally rely on visual placement rather than individual collision proxies; large-object proxies are the bounded physics representation.
 
-Historical verification note: `main`, production and the preview alias were not changed during the original Module 15 branch work. Module 15 is now part of consolidated `main` at `a658f9e`.
+Historical verification note: `main`, production and the preview alias were not changed during the original Module 15 branch work. Module 15 is now part of consolidated `main` at `cf35213`.

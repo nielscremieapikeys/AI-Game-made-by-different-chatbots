@@ -350,7 +350,7 @@ The implementation and runtime material diagnostics are verified at commit `652b
 ## DEC-036 – Loading film uses photorealistic stills with timeline-driven camera drift
 
 **Date:** 2027-01-02
-**Status:** Superseded for active startup by DEC-038; JPEG stills and hero preload removed in `a658f9e`
+**Status:** Superseded for active startup by DEC-039 (via DEC-038); JPEG stills and hero preload removed in `a658f9e`
 
 - The active loading screen plays four original photorealistic film stills (2088×1128 JPEG) from `public/assets/cinematic/film/`: Coastline at Golden Hour, Neon Rain, Marina at Magic Hour and Chasing the Sun. They were generated specifically for the project; no stock footage or third-party inputs are used.
 - `src/loading/filmTimeline.js` defines 6.5-second scenes and a 1.6-second smoothstep crossfade in a seamless 26-second loop. `filmCinematicPlayer.js` uses two stacked `<img>` layers and drives slow zoom/pan from the same clock. Scene-local motion continues through the crossfade and across the cut, so there is no jump. `prefers-reduced-motion` uses static 1.035 framing; an image error triggers the photorealistic poster fallback; `dispose()` cancels frames, removes listeners and image layers.
@@ -368,10 +368,14 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - Culling decisions: keep Three.js frustum culling and spatial batching; do not add browser occlusion-query proxies; retain intentional double-sided materials and default backface culling. Object pooling, speculative math rewrites, Web Workers, KTX2/Basis conversion and extra CDN layers are deferred until profiling shows they are needed.
 - Verification: 14 new tests in `tests/performance-scaling.test.mjs` and `tests/startup-performance.test.mjs`; merged `main` passes 231/231 tests across 40 files and the production build. Real low-end laptop frame-time/GPU-time/memory measurements remain open. Details: `docs/performance/STARTUP_AND_ADAPTIVE_RESOLUTION.md`.
 
-## DEC-038 – Loading film is drawn live from code as animated story scenes
+## DEC-038 – Loading film is drawn live from code as animated story scenes (superseded)
+
+> Superseded by DEC-039 (`cf35213`). Kept as history: the 2D Canvas scenes were replaced by real 3D Three.js worlds.
+
+
 
 **Date:** 2027-01-02
-**Status:** Implemented on `main` (commit `a658f9e`); supersedes DEC-036
+**Status:** Superseded for active startup by DEC-039; 2D scene modules removed in `cf35213`
 
 - The user required real animated narrative scenes, not photo stills, made entirely from code. The four active scenes are: a rider who waits, hails an arriving cybercab and steps inside; a robber who comes out of a jewelry shop with a duffel bag and dives into a getaway car that pulls up and speeds off; an elderly couple feeding bread to ducks in a park pond; and gamblers at several slot machines in a casino, with one hitting a jackpot.
 - Every frame is drawn procedurally in Canvas 2D on a 1920×1080 stage: `scenes/sceneKit.js` provides clipping, round rects, gradients, glows, inverse-kinematics limbs, heads, torsos and stars; `cybercabPickup.js`, `jewelryGetaway.js`, `parkPond.js` and `casinoFloor.js` draw the scenes, characters, vehicles, particles, rain, reels and lighting. No image, still, video, font or audio asset is loaded by the player; the JPEG still folder and hero preload are removed.
@@ -379,3 +383,14 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - The player caps DPR at 1.5 and total pixels at ~2.5M, handles resize and visibility changes, exposes `diagnostics()` and disposes frames/listeners. `prefers-reduced-motion` draws a fixed representative key frame per scene; if Canvas 2D is unavailable, `loadingScreen.js` shows the CSS gradient fallback. Narrow screens use cover framing with story actions placed near the horizontal centre.
 - The archived Blender video pipeline (DEC-031) and the superseded JPEG still pipeline (DEC-036) stay in repository history only where useful as archives/tests; `src/main.js` starts the code-drawn player.
 - Verification: 5 tests in `tests/film-loading.test.mjs` (four requested story scene ids, mock-canvas rich drawing at six progress moments per scene, no-media/source checks, removed stills folder, timeline/crossfade continuity, loading fallback/wiring) inside a 232/232 suite across 40 files; `npm run build` passes on `a658f9e`. Browser preview rendered the live loading screen with empty console; all four scenes and action beats were inspected in a temporary local canvas page (removed). Full Chromium smoke, real-GPU 60 fps motion review, physical phone check and real low-end laptop measurements remain open.
+
+## DEC-039 – Loading film is fully 3D, built live from code with Three.js
+
+**Date:** 2027-01-02
+**Status:** Implemented on `main` (commit `cf35213`); supersedes DEC-038 and DEC-036
+
+- The user required the loading film to be fully 3D, not 2D. The four story scenes stay the same: a rider hails an arriving pod-shaped cybercab and steps in through a gull-wing door; a robber with a duffel bag runs out of a JEWELERS shop, crosses in front of the getaway car and dives in as it pulls away; an elderly couple tosses breadcrumbs to ducks and ducklings on a sunny park pond; four gamblers play themed slot machines until DIAMOND hits 7-7-7 JACKPOT with coins, confetti and raised arms.
+- Everything is real perspective 3D geometry built at runtime with the existing Three.js `0.188.0` dependency: `scenes3d/kit.js` supplies primitives (boxes, rounded boxes, spheres, cylinders, cones, capsules, tori, octahedra), instanced 3D block-letter signs, a sky-gradient dome, soft radial-falloff glow billboards, blob shadows, rain, trees and an articulated person rig. `scenes3d/{cybercabPickup,jewelryGetaway,parkPond,casinoFloor}.js` build the worlds, characters, vehicles, particles, lighting and animated beats. No image, photo, still, video, font or audio asset is loaded.
+- `filmCinematicPlayer.js` owns one WebGL canvas and renders the active and outgoing scenes into linear HDR `WebGLRenderTarget`s (half-float when supported, 2× MSAA); a fullscreen composite shader performs smoothstep crossfades, ACES tone mapping, sRGB output and a subtle vignette. A shared 36 s clock keeps 9 s scenes and 1.5 s crossfades with no jump at the cut, throttles to 24 fps pacing, and drives camera drift and continued scene action through the crossfade. `faceHalos()` keeps glow billboards camera-facing.
+- `prefers-reduced-motion` renders a fixed representative 3D pose per scene. The player caps DPR at 1.5 and total pixels at about 2.3M, pulls the camera back on portrait/narrow frames, handles visibility/context loss, exposes `diagnostics()` and disposes geometries, materials, targets and the context. If WebGL is unavailable, `loadingScreen.js` shows the CSS gradient backdrop. `src/main.js` loads the player dynamically so the entry chunk stays small. The old 2D scene modules (`src/loading/scenes/`) were removed.
+- Verification: 5 rewritten tests in `tests/film-loading.test.mjs` (Three.js scene builders with real `Scene`/`Camera`/≥60 meshes and Box/Sphere/RoundedBox primitives; animated objects and camera at multiple progress moments; portrait camera fit; action/physics naming and no-media/no-2D checks; removed 2D scenes and stills; timeline continuity; WebGL player wiring) within the 232/232 suite across 40 files; `npm run build` passes on `cf35213`. Browser dev-server preview showed the WebGL 3D loading screen (Curb Pickup at 8–16%, caption advanced to Afternoon at the Pond at 93%, no console errors or warnings); all four scenes and action beats were inspected through a temporary seek page (removed). Full Chromium smoke, real-GPU 60 fps review, browser loading completion/disposal, physical phone check and real low-end laptop measurements remain open.

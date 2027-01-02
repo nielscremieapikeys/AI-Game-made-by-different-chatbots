@@ -68,7 +68,7 @@ Hooks in existing files: `game/Game.js` (`renderWorld`, `reflectionDiagnostics`)
 
 ## Verification
 
-Current consolidated `main` (2027-01-02, `a658f9e`): `npm test` **232/232 passed** and `npm run build`
+Current consolidated `main` (2027-01-02, `cf35213`): `npm test` **232/232 passed** and `npm run build`
 **passed**, including 7 reflection tests in `tests/reflections.test.mjs`. The browser run below was
 performed on the historical branch before consolidation.
 

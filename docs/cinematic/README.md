@@ -1,26 +1,26 @@
 # BAYSIDE loading film and archived cinematics
 
-**Status (2027-01-02, revision 0.9.5):** the active loading screen plays a **fully code-drawn animated film** (`src/loading/filmCinematicPlayer.js`, `filmTimeline.js`, `filmScenes.js`, `src/loading/scenes/`; DEC-038). No image, still or video files are used by the player. The seven rendered Blender scenes, posters and media report described below remain on `main` as the original archived sequence and legacy `videoCinematicPlayer.js` pipeline (DEC-031); `src/main.js` no longer starts them.
+**Status (2027-01-02, revision 0.9.6):** the active loading screen plays a **fully 3D animated film built live from code with Three.js** (`src/loading/filmCinematicPlayer.js`, `filmTimeline.js`, `filmScenes.js`, `src/loading/scenes3d/`; DEC-039). No image, still, video, font or audio files are used by the player. The seven rendered Blender scenes, posters and media report described below remain on `main` as the original archived sequence and legacy `videoCinematicPlayer.js` pipeline (DEC-031); `src/main.js` no longer starts them.
 
-## Active code-drawn story film
+## Active 3D story film
 
-| Order | Scene title | Canvas module | Story action |
+| Order | Scene title | 3D builder | Story action |
 |---|---|---|---|
-| 01 | Curb Pickup | `scenes/cybercabPickup.js` | A rider waits, checks a phone, hails an arriving cybercab; the gull-wing door opens and the rider steps inside. |
-| 02 | Jewelry Heist | `scenes/jewelryGetaway.js` | A robber bursts out of the jeweller with a canvas duffel bag, runs to a muscle-style getaway car that pulls up with an open door, dives in and the car speeds off. |
-| 03 | Afternoon at the Pond | `scenes/parkPond.js` | An elderly couple on a sunny park bank tosses breadcrumbs to ducks and ducklings on the pond. |
-| 04 | Casino Lights | `scenes/casinoFloor.js` | Four players at different slot machines; one hits 7-7-7 JACKPOT with coins, confetti and raised arms. |
+| 01 | Curb Pickup | `scenes3d/cybercabPickup.js` | At dusk a rider waits on the waterfront, checks a phone and hails an arriving pod-shaped cybercab with a dark glass canopy, roof sensor and gull-wing door; the door lifts, the rider steps into the lit cabin and the car pulls away. |
+| 02 | Jewelry Heist | `scenes3d/jewelryGetaway.js` | In the rain a robber bursts out of the JEWELERS shop with a beige duffel bag, runs around the nose of a low getaway coupe, dives in and the car launches with red tail lights, smoke and spray. |
+| 03 | Afternoon at the Pond | `scenes3d/parkPond.js` | An elderly silver-haired couple on a sunny park bank tosses breadcrumbs; five ducks (mallard, white, brown) and three ducklings bob on the lily-pad pond with ripples, reeds, trees and a bench. |
+| 04 | Casino Lights | `scenes3d/casinoFloor.js` | Four players stand at four themed slot machines (LAGOON, NEON, DIAMOND, LUCKY) with spinning 3D reel drums; DIAMOND locks 7-7-7, the JACKPOT sign and topper flare, coins and confetti burst and the winner turns with raised arms. |
 
-- Every frame is drawn live in Canvas 2D on a 1920×1080 stage. Shared helpers live in `src/loading/scenes/sceneKit.js`: gradients, glows, clipped shapes, inverse-kinematics limbs, heads, torsos and sparkles. There are no image, video, font or audio assets; the old JPEG stills and hero preload were removed in `a658f9e`.
-- Timeline: 9 s per scene, 1.5 s crossfade, 36 s seamless loop. Two stacked `<canvas>` layers crossfade while a shared clock drives slow zoom/pan; scene motion continues through the crossfade and across the cut. `prefers-reduced-motion` draws a fixed representative frame per scene.
-- Player: capped DPR (1.5×) and pixel budget (~2.5M), resize/visibility handling, `diagnostics()`, `dispose()` and a CSS gradient fallback when Canvas 2D is unavailable. Cover framing places the story actions near the horizontal centre so narrow screens keep the pickup, heist, couple/ducks and jackpot visible.
-- Verified: live browser preview rendered the canvas loading screen at 51% with caption **Curb Pickup** and empty console; all four scenes and key beats were inspected via a temporary local canvas page (removed). Unit coverage: `tests/film-loading.test.mjs` (5 tests) within the 232-test suite on `main` at `a658f9e`. Full Chromium smoke, real-GPU 60 fps review and a physical phone check remain open.
+- Every frame is real 3D geometry created at runtime with Three.js `0.188.0` from primitive meshes: boxes, rounded boxes, spheres, cylinders, cones, capsules, tori, octahedra and instanced 3D block-letter signs. `src/loading/scenes3d/kit.js` provides the shared building blocks: articulated people with pivoted capsule limbs, vehicles, sky-gradient dome, soft radial-falloff glow billboards and blob shadows, rain, trees, floating particles and portrait-aware camera framing. There are no image, video, font or audio assets; the old JPEG stills were removed in `a658f9e` and the 2D Canvas scenes were replaced in `cf35213`.
+- Rendering: the player draws the outgoing and incoming worlds into linear HDR render targets (half-float when supported, 2× MSAA) and a fullscreen composite shader crossfades them with ACES tone mapping, sRGB output and a subtle vignette. Timeline: 9 s per scene, 1.5 s crossfade, 36 s seamless loop at 24 fps pacing; a shared clock drives slow camera drift and scene action continues through the crossfade and cut. `prefers-reduced-motion` renders a fixed representative 3D pose per scene.
+- Player: capped DPR (1.5×) and pixel budget (~2.3M), resize/visibility handling, context-loss handling, `diagnostics()`, full disposal of geometries/materials/targets/context and a CSS gradient fallback when WebGL is unavailable. Portrait screens pull the camera back so the pickup, heist, couple/ducks and jackpot stay in frame. The player is loaded on demand so the entry chunk stays small; film output is its own `filmCinematicPlayer` chunk beside the shared Three.js chunk.
+- Verified: live browser preview rendered the WebGL loading screen at 8–16% with caption **Curb Pickup** and 3D labels, then advanced to **Afternoon at the Pond** at 93% loading with no console errors or warnings. All four scenes and key beats were inspected through a temporary seek page (removed). Unit coverage: `tests/film-loading.test.mjs` (5 tests) within the 232-test suite on `main` at `cf35213`; `npm run build` passes. Full Chromium smoke, real-GPU 60 fps review, browser loading completion/disposal and a physical phone check remain open.
 
-![Code-drawn loading film preview](loading-film-preview.jpg)
+![Live 3D loading film preview](loading-film-preview.jpg)
 
 ## Original rendered Blender sequence (archived pipeline)
 
-The sections below document the archived DEC-031 rendered video pipeline and its seven original scenes. It remains in the repository and passes its legacy tests, but the active loading screen uses the code-drawn film above.
+The sections below document the archived DEC-031 rendered video pipeline and its seven original scenes. It remains in the repository and passes its legacy tests, but the active loading screen uses the live 3D film above.
 
 ## Source of truth
 
