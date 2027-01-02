@@ -1,6 +1,6 @@
 # God rays and sun shafts (Graphics Module 1)
 
-**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Consolidated `main` passes 217/217 tests and the production build; real-GPU verification remains open.
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Consolidated `main` passes 231/231 tests and the production build; real-GPU verification remains open.
 
 ## Technique
 Two complementary layers, computed by `GodRaysPass` (`src/game/render/godRays.js`) and added by the output shader in linear HDR, before tone mapping:
@@ -25,7 +25,7 @@ Rejected: screen-space only (no beams once the sun leaves the frame or hides ful
 "Light shafts: Off" removes every variant. Without a PCF shadow depth texture the volume march is skipped.
 
 ## Verification status
-Unit tests (`tests/god-rays.test.mjs`, 13 tests), the production build and a headless Chromium (SwiftShader) shader/render check passed on the original branch; `tests/god-rays.test.mjs` is part of the 217-test suite passing on consolidated `main` at `1ed2fbe`. **Not verified:** real-GPU frame time, visual quality on hardware, mobile devices.
+Unit tests (`tests/god-rays.test.mjs`, 13 tests), the production build and a headless Chromium (SwiftShader) shader/render check passed on the original branch; `tests/god-rays.test.mjs` is part of the 231-test suite passing on consolidated `main` at `e14abe1`. **Not verified:** real-GPU frame time, visual quality on hardware, mobile devices.
 
 ## Tuning
 All constants are in `GOD_RAY_TUNING`.

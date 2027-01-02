@@ -1,6 +1,6 @@
 # Original BAYSIDE cinematic renders
 
-**Status (2027-01-02, revision 0.9.3):** the active loading screen plays the **photorealistic loading film** (`public/assets/cinematic/film/`, `src/loading/filmCinematicPlayer.js`, `filmTimeline.js`; DEC-036). The seven rendered Blender scenes, posters and media report described below remain on `main` as the original archived sequence and legacy `videoCinematicPlayer.js` pipeline (DEC-031); `src/main.js` no longer starts them.
+**Status (2027-01-02, revision 0.9.4):** the active loading screen plays the **photorealistic loading film** (`public/assets/cinematic/film/`, `src/loading/filmCinematicPlayer.js`, `filmTimeline.js`; DEC-036). The seven rendered Blender scenes, posters and media report described below remain on `main` as the original archived sequence and legacy `videoCinematicPlayer.js` pipeline (DEC-031); `src/main.js` no longer starts them.
 
 ## Active photorealistic loading film
 
@@ -14,7 +14,7 @@
 - Four original 2088×1128 high-quality JPEG stills, generated for this project (provenance in `public/assets/cinematic/LICENSES.md`).
 - Timeline: 6.5 s per still, 1.6 s crossfade, 26 s seamless loop. Two stacked image layers crossfade while a shared clock drives slow zoom and pan; motion continues through crossfades and scene cuts. `prefers-reduced-motion` keeps a static framing.
 - Loading UI: film grain, vignette, letterbox bars, brand title, scene caption, gold progress bar, critical inline styles and a preloaded hero still; failed stills fall back to the first photorealistic poster.
-- Verified in the browser preview on the dev server: first still loaded at 2088×1128 and rendered at 23% progress, caption advanced to Neon Rain, and loading reached 100% / Ready. Unit coverage: `tests/film-loading.test.mjs` (4 tests) within the 217-test suite.
+- Verified in the browser preview on the dev server (at `1ed2fbe`; the later merge does not change the film code): first still loaded at 2088×1128 and rendered at 23% progress, caption advanced to Neon Rain, and loading reached 100% / Ready. Unit coverage: `tests/film-loading.test.mjs` (4 tests) within the 231-test suite on merged `main` at `e14abe1`.
 
 ![Photorealistic loading film preview](loading-film-preview.jpg)
 

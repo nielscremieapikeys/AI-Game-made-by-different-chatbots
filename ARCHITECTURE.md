@@ -150,4 +150,5 @@ Existing decisions may be revised as evidence from integration work becomes avai
 - `public/assets/`: Bayside pack, Cybercab models/audio/data, four photorealistic loading film stills under `cinematic/film/` and the archived seven original cinematic clips with posters.
 - `src/contracts/`, `src/world/*.ts`, `src/core/`: TypeScript reference contracts, catalogues, source presets and first-pass simulator.
 - Graph and data: `src/game/world/viceLayout.js`, `laneNetwork.js`, `src/world/data/cybercab/`.
-- Tests: 38 files under `tests/`, 217 tests; `npm test` and `npm run build` pass on `main` at `1ed2fbe`. Browser preview confirmed the photorealistic loading film; real-GPU and full-smoke verification remain tracked in `TASKS.md`.
+- Startup performance: `src/game/render/performanceScaling.js` adapts internal render resolution to frame pacing; terrain streams with its normal budget, GLB decode concurrency is bounded and yields between models, hidden tabs skip simulation/presentation, and legacy cinematic videos request metadata first (`docs/performance/STARTUP_AND_ADAPTIVE_RESOLUTION.md`).
+- Tests: 40 files under `tests/`, 231 tests; `npm test` and `npm run build` pass on merged `main` at `e14abe1`. Browser preview confirmed the photorealistic loading film; real-GPU, real low-end laptop and full-smoke verification remain tracked in `TASKS.md`.

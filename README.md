@@ -8,9 +8,9 @@ Integrate the useful functionality of the Bayside Island Garage Edition and the 
 
 ## Current revision
 
-**Project revision:** 0.9.3 (photorealistic loading film on consolidated `main`, 2027-01-02)  
-**Main commit (verified code):** `1ed2fbe`  
-**Status:** Playable unified Bayside/Vice Coast game. The loading screen now plays an original photorealistic BAYSIDE film with four 2088×1128 stills, slow camera drift, crossfades, film grain, letterbox, scene captions and a poster fallback. All integration work merged to `main` on 2027-01-02 includes the recovered Bayside runtime, Vice Coast, three Cybercab dealer GLBs, animated entry/exit and cockpit, police siren/lightbar, Robotaxi/Taxi Mode with the Cybercab/Bayside Pod fleet, ten source stops and ten pickup totems, twelve legal curb zones and the connected Hotel Return Street, six walkable venues, the shared CityPulse city state, the photorealistic loading film plus the archived seven original rendered scenes, terrain Phase 1, PBR materials, god rays, reflections, HDRI sky, cascaded shadows, GTAO with the horizon fix, vegetation, dynamic weather and the Module 15 streetscape layer. The startup preload fix (`cdf9587`) loads the model pack and Vice Coast assets once before staged startup. Source-faithful Cybercab tyre/suspension/powertrain physics, full source district/building parity, physical pickup-bay visuals and real-GPU visual and frame-time review remain open.
+**Project revision:** 0.9.4 (photorealistic loading film + startup/adaptive rendering pass on consolidated `main`, 2027-01-02)  
+**Main commit (verified merge):** `e14abe1`  
+**Status:** Playable unified Bayside/Vice Coast game. The loading screen now plays an original photorealistic BAYSIDE film with four 2088×1128 stills, slow camera drift, crossfades, film grain, letterbox, scene captions and a poster fallback. A startup/performance pass (`e57d6f0`, merged in `e14abe1`) streams initial terrain, bounds GLB decode concurrency and yields between models, and adapts internal render resolution to frame pacing without switching off graphics features. All integration work merged to `main` on 2027-01-02 includes the recovered Bayside runtime, Vice Coast, three Cybercab dealer GLBs, animated entry/exit and cockpit, police siren/lightbar, Robotaxi/Taxi Mode with the Cybercab/Bayside Pod fleet, ten source stops and ten pickup totems, twelve legal curb zones and the connected Hotel Return Street, six walkable venues, the shared CityPulse city state, the photorealistic loading film plus the archived seven original rendered scenes, terrain Phase 1, PBR materials, god rays, reflections, HDRI sky, cascaded shadows, GTAO with the horizon fix, vegetation, dynamic weather and the Module 15 streetscape layer. The startup preload fix (`cdf9587`) loads the model pack and Vice Coast assets once before staged startup. Source-faithful Cybercab tyre/suspension/powertrain physics, full source district/building parity, physical pickup-bay visuals and real-GPU visual and frame-time review remain open.
 
 ## Run the game
 
@@ -30,16 +30,20 @@ npm test
 npm run build
 ```
 
-On 2027-01-02, `main` at `1ed2fbe` passed:
+On 2027-01-02, merged `main` at `e14abe1` passed:
 
-- `npm test`: **38 test files, 217/217 tests passed** (TypeScript build plus Node tests), including the film-loading test suite and the startup single-preload regression.
+- `npm test`: **40 test files, 231/231 tests passed** (TypeScript build plus Node tests), including the film-loading tests, startup single-preload regression, startup-performance tests and adaptive-resolution tests.
 - `npm run build`: **passed**.
 
-A browser preview of the dev server showed the photorealistic loading film at 23% progress with the first still loaded at 2088×1128, then advancing its caption to Neon Rain and reaching 100% / Ready. The full Playwright smoke suite (`tools/smoke-cybercab.cjs`) was **not** re-run on this change. The CI workflow installs Playwright/Chromium and runs that smoke. Real-GPU profiling, real-GPU screenshots and hardware frame-time measurements are still open.
+A browser preview of the dev server (run on `1ed2fbe`; the merge does not change the loading film code) showed the photorealistic loading film at 23% progress with the first still loaded at 2088×1128, then advancing its caption to Neon Rain and reaching 100% / Ready. The full Playwright smoke suite (`tools/smoke-cybercab.cjs`) was **not** re-run after this change. The CI workflow installs Playwright/Chromium and runs that smoke. Real-GPU profiling, real-GPU screenshots, hardware frame-time measurements and real low-end laptop measurements are still open.
 
 ## Loading film
 
 The startup screen uses `src/loading/filmCinematicPlayer.js` and `filmTimeline.js` to play four original photorealistic film stills from `public/assets/cinematic/film/`: **Coastline at Golden Hour**, **Neon Rain**, **Marina at Magic Hour** and **Chasing the Sun**. Each frame holds for 6.5 seconds with a 1.6-second crossfade (26-second loop), slow timeline-driven camera drift, grain, vignette, letterbox bars, captions and a gold progress display. A reduced-motion preference keeps the framing still; a failed still falls back to the first photorealistic poster. The earlier seven-scene Blender-rendered loading videos remain in the repository as archive assets but are no longer started by the game. Preview: `docs/cinematic/loading-film-preview.jpg`.
+
+## Startup and adaptive rendering
+
+The merge also includes the startup/performance pass (`e57d6f0`): initial terrain uses the normal streaming budget, Vice Coast GLB decoding uses 1–3 bounded workers with yields between models, legacy cinematic videos request metadata first, hidden tabs skip simulation/presentation updates, and `src/game/render/performanceScaling.js` adapts internal render resolution with hysteresis without disabling high-tier AO, bloom, reflections, weather, shadows or PBR materials. Details: `docs/performance/STARTUP_AND_ADAPTIVE_RESOLUTION.md`. Real low-end laptop measurements remain open.
 
 ## Graphics status
 
@@ -65,7 +69,7 @@ The `module9-complete.zip` upload and the duplicate root `samenhang-bestanden.zi
 - `src/loading/`: photorealistic film player and timeline, original seven-scene video pipeline retained as archive, progressive module loader, loading bus and loading screen.
 - `public/assets/bayside/`: Bayside model pack, textures and audio.
 - `public/assets/cybercab/`: Cybercab GLB models, audio and Vice Coast world data.
-- `public/assets/cinematic/`: seven original Blender-rendered loading clips (MP4, WebM, JPG poster).
+- `public/assets/cinematic/`: four photorealistic loading film stills under `film/`, plus the seven archived original Blender-rendered loading clips (MP4, WebM, JPG poster).
 - `src/contracts/`, `src/world/*.ts`, `src/core/`: earlier engine-independent TypeScript vehicle/data foundation. It remains tested reference material; it is not the active runtime vehicle controller.
 - `archive/`: immutable source prototypes, integration uploads and provenance.
 - `tools/`: world extraction, smoke runners, cinematic render/encode scripts and archive integration helpers.
@@ -86,6 +90,7 @@ The playable runtime includes Bayside Island and Vice Coast, driving, garage/dea
 - Graphics module notes: `docs/graphics/`
 - Visual target: `docs/visual-target/README.md`
 - Loading cinematic pipeline: `docs/cinematic/README.md`
+- Startup and adaptive rendering notes: `docs/performance/STARTUP_AND_ADAPTIVE_RESOLUTION.md`
 
 ## Remaining work
 

@@ -350,10 +350,20 @@ The implementation and runtime material diagnostics are verified at commit `652b
 ## DEC-036 – Loading film uses photorealistic stills with timeline-driven camera drift
 
 **Date:** 2027-01-02
-**Status:** Implemented on `main` (commit `1ed2fbe`); supersedes DEC-031 for active startup
+**Status:** Implemented on `main` (commit `1ed2fbe`, merged at `e14abe1`); supersedes DEC-031 for active startup
 
 - The active loading screen plays four original photorealistic film stills (2088×1128 JPEG) from `public/assets/cinematic/film/`: Coastline at Golden Hour, Neon Rain, Marina at Magic Hour and Chasing the Sun. They were generated specifically for the project; no stock footage or third-party inputs are used.
 - `src/loading/filmTimeline.js` defines 6.5-second scenes and a 1.6-second smoothstep crossfade in a seamless 26-second loop. `filmCinematicPlayer.js` uses two stacked `<img>` layers and drives slow zoom/pan from the same clock. Scene-local motion continues through the crossfade and across the cut, so there is no jump. `prefers-reduced-motion` uses static 1.035 framing; an image error triggers the photorealistic poster fallback; `dispose()` cancels frames, removes listeners and image layers.
 - The loading UI adds film grain, a vignette, letterbox bars, a serif scene caption, an uppercase credit line, refined progress styling, critical inline CSS and a hero-image preload to avoid a white flash before styles load. The loading screen updates its title and caption from the active film scene.
 - The earlier seven-scene Blender video player and MP4/WebM assets (DEC-031) stay in the repository as archived original sequences and keep their legacy tests, but `src/main.js` no longer starts them.
-- Verification: on `main` at `1ed2fbe`, `npm test` passes 217/217 tests across 38 files and `npm run build` passes. Browser preview confirmed the first still at 2088×1128, real progress, caption advance to Neon Rain and Ready state. A full smoke suite and real-GPU motion review remain open.
+- Verification: on `main` at `1ed2fbe`, `npm test` passed 217/217 tests across 38 files and `npm run build` passed; after the `e57d6f0` merge, merged `main` at `e14abe1` passes 231/231 across 40 files. Browser preview confirmed the first still at 2088×1128, real progress, caption advance to Neon Rain and Ready state. A full smoke suite and real-GPU motion review remain open.
+
+## DEC-037 – Stream startup work and adapt render resolution instead of disabling features
+
+**Date:** 2027-01-02
+**Status:** Implemented on `main` (commit `e57d6f0`, merged at `e14abe1`)
+
+- Terrain at startup uses the normal streaming budget so only nearby collision-ready cells build synchronously; the remaining load radius streams in as the player approaches. Vice Coast GLB decoding uses 1–3 workers based on CPU cores and device memory, with a yield between completed models. Archived cinematic clips request metadata first rather than aggressively preloading full videos. Hidden tabs skip simulation/presentation updates while keeping state persistence on tab hide.
+- `src/game/render/performanceScaling.js` measures frame intervals and applies hysteretic adaptive internal render resolution: it lowers pixel density only after sustained slow frames and restores it gradually after sustained headroom. It never disables high-tier AO, bloom, reflections, weather, shadows or PBR materials. It is a whole-frame heuristic, not a hardware GPU timer.
+- Culling decisions: keep Three.js frustum culling and spatial batching; do not add browser occlusion-query proxies; retain intentional double-sided materials and default backface culling. Object pooling, speculative math rewrites, Web Workers, KTX2/Basis conversion and extra CDN layers are deferred until profiling shows they are needed.
+- Verification: 14 new tests in `tests/performance-scaling.test.mjs` and `tests/startup-performance.test.mjs`; merged `main` passes 231/231 tests across 40 files and the production build. Real low-end laptop frame-time/GPU-time/memory measurements remain open. Details: `docs/performance/STARTUP_AND_ADAPTIVE_RESOLUTION.md`.

@@ -30,7 +30,7 @@ The unified game is expected to integrate, at minimum, the source capabilities d
 
 ## 4. Technical direction
 
-The playable runtime uses Three.js `0.188.0` and Rapier `0.19.3` in JavaScript ES modules under `src/game/`, built with Vite. Loading lives in `src/loading/`; the active entry is `src/main.js`. Startup plays a photorealistic BAYSIDE film made of four original 2088×1128 stills with slow camera drift and crossfades, followed by the progressive gameplay loader.
+The playable runtime uses Three.js `0.188.0` and Rapier `0.19.3` in JavaScript ES modules under `src/game/`, built with Vite. Loading lives in `src/loading/`; the active entry is `src/main.js`. Startup plays a photorealistic BAYSIDE film made of four original 2088×1128 stills with slow camera drift and crossfades, followed by the progressive gameplay loader. A startup performance pass (`e57d6f0`) streams initial terrain, bounds GLB decode concurrency, requests metadata first for archived videos and adapts internal render resolution to frame pacing without disabling high-tier graphics features.
 
 The earlier TypeScript foundation (`src/contracts/`, `src/world/*.ts`, `src/core/vehicles/vehicle-simulator.ts`) remains tested reference data and a first-pass deterministic simulator. It is not the active runtime vehicle controller. Source preset data stays in its original shape with explicit conversions at boundaries.
 
@@ -51,6 +51,6 @@ Do not perform implicit axis swaps or sign flips.
 
 ## 7. Current implementation boundary
 
-Revision 0.9.3 (2027-01-02, `main` at `1ed2fbe`) is a playable Bayside/Vice Coast game with Bayside Island and Vice Coast, driving, garage/dealership/workshop, traffic, pedestrians, signals, Robotaxi/Taxi Mode with the Cybercab and Bayside Pod fleet, six walkable venues, CityPulse shared city state, cinematic loading with seven original rendered scenes, save/load, weather/day-night, audio, and the merged graphics stack (terrain Phase 1, Modules 1–6, 8, 13 and 15). The repository passes `npm test` (217/217 across 38 files) and `npm run build`. A browser preview confirmed the photorealistic loading film; the full smoke suite and real-GPU review remain open.
+Revision 0.9.4 (2027-01-02, `main` at `e14abe1`) is a playable Bayside/Vice Coast game with Bayside Island and Vice Coast, driving, garage/dealership/workshop, traffic, pedestrians, signals, Robotaxi/Taxi Mode with the Cybercab and Bayside Pod fleet, six walkable venues, CityPulse shared city state, cinematic loading with seven original rendered scenes, save/load, weather/day-night, audio, and the merged graphics stack (terrain Phase 1, Modules 1–6, 8, 13 and 15). The repository passes `npm test` (231/231 across 40 files) and `npm run build`. A browser preview confirmed the photorealistic loading film; the full smoke suite, real-GPU review and real low-end laptop measurements remain open.
 
 Still incomplete and tracked in `TASKS.md` and the integration matrix: the full source-faithful Cybercab four-wheel tyre/suspension/powertrain model, full source world/district/building/interior parity, physical pickup-bay markings and shelters, a fresh full browser smoke on consolidated `main`, and real-GPU visual and frame-time verification. Module 7 volumetrics and Modules 10–12 water/terrain/roads are not on `main`; they remain on retained branches.

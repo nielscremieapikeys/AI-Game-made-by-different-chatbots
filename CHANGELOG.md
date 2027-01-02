@@ -1,6 +1,21 @@
 # Changelog
 
-> Historical entries below 0.9.3 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+> Historical entries below 0.9.4 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+
+## [0.9.4] - 2027-01-02 (main – merge startup/adaptive rendering pass with photorealistic loading film)
+
+### Added
+- `src/game/render/performanceScaling.js`: hysteretic adaptive internal render resolution driven by whole-frame timing; restores resolution gradually and never turns off high-tier AO, bloom, reflections, weather, shadows or PBR materials.
+- `tests/performance-scaling.test.mjs` (5 tests), `tests/startup-performance.test.mjs` (9 tests) and `docs/performance/STARTUP_AND_ADAPTIVE_RESOLUTION.md` (from `e57d6f0`).
+
+### Changed
+- Startup terrain uses the normal streaming budget instead of one synchronous high-detail burst; Vice Coast GLB decode concurrency is bounded to 1–3 workers with yields between models; archived cinematic videos request metadata first instead of eagerly preloading full clips.
+- Hidden browser tabs skip per-frame simulation/presentation updates; pedestrian hot-loop range checks reuse scratch objects.
+- `e57d6f0` merged with the photorealistic loading film (`1ed2fbe`) in merge commit `e14abe1`; docs revision advanced to 0.9.4.
+
+### Verification
+- Merged `main` at `e14abe1`: `npm test` **231/231 passed** across 40 files; `npm run build`: passed.
+- Browser loading preview recorded on `1ed2fbe` remains applicable (film code unchanged by the merge): photorealistic first still at 2088×1128, caption advanced to Neon Rain, Ready reached. Full Chromium smoke, real-GPU motion review and real low-end laptop frame-time/GPU-time/memory measurements remain open.
 
 ## [0.9.3] - 2027-01-02 (main – photorealistic loading film)
 
@@ -15,7 +30,7 @@
 - The original seven-scene Blender-rendered loading videos and their player (`videoCinematicPlayer.js`, `cinematicTimeline.js`) remain in the repository as archived original sequences; they are no longer the active startup visual.
 
 ### Verification
-- `npm test`: **217/217 passed** across 38 files; `npm run build`: passed.
+- On `1ed2fbe`: `npm test`: **217/217 passed** across 38 files; `npm run build`: passed. Superseded for current totals by the merged 0.9.4 entry above.
 - Browser dev-server preview: first film still loaded at 2088×1128 and rendered with the film UI at 23% progress; caption advanced to Neon Rain and loading reached 100% / Ready. One favicon 404 and SwiftShader ReadPixels warnings appeared; no film errors. Full smoke suite (`tools/smoke-cybercab.cjs`) and real-GPU motion review were not run in this pass.
 
 ## [0.9.2] - 2027-01-02 (main – consolidated unified runtime and repository cleanup)
