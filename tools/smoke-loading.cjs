@@ -56,7 +56,7 @@ server.listen(0, async () => {
     assert.ok(during.scene, 'a cinematic scene should be visible during loading');
     assert.equal(during.loadingHidden, false);
     assert.equal(during.cinematicHidden, false);
-    assert.ok(requests.some((url) => url.includes('cinematicPlayer-')), 'the independent cinematic chunk should load');
+    assert.ok(requests.some((url) => url.includes('/assets/cinematic/')), 'a cinematic clip should be requested');
 
     await page.waitForFunction(() => window.bayside, null, { polling: 100, timeout: 120000 });
     const after = await page.evaluate(() => ({
@@ -142,7 +142,7 @@ server.listen(0, async () => {
       drive: { from: [start.x, start.z], to: [moving.x, moving.z], speed: moving.speed },
       routeMetres: routeStart.auto.length,
       rainy: { rain: rainy.rain, wet: rainy.wet },
-      requests: requests.filter((url) => /cinematicPlayer-|Game-|rapier-|three\.module-/.test(url)),
+      requests: requests.filter((url) => /assets\/cinematic\/|Game-|rapier-|three\.module-/.test(url)),
     }, null, 2));
   } catch (error) {
     errors.push(error.stack || error.message);

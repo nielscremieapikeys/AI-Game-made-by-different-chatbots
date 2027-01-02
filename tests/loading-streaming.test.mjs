@@ -39,20 +39,16 @@ function fakeScreen() {
   };
 }
 
-test('cinematic timeline contains six distinct animated scenes and a seamless loop', () => {
-  assert.equal(CINEMATIC_SCENES.length, 6);
-  assert.equal(new Set(CINEMATIC_SCENES.map((scene) => scene.id)).size, 6);
-  assert.ok(CINEMATIC_SCENES.every((scene) => scene.duration >= 10));
+test('video montage timeline has seven distinct scenes and loops seamlessly', () => {
+  assert.equal(CINEMATIC_SCENES.length, 7);
+  assert.equal(new Set(CINEMATIC_SCENES.map((scene) => scene.id)).size, 7);
   assert.equal(getCinematicFrame(0).scene.id, 'island-arrival');
-  assert.equal(getCinematicFrame(10).scene.id, 'city-life');
   assert.equal(getCinematicFrame(CINEMATIC_DURATION).scene.id, 'island-arrival');
-  assert.equal(getCinematicFrame(-1).scene.id, 'island-finale');
-  const transition = getCinematicFrame(9.5);
+  assert.equal(getCinematicFrame(-1).scene.id, 'coastal-highway');
+  const transition = getCinematicFrame(CINEMATIC_SCENES[0].duration - 0.5);
   assert.equal(transition.transition.active, true);
-  assert.equal(transition.nextLocalTime, 0, 'incoming scene must not jump at the cut');
   assert.ok(transition.transition.mix > 0 && transition.transition.mix < 1);
-  assert.deepEqual(getCinematicFrame(9.5), getCinematicFrame(9.5));
-  assert.equal(getCinematicDiagnostics(20).scene, 'waterfront');
+  assert.equal(getCinematicDiagnostics(CINEMATIC_SCENES[0].duration + 1).scene, 'city-traffic');
 });
 
 test('progressive loader maps every dependency and reports real loaded counts', async () => {
@@ -115,7 +111,7 @@ test('loading bus delivers progress and loading screen completes only after read
   assert.equal(root.elements.get('#loading-percent').textContent, '50%');
   assert.equal(root.elements.get('#loading-progress').style.width, '50%');
   screen.fallback('WebGL unavailable');
-  assert.equal(root.elements.get('#cinematic').hidden, true);
+  assert.equal(root.elements.get('#cinematic').hidden, false, 'a poster stays visible');
   assert.ok(root.elements.get('#loading-screen').classList.values.has('is-fallback'));
   screen.complete();
   assert.equal(root.elements.get('#loading-screen').hidden, true);
@@ -123,15 +119,9 @@ test('loading bus delivers progress and loading screen completes only after read
   assert.equal(screen.isComplete, true);
 });
 
-test('cinematic renderer is independent of gameplay world modules and disposes resources', async () => {
-  const source = await readFile(new URL('../src/loading/cinematicPlayer.js', import.meta.url), 'utf8');
-  assert.match(source, /new THREE\.WebGLRenderer/);
-  assert.match(source, /renderTransition/);
+test('cinematic player is independent of gameplay world modules and disposes resources', async () => {
+  const source = await readFile(new URL('../src/loading/videoCinematicPlayer.js', import.meta.url), 'utf8');
   assert.match(source, /dispose\(\)/);
-  assert.match(source, /makeIslandScene/);
-  assert.match(source, /makeCityScene/);
-  assert.match(source, /makeWaterfrontScene/);
-  assert.match(source, /makeNightScene/);
   assert.doesNotMatch(source, /buildWorld|viceCity|viceInteriors|Game\.js/);
   const game = await readFile(new URL('../src/game/game/Game.js', import.meta.url), 'utf8');
   assert.match(game, /loadGameplayModules/);

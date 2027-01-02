@@ -118,7 +118,7 @@ void main() {
     float nCos = clamp(dot(projN, V), 0.0, 1.0);
     float angleN = (nSin >= 0.0 ? 1.0 : -1.0) * acos(nCos);
     float cosH0 = dot(V, cross(projN, sliceBitangent));
-    vec2 cosH = vec2(cosH0);
+    vec2 cosH = vec2(cosH0, -cosH0);
 
     for (int j = 0; j < ${AO_MAX_STEPS}; j++) {
       if (float(j) >= uSteps) break;

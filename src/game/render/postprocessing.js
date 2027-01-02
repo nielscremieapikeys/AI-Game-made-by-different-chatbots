@@ -1,8 +1,8 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
 import {
   Color,
-  ColorManagement,
   DepthTexture,
+  ColorManagement,
   HalfFloatType,
   Mesh,
   MeshBasicMaterial,
@@ -750,6 +750,7 @@ export var uO = class {
   camera;
   gl;
   composer = null;
+  ao = null;
   quality = `high`;
   nightLevel = 0;
   godRaysLevel = `high`;

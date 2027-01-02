@@ -1,0 +1,216 @@
+{
+  "generator": "tools/cinematic/render_scenes.py",
+  "external_assets_used": false,
+  "specification": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "frames": 240,
+    "seconds": 10.0
+  },
+  "scenes": [
+    {
+      "scene_id": "island-arrival",
+      "source": "original procedural Blender render; no external assets",
+      "mp4": {
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 240,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "webm": {
+        "codec": "vp9",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 0,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "poster_fallback": "01-island-arrival.jpg"
+    },
+    {
+      "scene_id": "city-traffic",
+      "source": "original procedural Blender render; no external assets",
+      "mp4": {
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 240,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "webm": {
+        "codec": "vp9",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 0,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "poster_fallback": "02-city-traffic.jpg"
+    },
+    {
+      "scene_id": "beach-life",
+      "source": "original procedural Blender render; no external assets",
+      "mp4": {
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 240,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "webm": {
+        "codec": "vp9",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 0,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "poster_fallback": "03-beach-life.jpg"
+    },
+    {
+      "scene_id": "rainy-downtown",
+      "source": "original procedural Blender render; no external assets",
+      "mp4": {
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 240,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "webm": {
+        "codec": "vp9",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 0,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "poster_fallback": "04-rainy-downtown.jpg"
+    },
+    {
+      "scene_id": "night-traffic",
+      "source": "original procedural Blender render; no external assets",
+      "mp4": {
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 240,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "webm": {
+        "codec": "vp9",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 0,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "poster_fallback": "05-night-traffic.jpg"
+    },
+    {
+      "scene_id": "sports-car",
+      "source": "original procedural Blender render; no external assets",
+      "mp4": {
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 240,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "webm": {
+        "codec": "vp9",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 0,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "poster_fallback": "06-sports-car.jpg"
+    },
+    {
+      "scene_id": "coastal-highway",
+      "source": "original procedural Blender render; no external assets",
+      "mp4": {
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 240,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "webm": {
+        "codec": "vp9",
+        "width": 1920,
+        "height": 1080,
+        "fps": "24/1",
+        "pixel_format": "yuv420p",
+        "duration_seconds": 10.0,
+        "container_frames": 0,
+        "decoded_frames": 240,
+        "unique_frame_hashes": 240,
+        "longest_identical_run": 1
+      },
+      "poster_fallback": "07-coastal-highway.jpg"
+    }
+  ]
+}

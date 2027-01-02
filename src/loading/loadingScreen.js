@@ -5,7 +5,7 @@ function clampProgress(value) {
 
 export function createLoadingScreen(root = document) {
   const screen = root.querySelector('#loading-screen');
-  const canvas = root.querySelector('#cinematic');
+  const media = root.querySelector('#cinematic');
   const phase = root.querySelector('#loading-phase');
   const detail = root.querySelector('#loading-detail');
   const percent = root.querySelector('#loading-percent');
@@ -26,14 +26,23 @@ export function createLoadingScreen(root = document) {
 
   function scene(event = {}) {
     if (complete || !screen) return;
-    if (screen) screen.dataset.scene = event.id || '';
-    if (detail && event.name) detail.textContent = `${event.name} · original real-time cinematic`;
+    screen.dataset.scene = event.id || '';
+    if (detail && event.name) {
+      detail.textContent = `${event.name} · original Blender cinematic`;
+    }
   }
 
-  function fallback(message = 'Real-time cinematic unavailable; continuing with the loading experience.') {
+  function fallback(message = 'Original cinematic unavailable; showing a poster fallback.') {
     if (complete || !screen) return;
     screen.classList.add('is-fallback');
-    if (canvas) canvas.hidden = true;
+    media?.classList.add('is-fallback');
+    if (media) {
+      media.hidden = false;
+      media.dataset.fallback = 'true';
+      if (!media.style.backgroundImage) {
+        media.style.backgroundImage = 'url("./assets/cinematic/01-island-arrival.jpg")';
+      }
+    }
     if (detail) detail.textContent = message;
   }
 
@@ -45,7 +54,7 @@ export function createLoadingScreen(root = document) {
       screen.classList.add('is-complete');
       screen.hidden = true;
     }
-    if (canvas) canvas.hidden = true;
+    if (media) media.hidden = true;
   }
 
   function fail(error, onRetry) {

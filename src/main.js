@@ -1,52 +1,61 @@
 import './styles/game.css';
 import './styles/loading.css';
+import { preloadModelPack } from './game/assets/modelBuffer.js';
+import { preloadViceAssets } from './game/world/viceData.js';
 import { createLoadingScreen } from './loading/loadingScreen.js';
 import { subscribeLoading } from './loading/loadingBus.js';
+import { startVideoCinematic } from './loading/videoCinematicPlayer.js';
 
 const screen = createLoadingScreen();
-const unsubscribe = subscribeLoading((event) => screen.update(event));
 let cinematic = null;
-let stopped = false;
 
-screen.update({
-  progress: 0,
-  phase: 'cinematic',
-  label: 'Preparing the BAYSIDE cinematic',
-  detail: 'Original real-time scenes are starting while the island loads.',
-});
+function report(progress, label, detail) {
+  screen.update({ progress, phase: 'loading', label, detail });
+}
 
 async function boot() {
-  // The cinematic has no audio and starts muted by design, so browser autoplay
-  // rules never require a click. A CSS fallback keeps loading usable without WebGL.
-  const cinematicPromise = import('./loading/cinematicPlayer.js')
-    .then(({ startCinematic }) => {
-      if (stopped || screen.isComplete) return;
-      cinematic = startCinematic(document.querySelector('#cinematic'), {
-        onSceneChange: (scene) => screen.scene(scene),
-      });
-    })
-    .catch((error) => {
-      console.warn('Cinematic fallback:', error);
-      screen.fallback();
-    });
+  report(0.02, 'Preparing the BAYSIDE cinematic', 'Seven original moving scenes are starting while the world is prepared.');
 
   try {
+    cinematic = startVideoCinematic(document.querySelector('#cinematic'), {
+      onSceneChange: (scene) => screen.scene(scene),
+      onError: (error) => {
+        console.warn('Cinematic video fallback:', error);
+        screen.fallback('A cinematic clip could not be decoded. The loading screen is continuing.');
+      },
+    });
+  } catch (error) {
+    console.warn('Cinematic player unavailable:', error);
+    screen.fallback();
+  }
+
+  // The game reports its own module and world batches; map them into the last part of the bar.
+  let unsubscribe = () => {};
+  try {
+    report(0.08, 'Loading vehicle and world models', 'Preparing the shared model pack.');
+    await preloadModelPack();
+
+    report(0.36, 'Loading island and district data', 'Preparing building placement and world assets.');
+    await preloadViceAssets();
+
+    report(0.68, 'Starting the game engine', 'Initializing physics, world geometry, traffic and gameplay systems.');
+    unsubscribe = subscribeLoading((event) =>
+      screen.update({ ...event, progress: 0.68 + 0.31 * (Number(event.progress) || 0) }),
+    );
     const { gameReady } = await import('./game/game/Game.js');
+
     await gameReady;
-    stopped = true;
+
+    unsubscribe();
+    report(1, 'Ready', 'BAYSIDE is ready.');
     screen.complete();
     cinematic?.dispose();
-    unsubscribe();
+    cinematic = null;
   } catch (error) {
-    stopped = true;
-    cinematic?.dispose();
+    unsubscribe();
     console.error(error);
     screen.fail(error, () => globalThis.location.reload());
   }
-
-  // The promise is deliberately not awaited: gameplay must never wait for a
-  // cinematic chunk after the game itself is ready.
-  void cinematicPromise;
 }
 
 void boot();
