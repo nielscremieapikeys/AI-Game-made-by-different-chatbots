@@ -477,14 +477,26 @@ export function frameCamera(camera, {
   target = [0, 1.7, 0],
   drift = [0, 0],
   zoom = 0,
+  dolly = false,
 } = {}) {
   const safeAspect = Math.max(0.3, aspect || 16 / 9);
   const fit = safeAspect < 1.6 ? Math.min(2.5, (1.6 / safeAspect) ** 0.8) : 1;
   camera.aspect = safeAspect;
-  camera.position.set(base[0] + drift[0], base[1] + drift[1], base[2]);
-  camera.position.x += (target[0] - camera.position.x) * (1 - 1 / fit);
-  camera.position.y += (target[1] - camera.position.y) * (1 - 1 / fit) * 0.55;
-  camera.position.z = target[2] + (camera.position.z - target[2]) * (fit + zoom);
+  if (dolly) {
+    // Narrow screens pull straight back along the view line, keeping diagonal
+    // camera angles and their foreground/background framing intact.
+    const scale = fit + zoom;
+    camera.position.set(
+      target[0] + (base[0] + drift[0] - target[0]) * scale,
+      target[1] + (base[1] + drift[1] - target[1]) * scale,
+      target[2] + (base[2] - target[2]) * scale,
+    );
+  } else {
+    camera.position.set(base[0] + drift[0], base[1] + drift[1], base[2]);
+    camera.position.x += (target[0] - camera.position.x) * (1 - 1 / fit);
+    camera.position.y += (target[1] - camera.position.y) * (1 - 1 / fit) * 0.55;
+    camera.position.z = target[2] + (camera.position.z - target[2]) * (fit + zoom);
+  }
   camera.lookAt(target[0], target[1], target[2]);
   camera.updateProjectionMatrix();
 }

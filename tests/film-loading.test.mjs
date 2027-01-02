@@ -87,7 +87,8 @@ test('3D loading film defines four requested story scenes built as Three.js worl
     assert.equal(built.scene.isScene, true, `${scene.id} must build a Three.js scene`);
     assert.equal(built.camera.isPerspectiveCamera, true, `${scene.id} needs a perspective 3D camera`);
     assert.equal(typeof built.update, 'function');
-    assert.ok(built.camera.fov >= 25 && built.camera.fov <= 60, 'cinematic perspective field of view');
+    // Telephoto lengths are allowed (the across-the-street pickup uses a long lens).
+    assert.ok(built.camera.fov >= 10 && built.camera.fov <= 60, 'cinematic perspective field of view');
     const stats = sceneStats(built.scene);
     assert.ok(stats.meshes > 60, `${scene.id} should have a rich 3D set (got ${stats.meshes} meshes)`);
     assert.ok(stats.lights >= 1, `${scene.id} needs real lights`);
@@ -205,7 +206,7 @@ function fakeCybercabTemplate() {
   return root;
 }
 
-test('Curb Pickup uses the in-game Cybercab model, a roof-hinged door and an animated sit-in from across the street', () => {
+test('Curb Pickup uses the in-game Cybercab model, a roof-hinged door, a front-left quarter view and an animated sit-in from across the street', () => {
   assert.deepEqual(CYBERCAB_DIMENSIONS, { width: 1.95, height: 1.22, length: 4.5 });
   const template = fakeCybercabTemplate();
   const model = createFilmCybercab(template);
@@ -250,11 +251,15 @@ test('Curb Pickup uses the in-game Cybercab model, a roof-hinged door and an ani
   const car = built.scene.getObjectByName('film-cybercab');
   assert.ok(rider && car, 'scene exposes the named car and rider groups');
 
-  // The camera stands on the opposite pavement and looks across the road.
+  // The camera stands on the opposite pavement, further down the street ahead
+  // of the car, and looks diagonally back at its front-left quarter.
   built.update({ time: 0.8, progress: 0.2, aspect: 16 / 9 });
   assert.ok(built.camera.position.z > 6, 'camera must sit on the opposite side of the street');
+  assert.ok(built.camera.position.x > car.position.x + CYBERCAB_DIMENSIONS.length / 2 + 15,
+    'camera must stand further down the street, ahead of the car nose');
   const view = built.camera.getWorldDirection(new THREE.Vector3());
-  assert.ok(view.z < -0.85, 'camera must look across the road toward the far pavement');
+  assert.ok(view.x < -0.75 && view.z < -0.25 && view.z > -0.75,
+    'camera must look diagonally back at the car from across the street');
   assert.ok(rider.position.z < -5.5, 'rider waits on the far pavement');
   const waitingKnee = rider.getObjectByName('person-kneeR').rotation.x;
   assert.ok(Math.abs(waitingKnee) < 0.1, 'knees are straight while waiting');
@@ -269,6 +274,19 @@ test('Curb Pickup uses the in-game Cybercab model, a roof-hinged door and an ani
   const carCenter = new THREE.Box3().setFromObject(car).getCenter(new THREE.Vector3());
   assert.ok(carCenter.z < -3.5, 'car is parked on the far side of the street');
   assert.ok(built.camera.position.z - carCenter.z > 9, 'camera views the car from across the street');
+  // Front-left quarter framing: the front face reads slightly wider on screen
+  // than the receding camera-side flank.
+  built.camera.updateMatrixWorld(true);
+  const halfLength = CYBERCAB_DIMENSIONS.length / 2;
+  const halfWidth = CYBERCAB_DIMENSIONS.width / 2;
+  const projectX = (x, z) => new THREE.Vector3(x, 0.6, z).project(built.camera).x;
+  const nearFront = projectX(car.position.x + halfLength, car.position.z + halfWidth);
+  const farFront = projectX(car.position.x + halfLength, car.position.z - halfWidth);
+  const rearNear = projectX(car.position.x - halfLength, car.position.z + halfWidth);
+  const frontExtent = Math.abs(farFront - nearFront);
+  const sideExtent = Math.abs(nearFront - rearNear);
+  assert.ok(frontExtent > sideExtent * 1.05,
+    `the front must read larger than the side (${frontExtent.toFixed(3)} vs ${sideExtent.toFixed(3)})`);
   const glbDoor = car.getObjectByName('Door_L');
   const doorPivot = glbDoor.parent;
   assert.ok(doorPivot.rotation.x < -1.5, 'camera-side door lifts open');

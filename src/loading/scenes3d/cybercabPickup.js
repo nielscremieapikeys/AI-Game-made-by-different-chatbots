@@ -158,7 +158,7 @@ export function createCybercabPickup() {
   scene.fog = new THREE.FogExp2(0x0b2630, 0.014);
   addSky(scene, { top: 0x05111d, horizon: 0xe39c69, bottom: 0x041018 });
 
-  const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 160);
+  const camera = new THREE.PerspectiveCamera(12, 16 / 9, 0.1, 200);
 
   const hemi = new THREE.HemisphereLight(0x8fc9d6, 0x24171a, 0.95);
   scene.add(hemi);
@@ -177,12 +177,15 @@ export function createCybercabPickup() {
   const roadMat = standard(0x07151e, { metalness: 0.35, roughness: 0.55 });
   const sidewalkMat = standard(0x24363f, { roughness: 0.86 });
   const curbMat = standard(0x455a64, { roughness: 0.75 });
-  addBox(scene, 84, 0.2, 11.04, roadMat, [0, -0.1, 0]);
-  addBox(scene, 84, 0.28, 3.1, sidewalkMat, [0, 0, -7.07]);
-  addBox(scene, 84, 0.2, 0.24, curbMat, [0, 0.04, FAR_CURB_Z]);
-  addBox(scene, 84, 0.025, 0.07, glow(0x6fdfd4, 0.95), [0, 0.145, FAR_CURB_Z + 0.22]);
-  addBox(scene, 84, 0.28, 3.2, sidewalkMat, [0, 0, 7.06]);
-  addBox(scene, 84, 0.2, 0.24, curbMat, [0, 0.04, NEAR_CURB_Z]);
+  addBox(scene, 140, 0.2, 11.04, roadMat, [0, -0.1, 0]);
+  addBox(scene, 140, 0.28, 3.1, sidewalkMat, [0, 0, -7.07]);
+  addBox(scene, 140, 0.2, 0.24, curbMat, [0, 0.04, FAR_CURB_Z]);
+  addBox(scene, 140, 0.025, 0.07, glow(0x6fdfd4, 0.95), [0, 0.145, FAR_CURB_Z + 0.22]);
+  addBox(scene, 140, 0.28, 3.2, sidewalkMat, [0, 0, 7.06]);
+  addBox(scene, 140, 0.2, 0.24, curbMat, [0, 0.04, NEAR_CURB_Z]);
+  // Pavement continues behind the near sidewalk so the dolly-back portrait
+  // camera still sees ground below the frame instead of the edge of the set.
+  addBox(scene, 160, 0.28, 44, sidewalkMat, [0, 0, 8.66 + 22]);
   // Near pavement seams (foreground frame marker).
   for (let index = 0; index < 14; index += 1) {
     addBox(scene, 0.045, 0.01, 2.9, basic(0x15262d), [-16 + index * 2.6, 0.146, 7.0]);
@@ -190,22 +193,30 @@ export function createCybercabPickup() {
   addBox(scene, 84, 0.01, 0.05, basic(0x1c2e35), [0, 0.146, 6.55]);
 
   // Parking edge line and two dashed lane lines across the wet street.
-  addBox(scene, 58, 0.018, 0.09, glow(0xe4d9bd, 0.5), [0, 0.011, -2.62]);
-  for (let index = 0; index < 17; index += 1) {
-    addBox(scene, 1.4, 0.02, 0.1, glow(0xe4d9bd, 0.65), [-21 + index * 2.75, 0.012, 0.55]);
-    addBox(scene, 1.4, 0.02, 0.1, glow(0xe4d9bd, 0.45), [-19.7 + index * 2.75, 0.012, 3.25]);
+  addBox(scene, 96, 0.018, 0.09, glow(0xe4d9bd, 0.5), [-10, 0.011, -2.62]);
+  for (let index = 0; index < 22; index += 1) {
+    addBox(scene, 1.4, 0.02, 0.1, glow(0xe4d9bd, 0.65), [-34 + index * 2.75, 0.012, 0.55]);
+    addBox(scene, 1.4, 0.02, 0.1, glow(0xe4d9bd, 0.45), [-32.7 + index * 2.75, 0.012, 3.25]);
   }
 
   // Wet-road reflections of the hotel signs and lamps.
   const reflectionColors = [0xffcd88, 0xff8f7a, 0x5fd8d0, 0xffb16f];
-  for (let index = 0; index < 16; index += 1) {
+  for (let index = 0; index < 22; index += 1) {
     const color = reflectionColors[index % reflectionColors.length];
     const material = basic(color, { transparent: true, opacity: 0.045 + seeded(index + 4) * 0.045, blending: THREE.AdditiveBlending, depthWrite: false });
-    addBox(scene, 0.18 + seeded(index + 8) * 0.3, 0.012, 1.8 + seeded(index + 2) * 2.6, material, [-12 + index * 1.65, 0.012, -1.2 + seeded(index + 7) * 4.4]);
+    addBox(scene, 0.18 + seeded(index + 8) * 0.3, 0.012, 1.8 + seeded(index + 2) * 2.6, material, [-31 + index * 2.0, 0.012, -1.2 + seeded(index + 7) * 4.4]);
   }
 
   // Art-deco hotel row behind the far pavement.
   const buildings = [
+    // The angled street camera looks down the block toward negative X, so the
+    // art-deco hotel row continues far to the left of the original frontage.
+    { x: -42.8, w: 4.4, h: 4.4, depth: 2.8, color: 0x1a3440, trim: 0x4d7f8d, accent: 0xffc27a, cols: 3, rows: 3, seed: 139 },
+    { x: -37.3, w: 4.8, h: 5.3, depth: 3.1, color: 0x2b3a45, trim: 0x6f8f9a, accent: 0xff8fa3, cols: 3, rows: 3, seed: 127 },
+    { x: -31.9, w: 4.8, h: 4.8, depth: 3.0, color: 0x1b3c46, trim: 0x4a8b91, accent: 0x7fe8dd, cols: 3, rows: 3, seed: 113 },
+    { x: -26.4, w: 4.8, h: 5.6, depth: 2.9, color: 0x173b46, trim: 0x3b7c80, accent: 0xff8a76, cols: 3, rows: 3, seed: 97 },
+    { x: -20.9, w: 5.0, h: 4.7, depth: 3.1, color: 0x2c3340, trim: 0x627486, accent: 0x66e6d8, cols: 3, rows: 3, seed: 89 },
+    { x: -15.3, w: 5.2, h: 5.2, depth: 3.0, color: 0x1c3a45, trim: 0x4f8a8f, accent: 0xffa07a, cols: 3, rows: 3, seed: 73 },
     { x: -9.8, w: 4.4, h: 5.8, depth: 3.2, color: 0x173b46, trim: 0x3b7c80, accent: 0xff8a76, cols: 5, rows: 5, seed: 3 },
     { x: -5.1, w: 3.6, h: 4.8, depth: 2.8, color: 0x2c3340, trim: 0x627486, accent: 0x66e6d8, cols: 4, rows: 4, seed: 17 },
     { x: -0.2, w: 3.9, h: 5.6, depth: 3.0, color: 0x1a3440, trim: 0x4d7f8d, accent: 0xffc27a, cols: 4, rows: 5, seed: 31 },
@@ -243,17 +254,17 @@ export function createCybercabPickup() {
       }
     }
   }
-  addBlockText(scene, 'BAYSIDE', { size: 0.076, color: 0xffe3b0, intensity: 2.2, position: [-0.2, 4.98, frontZ + 0.14] });
-  addHalo(scene, 0xffe2ae, 0.65, [-0.2, 4.98, frontZ + 0.2], 0.08, [3.3, 0.5, 0.5]);
+  addBlockText(scene, 'BAYSIDE', { size: 0.076, color: 0xffe3b0, intensity: 2.2, position: [-15.3, 4.2, frontZ + 0.14] });
+  addHalo(scene, 0xffe2ae, 0.65, [-15.3, 4.2, frontZ + 0.2], 0.08, [3.3, 0.5, 0.5]);
 
   // Promenade rail against the hotel fronts.
-  addBox(scene, 84, 0.07, 0.07, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [0, 1.12, -8.16]);
-  addBox(scene, 84, 0.07, 0.07, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [0, 0.72, -8.16]);
-  for (let index = 0; index < 42; index += 1) {
-    addBox(scene, 0.05, 1.0, 0.05, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [-20 + index, 0.66, -8.16]);
+  addBox(scene, 140, 0.07, 0.07, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [0, 1.12, -8.16]);
+  addBox(scene, 140, 0.07, 0.07, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [0, 0.72, -8.16]);
+  for (let index = 0; index < 64; index += 1) {
+    addBox(scene, 0.05, 1.0, 0.05, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [-42 + index, 0.66, -8.16]);
   }
 
-  function addStreetLamp(x, z, armDir = 1) {
+  function addStreetLamp(x, z, armDir = 1, lit = true) {
     const lamp = new THREE.Group();
     lamp.position.set(x, 0.14, z);
     scene.add(lamp);
@@ -263,13 +274,21 @@ export function createCybercabPickup() {
     addCylinder(lamp, 0.065, 0.36, poleMat, [armDir * 1.0, 4.4, 0]);
     addSphere(lamp, 0.17, glow(0xffe2ae, 3.2), [armDir * 1.0, 4.16, 0], [1, 1.35, 1]);
     addHalo(lamp, 0xffd18c, 0.9, [armDir * 1.0, 4.1, 0], 0.2);
-    const light = new THREE.PointLight(0xffcf90, 22, 11, 2);
-    light.position.set(armDir * 1.0, 4.0, 0);
-    lamp.add(light);
+    if (lit) {
+      const light = new THREE.PointLight(0xffcf90, 22, 11, 2);
+      light.position.set(armDir * 1.0, 4.0, 0);
+      lamp.add(light);
+    }
   }
   addStreetLamp(-5.1, -5.95, 1);
   addStreetLamp(5.6, -5.95, -1);
   addStreetLamp(-5.2, 6.7, 1);
+  // Distant promenade lamps use glowing bulbs and halos only, so the film
+  // keeps the same light budget as before the street extension.
+  addStreetLamp(-16.4, -5.95, 1, false);
+  addStreetLamp(-22.4, -5.95, 1, false);
+  addStreetLamp(-31.2, -5.95, 1, false);
+  addStreetLamp(-39.8, -5.95, 1, false);
 
   // Palms on both pavements frame the street without covering the action.
   const palmSpots = [
@@ -277,6 +296,9 @@ export function createCybercabPickup() {
     [5.7, 0.14, -6.85, 4.9, -0.14, 1],
     [-6.4, 0.14, 7.05, 4.7, 0.18, 2],
     [6.9, 0.14, 6.95, 4.6, -0.14, 3],
+    [-18.2, 0.14, -6.75, 5.3, -0.1, 5],
+    [-30.2, 0.14, -6.8, 5.1, -0.12, 7],
+    [-41.2, 0.14, -6.8, 5.0, -0.14, 9],
   ];
   for (const [x, y, z, height, lean, seed] of palmSpots) {
     const palm = createPalm({ height, lean, seed });
@@ -550,13 +572,15 @@ export function createCybercabPickup() {
       }
     });
 
-    // 4. Camera stands on the opposite pavement, looking across the wet road
-    // at the far pavement, the car and the hotel frontage.
+    // 4. Camera stands on the opposite pavement further down the street and
+    // looks back at the car from its front-left quarter: the nose and front
+    // fascia read slightly wider than the receding camera-side flank.
     frameCamera(camera, {
       aspect,
-      base: [0.15 + (p - 0.48) * 0.95, 2.45 + (p - 0.5) * 0.08, 8.35],
-      target: [0.1 + (p - 0.5) * 0.65, 1.82, -4.15],
-      zoom: Math.sin(p * Math.PI) * -0.02,
+      base: [25.2 + (p - 0.48) * 0.5, 2.85 + (p - 0.5) * 0.07, 6.95],
+      target: [-0.5 + (p - 0.5) * 0.32, 2.2, -4.3],
+      zoom: Math.sin(p * Math.PI) * -0.015,
+      dolly: true,
     });
   }
 
