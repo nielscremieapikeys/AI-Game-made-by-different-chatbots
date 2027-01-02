@@ -30,17 +30,13 @@ The unified game is expected to integrate, at minimum, the source capabilities d
 
 ## 4. Technical direction
 
-Three.js + TypeScript remains a strong candidate because both source projects embed Three.js, but the final engine, renderer, physics approach and build pipeline may evolve based on measured needs. Do not treat the original 0.0.1 scaffold as a permanent technical constraint.
+The playable runtime uses Three.js `0.188.0` and Rapier `0.19.3` in JavaScript ES modules under `src/game/`, built with Vite. Loading lives in `src/loading/`; the active entry is `src/main.js`.
 
-The active TypeScript foundation currently uses:
-- Node.js 20+ and npm for tooling.
-- Strict TypeScript.
-- Engine-independent vehicle contracts/simulation code.
-- Cybercab source preset data retained in its original shape.
+The earlier TypeScript foundation (`src/contracts/`, `src/world/*.ts`, `src/core/vehicles/vehicle-simulator.ts`) remains tested reference data and a first-pass deterministic simulator. It is not the active runtime vehicle controller. Source preset data stays in its original shape with explicit conversions at boundaries.
 
 ## 5. Units and coordinate conventions
 
-The early scaffold proposed Y-up, 1 unit = 1 metre, vehicle-local -Z forward. Cybercab source data states metres, right-handed, +X right, +Y up and +Z forward. The Cybercab GLB model metadata separately describes +X forward, +Y up and +Z right. The final project must choose one canonical world basis and implement explicit tested transforms for source world data and model-local axes.
+The early scaffold proposed Y-up, 1 unit = 1 metre, vehicle-local -Z forward. Cybercab source data states metres, right-handed, +X right, +Y up and +Z forward. The Cybercab GLB model metadata separately describes +X forward, +Y up and +Z right. The running project uses explicit tested transforms for source world data, GLB model axes and the game world; conversions must stay named and tested.
 
 Do not perform implicit axis swaps or sign flips.
 
@@ -55,6 +51,6 @@ Do not perform implicit axis swaps or sign flips.
 
 ## 7. Current implementation boundary
 
-Revision 0.0.3 contains the source audit, feature matrix, a shared vehicle contract/catalogue, Cybercab source tuning presets and a first-pass bicycle/longitudinal vehicle simulator with unit tests.
+Revision 0.9.2 (2027-01-02, `main` at `cdf9587`) is a playable Bayside/Vice Coast game with Bayside Island and Vice Coast, driving, garage/dealership/workshop, traffic, pedestrians, signals, Robotaxi/Taxi Mode with the Cybercab and Bayside Pod fleet, six walkable venues, CityPulse shared city state, cinematic loading with seven original rendered scenes, save/load, weather/day-night, audio, and the merged graphics stack (terrain Phase 1, Modules 1–6, 8, 13 and 15). The repository passes `npm test` (213/213) and `npm run build`.
 
-It does not yet contain a complete browser game, final renderer, joined world, four-wheel tyre/suspension solver, garage UI, NPC traffic, pedestrians, Robotaxi route state machine or full integrated phone/HUD. These remain explicit tasks.
+Still incomplete and tracked in `TASKS.md` and the integration matrix: the full source-faithful Cybercab four-wheel tyre/suspension/powertrain model, full source world/district/building/interior parity, physical pickup-bay markings and shelters, a fresh full browser smoke on consolidated `main`, and real-GPU visual and frame-time verification. Module 7 volumetrics and Modules 10–12 water/terrain/roads are not on `main`; they remain on retained branches.

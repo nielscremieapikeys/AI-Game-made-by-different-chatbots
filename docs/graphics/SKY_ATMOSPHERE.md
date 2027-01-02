@@ -1,6 +1,6 @@
 # HDRI sky and atmosphere (Graphics Module 3)
 
-**Status (2026-12-30): implemented on `graphics/aaa-development`.** Branch base `832f8f0`.
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `832f8f0`; consolidated `main` passes 213/213 tests and the production build.
 Code: `src/game/render/skyModel.js` (new, pure JS), `src/game/render/dayNight.js` (rewritten),
 `src/game/render/postprocessing.js` (sky shader library), `src/game/render/water.js` (shared sky
 library), `src/game/game/Game.js` (quality + diagnostics).
@@ -145,14 +145,14 @@ The shader loops keep constant bounds and break on a uniform (`if (float(i) >= o
 - **Terrain, materials, city**: all use `scene.fog` (`FogExp2`), sun/hemisphere lights and
   `scene.environment`; no per-material changes were needed. Night filters still receive
   `this.sky.night` through `renderer.setNight`, `world.setNight`, `vice.setNight`, `viceMarina.setNight`.
-- **Module 1 (God Rays & Sun Shafts)**: the previous in-dome sun-shaft term (`sunShafts`,
-  `sunRayBands`, `sunRayFalloff`, `hazeVariation`) is preserved in `fO` and its uniforms still
-  exist; a future screen-space god-ray pass can reuse the sun direction, cloud threshold and depth
-  buffers without changing the sky model.
-- **Module 2 (Reflections, `docs/graphics/REFLECTIONS.md`)**: no reflection code is added here.
-  A future probe/SSR pass can reuse `skyBase`/`dO` uniforms, the `skyDiagnostics()` state and the
-  PMREM target managed by `DayNightSky.refreshEnvironment()`; the shared hooks in
-  `postprocessing.js`, `weather.js`, `water.js` and `Game.js` remain small and unchanged in API.
+- **Module 1 (God Rays & Sun Shafts)**: now implemented and merged into `main` (see
+  `docs/graphics/GOD_RAYS.md`); its pass uses the sun direction, cloud threshold and scene depth after
+  the scene pass and before AO. The in-dome sun-shaft term (`sunShafts`, `sunRayBands`,
+  `sunRayFalloff`, `hazeVariation`) remains in `fO` as low-quality/fallback rendering.
+- **Module 2 (Reflections, `docs/graphics/REFLECTIONS.md`)**: now merged into `main`. Its local probe,
+  planar mirrors and screen-space reflections reuse `skyBase`/`dO` uniforms, the `skyDiagnostics()` state
+  and the PMREM target managed by `DayNightSky.refreshEnvironment()`; the hooks in
+  `postprocessing.js`, `weather.js`, `water.js` and `Game.js` keep the same public API.
 - **Debug API** (`?debug`): `time(h)`, `renderSky()` (now also syncs overcast/flash from the
   weather model), `skyDiagnostics()`, `snapshot()` (renders one frame and returns the WebGL canvas
   as a PNG data URL; used for software-GL visual checks because Playwright's compositor
@@ -188,6 +188,9 @@ The shader loops keep constant bounds and break on a uniform (`if (float(i) >= o
 
 ## 6. Verification
 
+- Current consolidated `main` (2027-01-02, `cdf9587`): `npm test` **213/213 passed** and `npm run build`
+  **passed**. The detailed counts and visual checks below are the historical verification on the original
+  branch before consolidation.
 - `npm test`: 95/95 passed (82 existing + 13 new tests in `tests/sky-atmosphere.test.mjs`).
 - `npm run build`: passed (70 modules).
 - Headless Chromium smoke (`tools/smoke-cybercab.cjs`): passed, `ready: true`, `errors: []`.

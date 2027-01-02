@@ -48,6 +48,8 @@ There is **no blanket ban** on reusing or importing material from `archive/`. Co
 
 The aim is to create one unified active project. Do not leave essential features available only in an isolated prototype that the final game cannot access.
 
+Historical integration uploads are archived under `archive/integration-inputs/`. They are provenance and integration inputs, not active runtime dependencies.
+
 Keep source attribution and provenance understandable when moving assets or code. Preserve original source archives when practical, but archive preservation must not block required integration work.
 
 ## 5. Integration principles
@@ -77,9 +79,9 @@ A duplicate label does not prove duplicate functionality. Inspect before decidin
 
 ### Architecture
 
-The current `src/core/`, `src/world/`, `src/render/`, and `src/contracts/` layout is only an initial scaffold. Keep, reorganize, replace, or expand it based on the integrated game's needs.
+The playable runtime lives in `src/game/` as JavaScript ES modules using Three.js `0.188.0` and Rapier `0.19.3`, built with Vite from `src/main.js`. Loading and startup live in `src/loading/` (video cinematic player, progressive module loader, loading bus and screen). The earlier `src/core/`, `src/world/*.ts`, `src/contracts/` TypeScript tree is a tested reference foundation, not the active runtime controller. Keep or replace any layout when the integrated game needs it.
 
-Three.js + TypeScript and the current coordinate convention are candidates, not mandatory decisions. Validate them against the prototypes and the target game. Choose one consistent world-coordinate and unit convention for the final game and document conversions at system boundaries.
+One world-coordinate and unit convention applies in the runtime, with explicit tested transforms at source-data and GLB boundaries. Conversions must stay named and tested.
 
 ### Runtime integration
 
@@ -139,3 +141,13 @@ Document major decisions and their reasoning, especially:
 - Save/persistence and networking, if implemented.
 
 Existing decisions may be revised as evidence from integration work becomes available. The current owner objective takes precedence over obsolete baseline assumptions.
+
+## 9. Current architecture snapshot (2027-01-02)
+
+- `src/main.js`: preloads the model pack and Vice Coast assets, runs the seven-scene loading cinematic, then imports the game in progressive stages and exposes `gameReady`.
+- `src/game/`: active game. Key subsystems: `world/` (Bayside/Vice Coast, terrain, streetscape, interiors, signals), `vehicles/` (Rapier controller, Cybercab GLBs, cockpit), `robotaxi/` (stops, curbs, autopilot, service, fleet), `city/cityPulse.js` (shared time/weather/pricing/pedestrian state), `traffic/`, `render/` (graphics Modules 1–6, 8, weather/rain helpers, water), `weather/` (Module 13 model/quality/types), `interiors/` (venue catalog/runtime and source blueprints), `phone/`, `ui/`, `garage/`, `economy/`, `audio/`, `assets/`.
+- `src/loading/`: `videoCinematicPlayer.js`, `cinematicTimeline.js`, `progressive.js`, `loadingBus.js`, `loadingScreen.js`.
+- `public/assets/`: Bayside pack, Cybercab models/audio/data and seven original cinematic clips with posters.
+- `src/contracts/`, `src/world/*.ts`, `src/core/`: TypeScript reference contracts, catalogues, source presets and first-pass simulator.
+- Graph and data: `src/game/world/viceLayout.js`, `laneNetwork.js`, `src/world/data/cybercab/`.
+- Tests: 37 files under `tests/`, 213 tests; `npm test` and `npm run build` pass on `main` at `cdf9587`. Real-GPU and full-browser verification remain tracked in `TASKS.md`.

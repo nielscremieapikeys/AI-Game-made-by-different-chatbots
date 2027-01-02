@@ -1,6 +1,6 @@
 # Advanced shadows (Graphics Module 4)
 
-**Status (2026-12-30): implemented on `graphics/aaa-development`.** Branch base `69eb30f`.
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `69eb30f`; consolidated `main` passes 213/213 tests and the production build.
 Code: `src/game/render/shadowModel.js` (new, pure JS), `cascadeShadow.js` (new), `shadows.js` (new),
 `contactShadows.js` (new), `dayNight.js`, `postprocessing.js`, `game/Game.js`, `world/viceCity.js`,
 `world/buildWorld.js`, `traffic/trafficCars.js`, `game/visualExtras.js`, `ui/menus.js`.
@@ -195,6 +195,9 @@ external assets):
 
 ## 6. Verification
 
+- Current consolidated `main` (2027-01-02, `cdf9587`): `npm test` **213/213 passed** and `npm run build`
+  **passed**. The detailed counts and smoke run below are the historical verification on the original
+  branch before consolidation.
 - `npm test`: **105/105 passed** (95 existing + 10 new tests in `tests/shadows.test.mjs`).
 - `npm run build`: passed (76 modules).
 - Headless Chromium smoke (`SMOKE_SCRIPT=tools/smoke-cybercab.cjs`, built `dist/`, Chrome Headless Shell 145, **SwiftShader software WebGL**, 320×180 viewport, 249 s wall time): passed with `ready: true` and `errors: []`. Module 4 assertions verified the low/medium/high presets (cascade count 1/2/3, map size 1024/1280/1536, distance 65/115/180 m, update cadence 3/2/1 frames, filter basic/pcf, renderer shadow-map type 0/1), contact decals (player + Robotaxi vehicle instances, ground instances and at least two world batches), midday `lightSource: 'sun'`, and night `lightSource: 'moon'` with the shadow direction dot > 0.99 against the moon and < -0.5 against the sun. The existing sky, weather, garage, traffic and quality checks also passed. The 249 s is a software-rendering suite time, not a GPU frame time.

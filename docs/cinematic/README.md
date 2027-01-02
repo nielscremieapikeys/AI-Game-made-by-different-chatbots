@@ -1,5 +1,7 @@
 # Original BAYSIDE cinematic renders
 
+**Status (2027-01-02):** the seven rendered scenes, posters and media report are present on `main` and used by the loading screen through `src/loading/videoCinematicPlayer.js`. This replaces the earlier real-time loading scenes (DEC-031).
+
 ## Source of truth
 
 `tools/cinematic/render_scenes.py` builds all geometry, materials, lights,
@@ -48,6 +50,10 @@ WebM and an MP4-derived JPG poster for every scene. It then checks decoding,
 codec, dimensions, frame rate, duration, pixel format and decoded frame
 hashes. The resulting measurements are written to
 `docs/cinematic/media-report.json`.
+
+## Playback in the loading screen
+
+`src/loading/videoCinematicPlayer.js` uses two muted video elements and the timeline in `src/loading/cinematicTimeline.js` to crossfade and loop the seven scenes. It prefers MP4 with WebM fallback, keeps JPG posters as the fallback visual, and calls `dispose()` when gameplay is ready. The timeline and provenance are covered by `tests/loading-streaming.test.mjs` and `tests/cinematic-original.test.mjs`; `public/assets/cinematic/LICENSES.md` records provenance.
 
 The videos are muted and are played by the existing native video player with
 MP4-first selection, WebM fallback, deferred preload, crossfades and cleanup.

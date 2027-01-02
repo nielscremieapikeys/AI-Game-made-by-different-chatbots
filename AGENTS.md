@@ -11,6 +11,14 @@ Build one coherent, standalone, playable game by integrating the useful capabili
 
 The two Cybercab ZIPs contain the same 105 normalised runtime files (identical CRC32); the Fase-3 ZIP adds two Windows launch helpers. Treat them as two packaging/release records of one runtime, not as two separate games.
 
+## Current repository state (2027-01-02)
+
+- `main` is the single active integration line (project revision 0.9.2). It passes `npm test` (213/213) and `npm run build`.
+- Only three other branches are retained because they contain unique, unmerged work: `agent/freebuff-world-graphics`, `graphics/module-7-volumetrics` and `graphics/module-12-roads`. There are 0 open pull requests.
+- Older documents and changelog entries mention branches that were merged or deleted on 2027-01-02. Treat those names as historical references, not active branches.
+- Integration uploads live under `archive/integration-inputs/`. Root upload zips were removed after duplicate/superseded checks.
+- Update `README.md`, `CURRENT_STATE.md`, `TASKS.md`, `DECISIONS.md`, `CHANGELOG.md` and the relevant `docs/` files when meaningful work is completed.
+
 ## Required start-of-task procedure
 
 1. Read README.md, ARCHITECTURE.md, SPEC.md, CURRENT_STATE.md, TASKS.md and relevant DECISIONS.md entries.
@@ -31,7 +39,7 @@ The two Cybercab ZIPs contain the same 105 normalised runtime files (identical C
 
 ## Verification and reporting
 
-- Run npm test for TypeScript build and unit tests after changing the vehicle core. Run relevant builds/tests for other subsystems as they are added.
+- Run `npm test` (TypeScript build and all Node tests) and `npm run build` after changes. Run the relevant browser smoke when changing loading, rendering or gameplay; state clearly when a browser smoke was not run.
 - Report only checks that were actually run, with their result.
 - Distinguish source evidence, implemented code, runtime-tested behaviour and assumptions.
 - Do not claim the entire game is playable until a browser build is launched and its core loop is verified.

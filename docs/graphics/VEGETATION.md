@@ -1,6 +1,6 @@
 # Graphics Module 8 - Vegetation & foliage
 
-Branch `graphics/module-8-vegetation`, based on `graphics/aaa-development` (`5652940`). Module 7 code is not included or changed.
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/module-8-vegetation` from `graphics/aaa-development` (`5652940`); consolidated `main` passes 213/213 tests and the production build. Module 7 (volumetrics), Modules 10–12 and the separate `agent/freebuff-world-graphics` upgrade are not part of `main`; see `docs/integration/UNIFIED_GAME_INTEGRATION_MATRIX.md` and `TASKS.md`.
 
 ## Layout (`src/game/render/vegetation/`)
 | File | Role |

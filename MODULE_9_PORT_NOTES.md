@@ -1,14 +1,17 @@
-# Module 9 integration on Module 8
+# Module 9 integration notes
 
-## Scope
-This branch is based directly on `graphics/module-8-vegetation` and upgrades its existing three-venue interior system to the six-venue Module 9 system. The Module 8 vegetation code and its integration hooks are retained.
+**Status (2027-01-02):** historical integration notes. Module 9 is fully merged into `main`; the temporary integration branches have been removed.
 
-## Included
-- Six venue interiors, catalog, runtime rules, NPCs, construction kit, doors, lighting budgets, LOD zones and interactions.
+## What was integrated
+
+Module 9 upgraded the three-venue interior system to the six-venue system now in `main`:
+
+- Six walkable venues in `src/game/interiors/venueCatalog.js`, `src/game/interiors/venueRuntime.js` and `src/game/world/interior*.js`: Oceanfront Hotel Lobby, Neon Club, Avalon Tide Boutique, Neon Flamingo Diner, garage and Coral Arcade.
+- Catalog, runtime rules, NPCs, construction kit, doors, lighting budgets, LOD zones and interactions.
 - Persistent venue visits, purchases, arcade tickets/prizes and wardrobe state.
-- Boutique jacket colour changes use a per-player material instance.
-- Club drinks are represented as alcohol-free mocktails.
-- The existing Module 8 PBR test suite is retained and extended to cover the new interior PBR kit.
+- Boutique jacket colour changes use a per-player material instance; club drinks are represented as alcohol-free mocktails.
+- The Module 8 vegetation system and its hooks remain part of `main` alongside the venues.
 
-## Verification status
-The original OpenCode report records 129 passing tests and a successful production build on its original graphics baseline. Those results are not treated as validation of this Module 8-based integration. Run the full tests, TypeScript check, production build and browser smoke on this branch before merging it.
+## Verification
+
+The current `main` suite includes `tests/vice-interiors.test.mjs` (15 tests) covering the catalog, distinct rooms, lighting/zone/interaction tables, reachable furniture and exits, persistence, runtime timing, purchases, hotel check-in and concierge tips, diner/club economy, garage repair, arcade prizes, rebuild wiring, LOD furnishers, `Game.js` wiring and save validation. On 2027-01-02, consolidated `main` at `cdf9587` passed all 213 tests and the production build. A fresh full browser smoke on consolidated `main` remains open; earlier Module 9 branch browser tests covered all six venues.

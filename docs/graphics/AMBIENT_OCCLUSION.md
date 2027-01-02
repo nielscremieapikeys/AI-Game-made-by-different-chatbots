@@ -1,6 +1,6 @@
 # Advanced ambient occlusion (Graphics Module 5)
 
-**Status (2026-12-30): implemented on `graphics/aaa-development`.** Branch base `85b7203` (Module 4).
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `85b7203` (Module 4); consolidated `main` passes 213/213 tests and the production build. **Update:** the horizon initialisation bug found during the black-square investigation was fixed on `main` in commit `2871720` (`vec2 cosH = vec2(cosH0, -cosH0)`); see `BLACK_SQUARE_ARTIFACTS_INVESTIGATION.md`.
 Code: `src/game/render/aoModel.js` (new, pure JS), `src/game/render/ambientOcclusion.js` (new),
 `src/game/render/postprocessing.js`, `src/game/game/visualExtras.js`, `src/game/game/Game.js`,
 `src/game/ui/menus.js`.
@@ -126,10 +126,10 @@ samples, a larger radius and a second denoise pass for the cleanest contact deta
 - **Module 1 (god rays / sun shafts):** the in-dome sun shafts in `postprocessing.js` are untouched.
   They are part of the sky dome (scene pass) and AO skips far-plane sky pixels, so shafts are not
   darkened. No AO uniform or resource conflicts with them.
-- **Module 2 (reflections):** still analysis only (`docs/graphics/REFLECTIONS.md`). PMREM and the
-  existing wet-road planar mirror render into their own targets before/around the main pass and are
-  unaffected. When SSR/probes are added, AO must stay before their composite; the pass order
-  `scene → ao → bloom → output` in `uO.setQuality()` is the insertion point.
+- **Module 2 (reflections):** merged into `main`; see `docs/graphics/REFLECTIONS.md`. Its history
+  pass sits right after the scene pass and ahead of GTAO, and reflections are composited inside the
+  material shaders, so AO also darkens wet reflections. The road mirror and probe render into their own
+  targets; the pass order `scene → ao → bloom → output` in `uO.setQuality()` remains the insertion point.
 - **Module 3 (HDRI sky & atmosphere):** the sky dome, clouds, moon/stars, fog and lightning live in
   the scene pass. AO reads scene depth, so the sky dome (at the far plane) returns 1.0 and fogged
   distant geometry fades out by `maxDistance`. PMREM environment lighting is unchanged, so materials
@@ -179,6 +179,9 @@ samples, a larger radius and a second denoise pass for the cleanest contact deta
 
 ## 6. Verification
 
+- Current consolidated `main` (2027-01-02, `cdf9587`): `npm test` **213/213 passed** and `npm run build`
+  **passed**, including the GTAO horizon fix. The detailed counts and smoke run below are the historical
+  verification on the original branch before consolidation; real-GPU review remains open.
 - `npm test`: **110/110 passed** (105 existing + 5 new tests in `tests/ambient-occlusion.test.mjs`).
 - `npm run build`: passed (78 modules).
 - Headless Chromium smoke (`SMOKE_SCRIPT=tools/smoke-cybercab.cjs`, built `dist/`, Chrome Headless

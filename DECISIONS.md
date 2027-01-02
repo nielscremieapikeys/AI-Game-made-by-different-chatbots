@@ -1,5 +1,7 @@
 # Architecture and integration decisions
 
+> Historical decisions are kept as written. Branch names in older entries refer to historical GitHub branches; since 2027-01-02 the consolidated line is `main` (see DEC-032).
+
 ## DEC-001 – One unified game, not three launchable prototypes
 
 **Date:** 2026-12-29  
@@ -270,7 +272,7 @@ The implementation and runtime material diagnostics are verified at commit `652b
 ## DEC-028 – Independent real-time cinematic with staged startup
 
 **Date:** 2027-01-01
-**Status:** Implemented on `graphics/loading-streaming-system`
+**Status:** Historical. The staged dynamic loader and loading bus remain current; the real-time Three.js cinematic renderer was later replaced by seven rendered video scenes (DEC-031).
 
 - No original prerecorded WebM/MP4 asset was supplied. Use the request's permitted independent Three.js scene player rather than screenshots, a slideshow or a camera through the gameplay world. Six original scenes own their geometry, materials, lights, cameras and absolute animation timelines; transitions use two render targets and a crossfade shader.
 - Start the cinematic independently of gameplay and keep it audio-free for autoplay compatibility. Provide a CSS fallback and retry when WebGL cannot initialize. Stop rendering and dispose renderer targets, procedural textures, geometries, materials, instances, listeners and the context when gameplay is ready.
@@ -300,3 +302,47 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - Initialization and drive-mode waits use interval polling rather than RAF-dependent `waitForFunction` defaults. Native RAF remains available with `SMOKE_NATIVE_RAF=1` for separate browser diagnosis.
 - Module 1 god rays belong between `scene` and AO on medium/high; low keeps `scene -> ao -> output`. The full smoke assertions were corrected to this documented cross-module order without removing AO execution or ordering checks.
 - No Kilo-owned world/building/interior files or game source files were changed for this QA repair.
+
+## DEC-031 – Loading cinematic uses seven original pre-rendered scenes
+
+**Date:** 2027-01-02
+**Status:** Implemented on `main`
+
+- The loading screen plays seven original, muted, Blender-rendered 1080p24 scenes (island arrival, city traffic, beach life, rainy downtown, night traffic, sports car, coastal highway) through `src/loading/videoCinematicPlayer.js` and `src/loading/cinematicTimeline.js`. Assets live in `public/assets/cinematic/` as MP4, WebM and JPG poster; provenance is in `public/assets/cinematic/LICENSES.md` and `docs/cinematic/`.
+- The player uses two video elements, MP4-first selection with WebM fallback, crossfades, visibility handling and `dispose()` when gameplay is ready. The loading screen reports real phases, keeps retry/fallback behaviour and completes only after `gameReady`.
+- The progressive module loader, loading bus and loading screen from DEC-028 remain. This decision supersedes only the earlier independent real-time Three.js scene renderer; the historical code and measurements are recorded in `CHANGELOG.md`.
+
+## DEC-032 – Consolidate integration work on `main` and keep only unique branches
+
+**Date:** 2027-01-02
+**Status:** Implemented (`main`; cleanup commit `5c6e168`, current verified code commit `cdf9587`)
+
+- `main` is the single active integration line. `integration/bayside-cohesive` (tip `541b2b3`) was merged into `main`; the consolidated line includes CityPulse, the selectable Robotaxi fleet, cinematic loading, six venues, weather, streetscape, vegetation and graphics Modules 1–6.
+- Branches are deleted only after three checks: ancestry in `main`, identical tree/content to an older integrated state where applicable, and comparison of unique commits/files against the current runtime. Merged or superseded branches are deleted; 33 were removed and 6 open pull requests closed automatically on 2027-01-02, leaving 0 open PRs.
+- Branches with unique unmerged work are retained: `agent/freebuff-world-graphics` (conflicts with current graphics on 10 files), `graphics/module-7-volumetrics` and `graphics/module-12-roads`. Merging them is a future manual decision; never delete unmerged unique work.
+- Integration uploads are archived under `archive/integration-inputs/`. The superseded `module9-complete.zip` and the duplicate root `samenhang-bestanden.zip` were removed; the latest upload stays as `archive/integration-inputs/samenhang-bestanden-latest.zip`.
+
+## DEC-033 – CityPulse is the single shared city condition state; Robotaxi fleet has two vehicle classes
+
+**Date:** 2027-01-02
+**Status:** Implemented on `main`
+
+- `src/game/city/cityPulse.js` derives one city state from clock time, rain, mist and wetness, and communicates changes once (silently during loading). Traffic, pedestrians, lights, ride prices, sirens and the hotel concierge read the same state: pedestrians reduce activity without popping, ride pricing uses one quote, sirens yield, and concierge tips match current conditions.
+- `src/game/robotaxi/fleet.js` defines two selectable Robotaxi classes: the two-seat Cybercab (0.9 fare multiplier) and the four-seat Bayside Pod (1.0 multiplier, legacy fare). Wait estimates ceil to whole minutes and booking quotes expose availability, ETA and optional trip fare.
+- Source fare/stop data is preserved; the fleet shares the single Robotaxi service, wallet and navigation path. Tests live in `tests/city-pulse.test.mjs`, `tests/robotaxi-fleet.test.mjs` and `tests/robotaxi-integration.test.mjs`.
+
+## DEC-034 – GTAO horizon initialisation fix is applied on `main`
+
+**Date:** 2027-01-02
+**Status:** Implemented on `main` (commit `2871720`)
+
+- The black-square/weave pattern in GTAO was proven to come from both horizon directions starting at `cosH0` in `src/game/render/ambientOcclusion.js` (`AO_FRAGMENT`). The corrected initialisation is `vec2 cosH = vec2(cosH0, -cosH0)`.
+- The fix is applied on `main`; the investigation record, patch and verification notes are in `docs/graphics/BLACK_SQUARE_ARTIFACTS_INVESTIGATION.md` and `docs/graphics/gtao-horizon-fix.patch`. Software-rendered checks show the pattern gone; a real-GPU confirmation remains open.
+
+## DEC-035 – Startup preloads each asset pack once
+
+**Date:** 2027-01-02
+**Status:** Implemented on `main` (commit `cdf9587`)
+
+- `src/main.js` preloads the shared model pack and Vice Coast asset pack once, before the progressive game import, and relies on the preload state inside the game instead of loading the same packs again. This removes duplicated startup requests and work under the loading screen.
+- `tests/startup-single-preload.test.mjs` checks that each preload is called once and that the game receives the preloaded assets. On `main` at `cdf9587`, `npm test` passes 213/213 tests and `npm run build` passes.

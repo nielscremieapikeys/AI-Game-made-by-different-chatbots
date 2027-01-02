@@ -1,5 +1,7 @@
 # Module 13 - Dynamic weather and atmosphere
 
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Consolidated `main` passes 213/213 tests and the production build; the historical browser checks below remain the recorded smoke evidence, and real-GPU performance remains open.
+
 ## Layout
 | File | Role |
 |---|---|
@@ -24,8 +26,8 @@ New type: call `registerWeatherType({ id, label, cloudCover, overcast, rain, mis
 - Vegetation, ocean chop and audio (drizzle / downpour crossfade, wind) read the same wind and rain.
 
 ## Limits
-- Pre-existing, not changed: the Module 5 occlusion pass strongly darkens flat ground in SwiftShader, also in clear weather on the base commit. Not checked on a real GPU.
-- Sun rays are a sky-shader approximation, not volumetric light; Module 1 and Module 7 are not on this branch.
+- GTAO horizon fix: the former Module 5 occlusion bug that strongly darkened flat ground (also in clear weather under SwiftShader) was traced to equal horizon initialisation and fixed on `main` in commit `2871720` (`vec2(cosH0, -cosH0)`). See `BLACK_SQUARE_ARTIFACTS_INVESTIGATION.md`; real-GPU confirmation remains open.
+- God rays: Module 1 is now merged into `main` and adds volumetric and screen-space light shafts. Module 7 volumetrics remains a separate retained branch and is not on `main`. Sun rays inside this module's sky shader remain the low-quality/fallback approximation.
 - Rain is hidden indoors and under the garage roof only; other canopies and bridges do not block drops.
 - Splashes use terrain height, so none appear on roofs or cars.
 - Planar reflections cover road height only; walls darken and get smoother.

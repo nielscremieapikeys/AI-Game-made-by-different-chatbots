@@ -4,10 +4,29 @@
   "webmFiles": 7,
   "posterFiles": 7,
   "gtaoFixVerified": true,
+  "gtaoFixCommit": "2871720",
   "interiorSourceFiles": [
     "architecture.ts",
     "integration.ts"
   ],
   "interiorRendererIntegrated": false,
-  "productionBranchTouched": false
+  "sourceBlueprintRendererIntegrated": false,
+  "liveVenues": 6,
+  "productionBranchTouched": false,
+  "consolidatedMainCommit": "cdf958707e8475529b9c4d48bcb091af3210b7af",
+  "cleanupCommit": "5c6e1680cbb2ab0e1e507ab93148021abcc23561",
+  "documentedRevision": "0.9.2",
+  "updated": "2027-01-02",
+  "loadingCinematicIntegrated": true,
+  "testsPassed": 213,
+  "testsTotal": 213,
+  "testFiles": 37,
+  "buildPassed": true,
+  "openPullRequests": 0,
+  "remainingBranches": [
+    "main",
+    "agent/freebuff-world-graphics",
+    "graphics/module-7-volumetrics",
+    "graphics/module-12-roads"
+  ]
 }

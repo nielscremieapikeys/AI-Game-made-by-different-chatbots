@@ -1,7 +1,7 @@
 # Realistic reflections (Graphics Module 2)
 
-**Status (2027-01-02): implemented on `graphics/aaa-development`, checked in a software-rendered browser only.**
-Not yet checked on a real GPU. See [Verification](#verification).
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2), checked in a software-rendered browser only.**
+Consolidated `main` passes 213/213 tests and the build; not yet checked on a real GPU. See [Verification](#verification).
 
 ## What each surface uses
 
@@ -67,6 +67,10 @@ Hooks in existing files: `game/Game.js` (`renderWorld`, `reflectionDiagnostics`)
 - `low`: no extra passes. Wet materials carry the new shader code with the lookups switched off.
 
 ## Verification
+
+Current consolidated `main` (2027-01-02, `cdf9587`): `npm test` **213/213 passed** and `npm run build`
+**passed**, including 7 reflection tests in `tests/reflections.test.mjs`. The browser run below was
+performed on the historical branch before consolidation.
 
 On `1e2ae72` plus the changes of 2027-01-02:
 

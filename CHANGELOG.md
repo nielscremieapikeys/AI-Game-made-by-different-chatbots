@@ -1,3 +1,35 @@
+# Changelog
+
+> Historical entries below 0.9.2 describe parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the consolidated state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+
+## [0.9.2] - 2027-01-02 (main – consolidated unified runtime and repository cleanup)
+
+### Integrated
+- Merged `integration/bayside-cohesive` (tip `541b2b3`) into `main` (merge commits `6a1322d`, `3d2b349`; cleanup commit `5c6e168`; verified code commit `cdf9587`).
+- CityPulse shared city state drives time/weather conditions, pedestrian activity, street lights, ride pricing, yielding sirens and hotel concierge tips (`src/game/city/cityPulse.js`).
+- Selectable Robotaxi fleet: two-seat Cybercab (0.9 fare multiplier) and four-seat Bayside Pod (1.0 multiplier) with capacities, wait estimates and booking quotes (`src/game/robotaxi/fleet.js`); stable fare quotes and concierge tips from the follow-up fixes.
+- Six walkable venues (hotel lobby, nightclub, boutique, diner, garage, arcade) from Module 9 on the Module 8 baseline.
+- Cinematic loading with seven original Blender-rendered scenes (MP4, WebM, JPG posters) and the progressive loader/loading bus/loading screen (`src/loading/`). This supersedes the earlier real-time Three.js loading scenes.
+- Graphics stack on `main`: terrain Phase 1, Module 1 god rays, Module 2 reflections, Module 3 HDRI sky, Module 4 cascaded shadows, Module 5 GTAO (including the horizon initialisation fix from commit `2871720`), Module 6 PBR materials, Module 8 vegetation, Module 13 dynamic weather and Module 15 streetscape.
+- Documentation refreshed for the consolidated state (`README`, `CURRENT_STATE`, `TASKS`, `SPEC`, `ARCHITECTURE`, `AGENTS`, integration matrix, graphics notes and visual target).
+
+### Changed
+- `main` is the only active integration line; older branch references in docs are marked historical.
+- `GTAO` investigation updated: the `vec2(cosH0, -cosH0)` fix is applied on `main`; the earlier real-time loading design is recorded as historical in DEC-028 and superseded by DEC-031.
+- Decisions added: DEC-031 (rendered cinematic loading), DEC-032 (consolidation and branch rules), DEC-033 (CityPulse and Robotaxi fleet), DEC-034 (GTAO fix), DEC-035 (single startup asset preload).
+
+### Removed
+- `module9-complete.zip` (commit `e9c5b00`): superseded by six-venue interiors in `src/game/interiors/`.
+- Duplicate root `samenhang-bestanden.zip` (commit `5c6e168`): identical copy retained at `archive/integration-inputs/samenhang-bestanden-latest.zip`.
+- 33 merged or superseded remote branches after triple checks; 6 open pull requests closed automatically, now 0 open. Retained unique branches: `agent/freebuff-world-graphics`, `graphics/module-7-volumetrics`, `graphics/module-12-roads`.
+
+### Fixed
+- Startup asset loading no longer duplicates the model-pack and Vice Coast preloads (`cdf9587`); added `tests/startup-single-preload.test.mjs`.
+
+### Verification
+- On `main` at `cdf9587`: `npm test` passed **213/213** tests across 37 files; `npm run build` passed.
+- Fresh full browser smoke on consolidated `main` was not run in this pass. Earlier software-WebGL smoke evidence from merged/retired branches is recorded in the entries below; real-GPU review and frame-time profiling remain open.
+
 ## [0.9.1] - 2027-01-02 (graphics/aaa-development – Graphics Module 2: reflection fixes)
 
 ### Changed

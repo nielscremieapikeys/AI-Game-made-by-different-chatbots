@@ -1,6 +1,6 @@
 # Original game prototypes
 
-The files in this directory are the three original game sources for the unified-game project.
+The files in this directory are the original game sources for the unified-game project, plus archived integration uploads.
 
 ## Source projects
 
@@ -9,6 +9,17 @@ The files in this directory are the three original game sources for the unified-
 3. `Cybercab-Robotaxi-v0.54.0-production.zip`
 
 Inspect both ZIP files completely, including nested folders, source files, assets, configuration, and documentation. Do not assume a ZIP contains only one project or that its filename fully describes its contents.
+
+Additional source and fix archives kept for provenance and the integration helper (`tools/integration/apply_archive_integration.py`):
+
+- `VIBE-cinematics.zip.part001` / `VIBE-cinematics.zip.part002`
+- `single_interiors.zip`
+- `gtao-horizon-fix.zip`
+- `integration-inputs/BAYSIDE_Cybercab_implementation_bundle.zip`
+- `integration-inputs/samenhang-bestanden.zip`
+- `integration-inputs/samenhang-bestanden-latest.zip`
+
+The root uploads `module9-complete.zip` and the duplicate root `samenhang-bestanden.zip` were removed on 2027-01-02 after verification: Module 9 is already in `src/game/interiors/`, and the latest upload is identical to `integration-inputs/samenhang-bestanden-latest.zip`.
 
 ## Use in the unified game
 

@@ -31,6 +31,6 @@ licenses; this file covers only `public/assets/cinematic/`.
 
 ## Delivery format
 
-The intended delivery is 1920×1080, 24 FPS, 240 frames (10 seconds), muted,
+The delivered files are 1920×1080, 24 FPS, 240 frames (10 seconds), muted,
 H.264 MP4 plus VP9 WebM for each scene. `docs/cinematic/media-report.json`
 records the actual ffprobe and decoded-motion checks after encoding.

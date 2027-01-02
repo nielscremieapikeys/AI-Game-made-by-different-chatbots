@@ -1,8 +1,6 @@
 # Module 15 — AAA streetscape and urban environment
 
-**Branch:** `graphics/module-15-gameplay-qa`
-**Base:** `graphics/module-15-streetscape-detail` @ `5cdabb2cb75a685bf2828c0c5973720f36f6fd2d`
-**Status:** REVIEW — deterministic full gameplay and targeted browser smoke pass; native SwiftShader RAF/performance and real-GPU review remain open.
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/module-15-streetscape-detail` and verified on `graphics/module-15-gameplay-qa` (both branches later removed); consolidated `main` passes 213/213 tests and production build. The browser smoke evidence below is historical to those branches; a fresh smoke on consolidated `main` and real-GPU review remain open.
 
 ## Scope and ownership
 
@@ -72,4 +70,4 @@ Node measurements on the real road graph produced approximately 142–156 draw c
 - Existing source buildings from the legacy Bayside building kit do not have a central footprint registry; avoidance is guaranteed for the registered Vice Coast footprints and road/pedestrian clearance, but legacy building overlap remains a visual review item.
 - Small props intentionally rely on visual placement rather than individual collision proxies; large-object proxies are the bounded physics representation.
 
-No `main`, production website or fixed preview alias was changed.
+Historical verification note: `main`, production and the preview alias were not changed during the original Module 15 branch work. Module 15 is now part of consolidated `main` at `cdf9587`.
