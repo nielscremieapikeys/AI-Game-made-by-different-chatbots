@@ -32,7 +32,7 @@ export function createLoadingScreen(root = document) {
     if (detail && event.caption) detail.textContent = event.caption;
   }
 
-  function fallback(message = 'Animated film unavailable; showing the BAYSIDE backdrop.') {
+  function fallback(message = '3D film unavailable; showing the BAYSIDE backdrop.') {
     if (complete || !screen) return;
     screen.classList.add('is-fallback');
     media?.classList.add('is-fallback');

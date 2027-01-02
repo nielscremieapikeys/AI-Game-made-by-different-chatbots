@@ -8,34 +8,9 @@ import {
   getFilmDiagnostics,
   getFilmFrame,
 } from '../src/loading/filmTimeline.js';
-import { FILM_SCENE_DRAWERS, drawFilmScene } from '../src/loading/filmScenes.js';
+import { FILM_SCENE_BUILDERS, buildFilmScene } from '../src/loading/filmScenes.js';
 import { FILM_REDUCED_FRAMES } from '../src/loading/filmCinematicPlayer.js';
 import { createLoadingScreen } from '../src/loading/loadingScreen.js';
-
-function mockContext() {
-  const counts = new Map();
-  const gradient = { addColorStop() {} };
-  const bump = (name) => counts.set(name, (counts.get(name) ?? 0) + 1);
-  const target = {};
-  const ctx = new Proxy(target, {
-    get(object, property) {
-      if (property in object) return object[property];
-      if (property === 'createLinearGradient' || property === 'createRadialGradient') {
-        return () => {
-          bump(property);
-          return gradient;
-        };
-      }
-      if (property === 'measureText') return () => ({ width: 12 });
-      return () => bump(String(property));
-    },
-    set(object, property, value) {
-      object[property] = value;
-      return true;
-    },
-  });
-  return { ctx, counts };
-}
 
 function fakeRootWithCaption() {
   const elements = new Map();
@@ -59,7 +34,33 @@ function fakeRootWithCaption() {
   };
 }
 
-test('code-drawn loading film defines the four requested story scenes', () => {
+function sceneStats(scene) {
+  const geometryTypes = new Set();
+  let meshes = 0;
+  let lights = 0;
+  scene.traverse((object) => {
+    if (object.isMesh || object.isInstancedMesh) {
+      meshes += 1;
+      if (object.geometry) geometryTypes.add(object.geometry.type);
+    }
+    if (object.isLight) lights += 1;
+  });
+  return { meshes, lights, geometryTypes };
+}
+
+function worldSnapshot(scene) {
+  scene.updateMatrixWorld(true);
+  const points = [];
+  scene.traverse((object) => {
+    if (object.isMesh || object.isInstancedMesh) {
+      const matrix = object.matrixWorld.elements;
+      points.push(`${matrix[12].toFixed(2)},${matrix[13].toFixed(2)},${matrix[14].toFixed(2)}`);
+    }
+  });
+  return points;
+}
+
+test('3D loading film defines four requested story scenes built as Three.js worlds', () => {
   assert.equal(FILM_SCENES.length, 4);
   assert.deepEqual(
     FILM_SCENES.map((scene) => scene.id),
@@ -68,7 +69,7 @@ test('code-drawn loading film defines the four requested story scenes', () => {
   assert.equal(new Set(FILM_SCENES.map((scene) => scene.name)).size, 4);
   assert.equal(FILM_DURATION, FILM_SCENES.length * FILM_SCENES[0].duration);
   for (const scene of FILM_SCENES) {
-    assert.equal(typeof FILM_SCENE_DRAWERS[scene.id], 'function', `${scene.id} needs a live canvas drawer`);
+    assert.equal(typeof FILM_SCENE_BUILDERS[scene.id], 'function', `${scene.id} needs a 3D scene builder`);
     assert.ok(scene.name.length > 3, 'every scene has a film title');
     assert.ok(scene.caption.length > 24, 'every scene has a story caption');
     assert.match(scene.accent, /^#[0-9a-f]{6}$/i);
@@ -77,46 +78,83 @@ test('code-drawn loading film defines the four requested story scenes', () => {
     assert.equal('src' in scene, false, 'scenes must not reference image or video files');
     const reduced = FILM_REDUCED_FRAMES[scene.id];
     assert.ok(reduced > 0.4 && reduced < 0.85, 'each scene has a meaningful static reduced-motion frame');
-  }
-});
 
-test('every story scene draws animated frames from code at multiple moments', () => {
-  for (const scene of FILM_SCENES) {
-    const { ctx, counts } = mockContext();
-    for (const progress of [0, 0.18, 0.42, 0.68, 0.9, 1]) {
-      drawFilmScene(ctx, scene.id, { time: progress * scene.duration, progress });
+    const built = buildFilmScene(scene.id);
+    assert.equal(built.kind, '3d');
+    assert.equal(built.scene.isScene, true, `${scene.id} must build a Three.js scene`);
+    assert.equal(built.camera.isPerspectiveCamera, true, `${scene.id} needs a perspective 3D camera`);
+    assert.equal(typeof built.update, 'function');
+    assert.ok(built.camera.fov >= 25 && built.camera.fov <= 60, 'cinematic perspective field of view');
+    const stats = sceneStats(built.scene);
+    assert.ok(stats.meshes > 60, `${scene.id} should have a rich 3D set (got ${stats.meshes} meshes)`);
+    assert.ok(stats.lights >= 1, `${scene.id} needs real lights`);
+    for (const type of ['BoxGeometry', 'SphereGeometry', 'RoundedBoxGeometry']) {
+      assert.ok(stats.geometryTypes.has(type), `${scene.id} should use ${type} primitives`);
     }
-    const totalCalls = [...counts.values()].reduce((sum, value) => sum + value, 0);
-    assert.ok(totalCalls > 900, `${scene.id} should draw rich layered frames (got ${totalCalls} draw calls)`);
-    assert.ok(counts.get('fill') > 100, `${scene.id} should fill shapes`);
-    assert.ok(counts.get('stroke') > 25, `${scene.id} should stroke outlines`);
-    assert.ok(counts.get('save') > 30, `${scene.id} should use layered canvas state`);
+    assert.ok(built.camera.position.length() > 0);
   }
 });
 
-test('code-drawn story scenes contain the requested actions without media assets', async () => {
+test('3D scenes animate geometry and camera in real perspective at multiple moments', () => {
+  for (const scene of FILM_SCENES) {
+    const built = buildFilmScene(scene.id);
+    const positions = [];
+    const cameraPositions = [];
+    for (const progress of [0.05, 0.3, 0.6, 0.9]) {
+      built.update({ time: progress * scene.duration, progress, aspect: 16 / 9 });
+      positions.push(worldSnapshot(built.scene));
+      cameraPositions.push(built.camera.position.toArray().map((value) => value.toFixed(2)).join(','));
+    }
+    let objectsThatMoved = 0;
+    for (let index = 0; index < positions[0].length; index += 1) {
+      if (positions[0][index] !== positions[3][index]) objectsThatMoved += 1;
+    }
+    assert.ok(objectsThatMoved > 0, `${scene.id} must animate 3D objects during the scene`);
+    assert.ok(new Set(cameraPositions).size >= 2, `${scene.id} must move the 3D camera`);
+    assert.ok(Math.abs(Number(cameraPositions[0].split(',')[2]) - Number(cameraPositions[3].split(',')[2])) > 0.01
+      || Math.abs(Number(cameraPositions[0].split(',')[0]) - Number(cameraPositions[3].split(',')[0])) > 0.01,
+      `${scene.id} camera drift must be visible`);
+
+    // Narrow/portrait displays pull the camera back to keep the story in frame.
+    built.update({ time: 0, progress: 0.5, aspect: 16 / 9 });
+    const landscapeZ = built.camera.position.z;
+    built.update({ time: 0, progress: 0.5, aspect: 9 / 16 });
+    assert.ok(built.camera.position.z > landscapeZ + 1, `${scene.id} should frame the action on portrait screens`);
+    assert.ok(Math.abs(built.camera.aspect - 9 / 16) < 1e-6);
+  }
+});
+
+test('3D story scenes use primitives only and contain the requested actions without media assets', async () => {
   const files = [
     '../src/loading/filmScenes.js',
-    '../src/loading/scenes/sceneKit.js',
-    '../src/loading/scenes/cybercabPickup.js',
-    '../src/loading/scenes/jewelryGetaway.js',
-    '../src/loading/scenes/parkPond.js',
-    '../src/loading/scenes/casinoFloor.js',
+    '../src/loading/scenes3d/kit.js',
+    '../src/loading/scenes3d/cybercabPickup.js',
+    '../src/loading/scenes3d/jewelryGetaway.js',
+    '../src/loading/scenes3d/parkPond.js',
+    '../src/loading/scenes3d/casinoFloor.js',
   ];
   const sources = await Promise.all(files.map((file) => readFile(new URL(file, import.meta.url), 'utf8')));
   const all = sources.join('\n');
-  assert.doesNotMatch(all, /\.(png|jpe?g|webp|gif|mp4|webm|mov)\b/i, 'scene code must not load image or video files');
-  assert.doesNotMatch(all, /new\s+Image\s*\(|createElement\(\s*['"]img['"]\s*\)/);
+  assert.doesNotMatch(all, /\.(png|jpe?g|webp|gif|mp4|webm|mov|glb|gltf|hdr|exr)\b/i, 'scene code must not reference media files');
+  assert.doesNotMatch(all, /new\s+Image\s*\(|createElement\(\s*['"]img['"]\s*\)|TextureLoader|CanvasTexture|getContext\(\s*['"]2d['"]/);
+  assert.match(all, /from 'three'/);
+  assert.match(all, /RoundedBoxGeometry/);
+  assert.match(all, /new THREE\.PerspectiveCamera/);
+  assert.match(all, /createPerson\(/);
+  assert.match(all, /addBlockText\(/);
   assert.match(all, /cybercab/i);
   assert.match(all, /JEWELERS/);
-  assert.match(all, /drawDuck\(/);
   assert.match(all, /JACKPOT/);
-  assert.match(all, /drawSlotMachine\(/);
+  assert.match(all, /createDuck/);
+  assert.match(all, /createSlotMachine/);
+  assert.match(all, /makeRain/);
   await assert.rejects(access(new URL('../public/assets/cinematic/film', import.meta.url)),
     'the old photo stills folder must be gone');
+  await assert.rejects(access(new URL('../src/loading/scenes', import.meta.url)),
+    'the old 2D canvas scene folder must be gone');
 });
 
-test('canvas film timeline loops and crossfades without a motion jump at the cut', () => {
+test('film timeline loops and crossfades without a motion jump at the cut', () => {
   assert.equal(getFilmFrame(0).scene.id, FILM_SCENES[0].id);
   assert.equal(getFilmFrame(0, { initial: true }).localTime, 0);
   assert.equal(getFilmFrame(FILM_DURATION).scene.id, FILM_SCENES[0].id);
@@ -140,7 +178,7 @@ test('canvas film timeline loops and crossfades without a motion jump at the cut
   assert.equal(getFilmDiagnostics(0).sceneCount, 4);
 });
 
-test('loading screen shows story captions and the player uses canvas instead of media', async () => {
+test('loading screen shows captions and the film player uses WebGL 3D instead of 2D or media', async () => {
   const root = fakeRootWithCaption();
   const screen = createLoadingScreen(root);
   screen.scene({
@@ -158,16 +196,22 @@ test('loading screen shows story captions and the player uses canvas instead of 
   assert.equal(root.elements.get('#loading-detail').textContent, 'Film unavailable');
 
   const player = await readFile(new URL('../src/loading/filmCinematicPlayer.js', import.meta.url), 'utf8');
+  assert.match(player, /import \* as THREE from 'three'/);
+  assert.match(player, /new THREE\.WebGLRenderer/);
   assert.match(player, /createElement\('canvas'\)/);
   assert.match(player, /cinematic-canvas/);
-  assert.match(player, /drawFilmScene/);
+  assert.match(player, /buildFilmScene/);
+  assert.match(player, /WebGLRenderTarget/);
+  assert.match(player, /mixAmount/);
   assert.match(player, /dispose\(\)/);
   assert.match(player, /prefers-reduced-motion/);
-  assert.doesNotMatch(player, /createElement\('img'\)|new Image|\.(jpe?g|png|webp|mp4|webm)['"]/i);
+  assert.match(player, /forceContextLoss/);
+  assert.doesNotMatch(player, /getContext\(\s*['"]2d['"]\s*\)|createElement\('img'\)|new Image|\.(jpe?g|png|webp|mp4|webm)['"]/i);
   assert.doesNotMatch(player, /buildWorld|viceCity|viceInteriors|Game\.js/);
 
   const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(main, /startFilmCinematic/);
+  assert.match(main, /import\('\.\/loading\/filmCinematicPlayer\.js'\)/);
   assert.doesNotMatch(main, /startVideoCinematic/);
 
   const css = await readFile(new URL('../src/styles/loading.css', import.meta.url), 'utf8');
@@ -178,7 +222,7 @@ test('loading screen shows story captions and the player uses canvas instead of 
 
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /id="loading-caption"/);
-  assert.match(html, /Live code film/);
+  assert.match(html, /Live 3D code film/);
   assert.match(html, /Curb Pickup/);
   assert.match(html, /<style>[\s\S]*#loading-screen\{[\s\S]*background:#04090f/);
   assert.doesNotMatch(html, /assets\/cinematic\/film\//);

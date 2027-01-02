@@ -1,28 +1,26 @@
-import { clamp01 } from './filmTimeline.js';
-import { SCENE_HEIGHT, SCENE_WIDTH } from './scenes/sceneKit.js';
-import { drawCybercabPickup } from './scenes/cybercabPickup.js';
-import { drawJewelryGetaway } from './scenes/jewelryGetaway.js';
-import { drawParkPond } from './scenes/parkPond.js';
-import { drawCasinoFloor } from './scenes/casinoFloor.js';
+import { createCybercabPickup } from './scenes3d/cybercabPickup.js';
+import { createJewelryGetaway } from './scenes3d/jewelryGetaway.js';
+import { createParkPond } from './scenes3d/parkPond.js';
+import { createCasinoFloor } from './scenes3d/casinoFloor.js';
 
 /**
- * Every loading film scene is drawn live from code on a 1920x1080 canvas.
- * The scene functions never load image, video or font assets.
+ * Every loading film scene is a real 3D Three.js world built entirely from code:
+ * boxes, rounded boxes, spheres, cylinders, capsules, cones, tori and extruded
+ * block-letter signs. No image, font, video or audio assets are loaded.
  */
-export const FILM_SCENE_DRAWERS = Object.freeze({
-  'cybercab-pickup': drawCybercabPickup,
-  'jewelry-getaway': drawJewelryGetaway,
-  'park-ducks': drawParkPond,
-  'casino-floor': drawCasinoFloor,
+export const FILM_SCENE_BUILDERS = Object.freeze({
+  'cybercab-pickup': createCybercabPickup,
+  'jewelry-getaway': createJewelryGetaway,
+  'park-ducks': createParkPond,
+  'casino-floor': createCasinoFloor,
 });
 
-export function drawFilmScene(ctx, sceneId, { time = 0, progress = 0 } = {}) {
-  const drawer = FILM_SCENE_DRAWERS[sceneId];
-  if (!drawer) throw new Error(`Unknown film scene: ${sceneId}`);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
-  ctx.clip();
-  drawer(ctx, { time: Math.max(0, Number(time) || 0), p: clamp01(progress) });
-  ctx.restore();
+export function buildFilmScene(sceneId) {
+  const builder = FILM_SCENE_BUILDERS[sceneId];
+  if (!builder) throw new Error(`Unknown film scene: ${sceneId}`);
+  const built = builder();
+  if (!built?.scene?.isScene || !built?.camera?.isCamera || typeof built.update !== 'function') {
+    throw new Error(`Film scene ${sceneId} did not build a 3D scene.`);
+  }
+  return built;
 }

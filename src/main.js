@@ -2,8 +2,6 @@ import './styles/game.css';
 import './styles/loading.css';
 import { createLoadingScreen } from './loading/loadingScreen.js';
 import { subscribeLoading } from './loading/loadingBus.js';
-import { startFilmCinematic } from './loading/filmCinematicPlayer.js';
-
 const screen = createLoadingScreen();
 let cinematic = null;
 
@@ -12,19 +10,21 @@ function report(progress, label, detail) {
 }
 
 async function boot() {
-  report(0.02, 'Preparing the BAYSIDE film', 'Code-drawn film scenes are rolling while the island is prepared.');
+  report(0.02, 'Preparing the 3D BAYSIDE film', 'Code-built 3D scenes are rolling while the island is prepared.');
 
   try {
+    // Load the Three.js film player on demand so the entry chunk stays small.
+    const { startFilmCinematic } = await import('./loading/filmCinematicPlayer.js');
     cinematic = startFilmCinematic(document.querySelector('#cinematic'), {
       onSceneChange: (scene) => screen.scene(scene),
       onError: (error) => {
         console.warn('Cinematic film fallback:', error);
-        screen.fallback('The animated film could not start. The loading screen is continuing.');
+        screen.fallback('The 3D film could not start. The loading screen is continuing.');
       },
     });
   } catch (error) {
     console.warn('Cinematic player unavailable:', error);
-    screen.fallback('The animated film is unavailable. The loading screen is continuing.');
+    screen.fallback('The 3D film is unavailable. The loading screen is continuing.');
   }
 
   // Game.js owns the single progressive preload path for every model and gameplay module.
