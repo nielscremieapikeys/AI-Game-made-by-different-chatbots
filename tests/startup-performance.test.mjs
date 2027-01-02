@@ -11,6 +11,7 @@ const meshBatch = read('../src/game/core/meshBatch.js');
 const streetscape = read('../src/game/world/streetscape.js');
 const pbr = read('../src/game/render/pbrMaterials.js');
 const vegetationMaterials = read('../src/game/render/vegetation/materials.js');
+const trafficCars = read('../src/game/traffic/trafficCars.js');
 
 test('low memory and dual-core systems decode one GLB at a time', () => {
   assert.equal(getViceModelLoadConcurrency(2, 4), 1);
@@ -50,6 +51,13 @@ test('frustum culling already has spatially bounded world batches and deliberate
   assert.match(streetscape, /streetscape-detail:/);
 });
 
+test('pedestrian render hot loop reuses scratch transforms and avoids square roots for range checks', () => {
+  assert.match(trafficCars, /renderRoot = new Object3D\(\)/);
+  assert.match(trafficCars, /renderPart = new Object3D\(\)/);
+  assert.match(trafficCars, /renderColor = new Color\(\)/);
+  assert.match(trafficCars, /dx \* dx \+ dz \* dz > 19600/);
+  assert.match(trafficCars, /s\.vx \* s\.vx \+ s\.vz \* s\.vz > 0\.04/);
+});
 test('double-sided materials remain intentional for two-sided vegetation and paint', () => {
   assert.match(vegetationMaterials, /side: parameters\.side \?\? material\.side \?\? DoubleSide/);
   assert.match(pbr, /createCarPaint\(/);

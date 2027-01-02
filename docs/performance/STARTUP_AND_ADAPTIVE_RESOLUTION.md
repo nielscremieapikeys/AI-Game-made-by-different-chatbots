@@ -28,7 +28,7 @@ Three.js materials use front-face rendering by default, so opaque standard meshe
 
 ## Other recommendations evaluated
 
-- Object pooling: existing high-frequency systems reuse InstancedMesh buffers and per-system scratch objects; no allocation profile currently proves a pool would reduce GC pauses. Do not add a generic pool without evidence.
+- Object pooling: the pedestrian renderer now reuses its two transform objects and colour scratch object across frames instead of allocating them in every render call. The same hot loop uses squared distance thresholds rather than square roots. A broad entity pool is still deferred until profiling identifies more meaningful allocation churn.
 - Heavy math: avoid speculative rewrites of readable calculations until profiling identifies a hot loop. Current broad-phase and spatial-grid systems already reduce unnecessary work.
 - Web Workers: pathfinding/traffic workloads need profiling before moving them off-thread; transferring live Three.js/Rapier state would add synchronisation and copy costs.
 - Draw-call batching and LOD: already used for static city geometry, streetscape details, vegetation and terrain.
