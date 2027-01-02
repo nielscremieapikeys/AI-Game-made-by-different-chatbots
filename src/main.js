@@ -12,19 +12,19 @@ function report(progress, label, detail) {
 }
 
 async function boot() {
-  report(0.02, 'Preparing the BAYSIDE film', 'Photorealistic film frames are rolling while the island is prepared.');
+  report(0.02, 'Preparing the BAYSIDE film', 'Code-drawn film scenes are rolling while the island is prepared.');
 
   try {
     cinematic = startFilmCinematic(document.querySelector('#cinematic'), {
       onSceneChange: (scene) => screen.scene(scene),
       onError: (error) => {
         console.warn('Cinematic film fallback:', error);
-        screen.fallback('A film frame could not be loaded. The loading screen is continuing.');
+        screen.fallback('The animated film could not start. The loading screen is continuing.');
       },
     });
   } catch (error) {
     console.warn('Cinematic player unavailable:', error);
-    screen.fallback();
+    screen.fallback('The animated film is unavailable. The loading screen is continuing.');
   }
 
   // Game.js owns the single progressive preload path for every model and gameplay module.

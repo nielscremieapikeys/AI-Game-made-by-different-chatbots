@@ -1,50 +1,45 @@
-export const FILM_FADE_SECONDS = 1.6;
-export const FILM_SCENE_SECONDS = 6.5;
+export const FILM_FADE_SECONDS = 1.5;
+export const FILM_SCENE_SECONDS = 9;
 
-const still = (id, name, caption, file, accent, pan) => Object.freeze({
+const scene = (id, name, caption, accent, pan) => Object.freeze({
   id,
   name,
   caption,
   accent,
-  src: `./assets/cinematic/film/${file}.jpg`,
   duration: FILM_SCENE_SECONDS,
   pan: Object.freeze({ x: pan[0], y: pan[1] }),
 });
 
-// Photorealistic loading film. Every still is an original project asset.
-// The slow drift direction differs per frame so the montage feels like a cut sequence.
+// Original code-drawn loading film. Every scene is animated live on a canvas:
+// no photo, still-image or video-file assets are loaded by the player.
 export const FILM_SCENES = Object.freeze([
-  still(
-    'coast-boulevard',
-    'Coastline at Golden Hour',
-    'A midnight-teal coupe runs the palm-lined shore boulevard.',
-    '01-coast-boulevard',
-    '#e9c58c',
-    [1.7, -0.5],
+  scene(
+    'cybercab-pickup',
+    'Curb Pickup',
+    'A late-night rider waits as a driverless cybercab glides in, then steps inside.',
+    '#67e8d5',
+    [1.1, -0.35],
   ),
-  still(
-    'neon-rain',
-    'Neon Rain',
-    'Wet art-deco streets glow around the city robotaxi.',
-    '02-neon-rain',
-    '#ff7aa8',
-    [-1.6, 0.5],
+  scene(
+    'jewelry-getaway',
+    'Jewelry Heist',
+    'A thief bursts out with a duffel bag and dives into the waiting getaway car.',
+    '#ff6b7a',
+    [-1.2, 0.35],
   ),
-  still(
-    'golden-aerial',
-    'Marina at Magic Hour',
-    'The causeway and marina under a burning coastal sky.',
-    '03-golden-coast-aerial',
-    '#ffb26b',
-    [1.4, 0.8],
+  scene(
+    'park-ducks',
+    'Afternoon at the Pond',
+    'A silver-haired couple shares bread with the ducks on a golden afternoon in the park.',
+    '#f2c879',
+    [0.9, 0.45],
   ),
-  still(
-    'cockpit-sunset',
-    'Chasing the Sun',
-    'Behind the wheel as the boulevard rolls into sunset.',
-    '04-cockpit-sunset',
-    '#f2b26b',
-    [-1.2, -0.4],
+  scene(
+    'casino-floor',
+    'Casino Lights',
+    'Spinning reels and neon keep the casino floor alive late into the night.',
+    '#ff8ad8',
+    [-1.0, -0.45],
   ),
 ]);
 
@@ -60,7 +55,7 @@ export function smoothstep(value) {
 }
 
 /**
- * Resolve the active film still and its crossfade for one point in time.
+ * Resolve the active film scene and its crossfade for one point in time.
  * The timeline loops seamlessly and starts in the outgoing frame.
  */
 export function getFilmFrame(time, { initial = false } = {}) {

@@ -32,18 +32,13 @@ export function createLoadingScreen(root = document) {
     if (detail && event.caption) detail.textContent = event.caption;
   }
 
-  function fallback(message = 'Film still unavailable; showing a poster fallback.') {
+  function fallback(message = 'Animated film unavailable; showing the BAYSIDE backdrop.') {
     if (complete || !screen) return;
     screen.classList.add('is-fallback');
     media?.classList.add('is-fallback');
     if (media) {
       media.hidden = false;
       media.dataset.fallback = 'true';
-      if (!media.style.backgroundImage) {
-        media.style.backgroundImage = 'url("./assets/cinematic/film/01-coast-boulevard.jpg")';
-        media.style.backgroundSize = 'cover';
-        media.style.backgroundPosition = 'center';
-      }
     }
     if (detail) detail.textContent = message;
   }

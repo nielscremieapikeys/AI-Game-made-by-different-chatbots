@@ -4,12 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#04090f" />
-    <link rel="preload" as="image" href="./assets/cinematic/film/01-coast-boulevard.jpg" />
     <title>Bayside — Unified Island</title>
     <style>
       html,body{margin:0;height:100%;background:#04090f;color:#f6f0e4}
       #loading-screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:space-between;gap:24px;box-sizing:border-box;padding:clamp(42px,7vh,88px) clamp(26px,5.5vw,88px) clamp(42px,7.5vh,92px);background:#04090f;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
       #loading-screen *{box-sizing:border-box}
+      #cinematic{position:fixed;inset:0;z-index:1;overflow:hidden;background:#04090f;pointer-events:none}
+      #cinematic .cinematic-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}
       #loading-screen h1{margin:0 0 18px;font-size:clamp(64px,12.5vw,172px);font-weight:100;letter-spacing:.2em;line-height:.82;color:#f4dfb6}
       #loading-screen p{margin:0}
       .loading-topline,.loading-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
@@ -37,7 +38,7 @@
     <div id="loading-screen" role="status" aria-live="polite">
       <div class="loading-topline">
         <span class="loading-eyebrow">An original BAYSIDE film</span>
-        <span class="loading-format">70MM · Color · 24 FPS</span>
+        <span class="loading-format">Live code film · Color · 24 FPS</span>
       </div>
       <div class="loading-brand">
         <h1>BAYSIDE</h1>
@@ -45,8 +46,8 @@
       </div>
       <div class="loading-bottom">
         <div class="loading-caption-wrap">
-          <span class="loading-credit">A BAYSIDE PICTURE · ORIGINAL FILM FRAMES</span>
-          <p id="loading-caption" class="loading-caption">Coastline at Golden Hour</p>
+          <span class="loading-credit">A BAYSIDE PICTURE · CODE-DRAWN MOTION</span>
+          <p id="loading-caption" class="loading-caption">Curb Pickup</p>
         </div>
         <div class="loading-footer">
           <div class="loading-meta">
@@ -54,7 +55,7 @@
             <span id="loading-percent">0%</span>
           </div>
           <div class="loading-track" aria-hidden="true"><span id="loading-progress"></span></div>
-          <p id="loading-detail">Photorealistic film frames are rolling while the island loads.</p>
+          <p id="loading-detail">Code-drawn film scenes are rolling while the island loads.</p>
           <button id="loading-retry" type="button" hidden>Retry startup</button>
         </div>
       </div>
