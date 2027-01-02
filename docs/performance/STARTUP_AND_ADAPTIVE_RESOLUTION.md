@@ -41,3 +41,28 @@ Three.js materials use front-face rendering by default, so opaque standard meshe
 The adaptive controller uses whole-frame timing, not a hardware GPU timer. It is useful when rendering resolution is a major part of the frame cost, but it cannot fix a CPU-bound simulation by itself. A future GPU-timer pass should be considered only if real-device profiling shows the heuristic reducing resolution without recovering frame pacing.
 
 Automated tests cover the adaptive controller, load concurrency policy, terrain streaming policy and the culling decisions. CI build and Chromium gameplay smoke must pass before merge. Real low-end laptop measurements (frame time, GPU time, memory and visual comparison at high quality) are still required before claiming that all low-end laptops can sustain a particular frame rate.
+
+## Stutter pass (branch `performance/smooth-loading-and-gameplay`)
+
+### What was changed
+
+- **GPU warm-up behind the loading screen** (`src/game/render/warmUp.js`): compiles scene materials, uploads textures and mesh buffers in small groups, then draws one complete frame so shadow and post-processing shaders exist before the menu is usable.
+- **Smaller loading blocks**: PBR texture sets are generated one per task and world building yields between its large phases.
+- **Cheaper mirrors** (`reflections/mirrorCulling.js`): the planar mirrors skip meshes beyond 320 m and tiny meshes beyond 70 m.
+
+### Measured (headless Chromium, SwiftShader software WebGL, high quality)
+
+| | before | after |
+|---|---|---|
+| First title frame, new shader programs | 7 (2.8 s) | 0 (31 ms) |
+| Worst frame just after pressing play | about 1.1 s | 68 ms |
+| Draw calls per frame, Bayside street in play | about 3,300 | about 2,250 |
+| Loading screen reports "Ready" | about 18 s | about 56-58 s |
+| Game script without drawing, per frame | 1.3 ms | 1.5 ms (noise) |
+
+"Ready" comes later because GPU work that used to freeze the first frames now runs before it. On software WebGL that work is very slow; before this change the first frames after "Ready" blocked for about 27 s there, after it about 21 s. **No real-GPU measurement exists**, so the real loading time, and whether stutter is gone on the player's hardware, are still unverified. Software WebGL also lacks `KHR_parallel_shader_compile`, which lets real browsers compile without blocking.
+
+### Still open
+
+- A few shader programs still compile on first use (night, rain, Vice Coast).
+- The main view still issues about 1,300-2,200 draw calls and the shadow pass about 600; more batching is the next step.

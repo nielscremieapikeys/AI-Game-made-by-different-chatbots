@@ -5,6 +5,10 @@
 **Active branch:** `main` at `cf35213`  
 **Status:** Consolidated playable Bayside/Vice Coast runtime with the fully 3D code-built WebGL loading film and the startup/adaptive rendering pass. Unit tests and production build pass. A fresh full browser smoke, real-GPU review, real phone-device check and real low-end laptop measurements remain open.
 
+## Branch performance/smooth-loading-and-gameplay
+
+Not merged into `main`. Adds a GPU warm-up before the menu, splits long loading blocks and culls the planar mirrors. 236 tests and the build pass; real-GPU frame time and loading time are unmeasured (`docs/performance/STARTUP_AND_ADAPTIVE_RESOLUTION.md`).
+
 ## Consolidation of 2027-01-02
 
 - `integration/bayside-cohesive` was merged into `main` (merge commits `6a1322d` and `3d2b349`; cleanup commit `5c6e168`; verified merge commit `e14abe1` combining the initial loading film `1ed2fbe` and startup/adaptive pass `e57d6f0`; later code commits `a658f9e` (code-drawn 2D scenes) and `cf35213` (live 3D Three.js scenes); latest verified code commit `cf35213`). The merged line includes CityPulse, the selectable Robotaxi fleet (Cybercab and Bayside Pod), stable fare quotes, concierge tips and yielding sirens, six venues, cinematic loading, weather, streetscape, vegetation and the graphics modules 1–6.

@@ -199,6 +199,17 @@ export class ReflectionSystem {
     this.uniforms.uBsSsrOn.value = plan.ssr && this.history?.valid ? 1 : 0;
   }
 
+  /**
+   * Applies the material patches up front, so the loading-time shader warm-up
+   * compiles the variants that play will actually use.
+   */
+  prepare() {
+    if (this.renderer.quality !== this.quality) this.configure(this.renderer.quality);
+    if (!this.preset.probe) return;
+    this.adopter.adopt(this.scene);
+    this.needsAdopt = false;
+  }
+
   captureProbe(hidden) {
     const { probe, preset, scene, uniforms } = this;
     const centre = new Vector3(this.focus.x, this.focus.y + PROBE_HEIGHT, this.focus.z);

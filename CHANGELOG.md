@@ -2,6 +2,10 @@
 
 > Historical entries below 0.9.6 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
 
+## Unreleased - less stutter (branch performance/smooth-loading-and-gameplay)
+
+- GPU warm-up behind the loading screen, smaller loading blocks and cheaper planar mirrors. Measured only on software WebGL; see `docs/performance/STARTUP_AND_ADAPTIVE_RESOLUTION.md`.
+
 ## [0.9.6] - 2027-01-02 (main – live 3D Three.js story loading film)
 
 ### Added

@@ -384,6 +384,7 @@ export async function buildWorld(e, t, n, r, qualityName = 'high') {
           e.dispose());
       }
     })(a, s, t),
+    await i(),
     (function (e) {
       let t = seededRandom(2024),
         n = (t, n, r = 0) => new p9(e.batch, t, 3, n, r),
@@ -459,6 +460,7 @@ export async function buildWorld(e, t, n, r, qualityName = 'high') {
       ])
         nS(e, n(r, i, 0), t, 11 + t() * 3, 10);
     })(l),
+    await i(),
     (function (e) {
       let t = seededRandom(77),
         n = (t, n, r, i, a, o, s = `#ffffff`, c = 4) => {

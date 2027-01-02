@@ -12,6 +12,7 @@ import {
   Vector4,
   WebGLRenderTarget,
 } from 'three';
+import { cullForMirror } from './mirrorCulling.js';
 
 const UP = new Vector3(0, 1, 0);
 
@@ -84,10 +85,13 @@ export class PlanarMirror {
     const visibility = hidden.map((object) => object.visible);
     renderer.shadowMap.autoUpdate = false;
     for (const object of hidden) object.visible = false;
+    let restore = () => {};
     try {
+      restore = cullForMirror(scene, eye);
       renderer.setRenderTarget(this.target);
       renderer.render(scene, mirror);
     } finally {
+      restore();
       renderer.setRenderTarget(previousTarget);
       renderer.shadowMap.autoUpdate = shadowUpdate;
       hidden.forEach((object, i) => {

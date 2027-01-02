@@ -54,6 +54,7 @@ export const LOADING_STAGES = Object.freeze([
       spec('weather-types', () => import('../game/weather/weatherTypes.js'), ['nextWeatherSetting', 'weatherLabel', 'weatherType', 'weatherTypeIds', 'DYNAMIC_WEATHER']),
       spec('vegetation', () => import('../game/render/vegetation/index.js'), ['VegetationSystem', 'createExclusion', 'createWorldAdapter']),
       spec('reflections', () => import('../game/render/reflections/index.js'), ['ReflectionSystem']),
+      spec('warm-up', () => import('../game/render/warmUp.js'), ['warmUpRenderer']),
       spec('contact-shadows', () => import('../game/render/contactShadows.js'), ['attachVehicleContactShadow']),
       spec('reality-view', () => import('../game/render/realityView.js'), ['RealityView']),
       spec('visual-extras', () => import('../game/game/visualExtras.js'), ['__bsFsd']),

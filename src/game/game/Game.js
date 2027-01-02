@@ -103,6 +103,7 @@ const {
   buildWorld,
   Weather,
   ReflectionSystem,
+  warmUpRenderer,
   VEHICLE_ENTRY_DURATION,
   VEHICLE_EXIT_DURATION,
   vehicleTransitionFrame,
@@ -227,13 +228,19 @@ var gameApp = new (class {
     this.sky = new DayNightSky(this.scene, this.renderer.gl);
     this.sky.time = this.save.time;
     pbrLibrary.setQuality(this.save.settings.quality);
+    await pbrLibrary.prepare(
+      ['stucco', 'facadePanel', 'roofTile', 'brushedSteel', 'paver', 'asphalt', 'concrete', 'foliage', 'bark', 'rock'],
+      yieldToBrowser,
+    );
     reportLoading({ phase: 'physics', label: 'Physics and save data ready', progress: 0.92, detail: 'Preparing the island terrain and road network.' });
     await yieldToBrowser();
     this.world = await buildWorld(this.scene, this.physics, this.sky, this.save.settings.quality !== `low`, this.save.settings.quality);
     reportLoading({ phase: 'world', label: 'Building districts and interiors', progress: 0.94, detail: 'Adding Vice Coast, interiors and marina geometry.' });
     await yieldToBrowser();
     this.vice = buildViceCity(this.scene, this.physics, this.world.ground);
+    await yieldToBrowser();
     this.viceInteriors = buildViceInteriors(this.scene, this.physics, this.world.ground);
+    await yieldToBrowser();
     this.viceMarina = buildViceMarina(this.scene, this.physics, this.world.ground);
     this.weather = new Weather(this.scene, [
       p7.x - p7.width / 2,
@@ -271,6 +278,7 @@ var gameApp = new (class {
       this.weather.wetten(material, 0.35, 0.22, this.reflections.uniforms);
       this.reflections.exclude(material);
     }
+    await yieldToBrowser();
     this.buildVegetation();
     await yieldToBrowser();
     reportLoading({ phase: 'gameplay', label: 'Spawning vehicles and pedestrians', progress: 0.97, detail: 'Creating traffic, Robotaxi, phone and garage systems.' });
@@ -309,9 +317,27 @@ var gameApp = new (class {
       Math.hypot(t.x + 40, t.z - 1203) > 5;
     reportLoading({ phase: 'final-checks', label: 'Final checks and start menu', progress: 0.99, detail: 'Enabling the existing start menu and gameplay loop.' });
     await yieldToBrowser();
+    await this.warmUpGraphics();
     this.menus.ready(n, this.store.warning);
     this.last = performance.now();
     requestAnimationFrame((e) => this.frame(e));
+  }
+  // Shader compilation and GPU uploads belong behind the loading screen.
+  async warmUpGraphics() {
+    const drawing = this.drawing;
+    this.drawing = false;
+    try {
+      // Updates lights, sky, fog and placement without drawing a frame.
+      this.present(0, 1, true);
+    } finally {
+      this.drawing = drawing;
+    }
+    this.reflections.prepare();
+    await warmUpRenderer(this.renderer.gl, this.scene, this.chase.camera, { yieldFrame: yieldToBrowser });
+    await yieldToBrowser();
+    // One complete frame, still covered by the loading screen: shadow-depth and
+    // post-processing shaders only exist once the real pipeline has run.
+    if (this.drawing) this.present(0, 1, true);
   }
   buildTraffic() {
     let e = document.getElementById(`ui`);

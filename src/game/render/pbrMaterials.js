@@ -154,6 +154,15 @@ export class PbrMaterialLibrary {
     return set;
   }
 
+  // Generates texture sets one per task, so world building finds them cached
+  // instead of creating them all in one long block.
+  async prepare(presetNames, yieldFrame) {
+    for (const name of presetNames) {
+      this._textureSet(PBR_PRESETS[name]?.type);
+      await yieldFrame();
+    }
+  }
+
   // Applies (or re-applies after a quality change) the PBR maps + factors of a
   // preset to a material. Existing hand-authored maps stay unless the record
   // explicitly owns albedo or the preset asks for a map.
