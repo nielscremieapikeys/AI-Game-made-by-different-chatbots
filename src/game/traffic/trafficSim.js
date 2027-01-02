@@ -10,6 +10,7 @@ export var TrafficSim = class {
   nextId = 0;
   timer = 0;
   density = `normal`;
+  crowd = 1;
   constructor(e, t) {
     ((this.net = e),
       (this.reservations = t),
@@ -72,8 +73,9 @@ export var TrafficSim = class {
     for (; this.agents.length;) this.remove(0);
   }
   step(e, t, n, r, i) {
-    let a = bw[this.density];
-    for (; this.agents.length > a;) this.remove(this.agents.length - 1);
+    let a = Math.round(bw[this.density] * this.crowd);
+    for (let t = this.agents.length - 1; t >= 0 && this.agents.length > a; t--)
+      (this.agents.length > bw[this.density] || Math.hypot(this.agents[t].x - n, this.agents[t].z - r) > 150) && this.remove(t);
     if (((this.timer -= e), this.timer <= 0)) {
       this.timer = 0.4;
       let e = this.agents.length === 0;

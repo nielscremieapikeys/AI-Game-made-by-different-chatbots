@@ -1,4 +1,5 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
+import { CityPulse } from '../city/cityPulse.js';
 import { loadGameplayModules, yieldToBrowser } from '../../loading/progressive.js';
 import { reportLoading } from '../../loading/loadingBus.js';
 
@@ -158,7 +159,7 @@ var gameApp = new (class {
   navRoute = null;
   navTimer = 0;
   sprint = { state: `moving`, seconds: 0, last: 0 };
-  carShot = ``;
+  carShots = new Map();
   flash = 0;
   screenView = null;
   screenMap = !1;
@@ -166,6 +167,8 @@ var gameApp = new (class {
   realityPref = null;
   realityTimer = 0;
   cabModel;
+  cybercabModel;
+  city = new CityPulse();
   cabBody;
   cabSteer = 0;
   doorOpen = [0, 0, 0];
@@ -335,6 +338,7 @@ var gameApp = new (class {
       driving: () => this.mode === `drive`,
       relocate: (e, t, n) => this.placeCar(e, t, n),
       toast: (e) => this.hud.toast(e),
+      fareFactor: () => this.city.state.fare,
       persist: () => this.persist(),
     })),
       this.buildPhone(e),
@@ -343,10 +347,14 @@ var gameApp = new (class {
       e.appendChild(this.reality.canvas),
       (this.realityTexture = new CanvasTexture(this.reality.canvas)),
       (this.realityTexture.colorSpace = SRGBColorSpace),
-      (this.cabModel = new RobotaxiModel()),
+      (this.cabModel = new RobotaxiModel({ externalModel: false })),
       attachVehicleContactShadow(this.cabModel.root, { shape: { width: 2.05, length: 4.7 } }, { y: 0.04 }),
       (this.cabModel.root.visible = !1),
       this.scene.add(this.cabModel.root),
+      (this.cybercabModel = new RobotaxiModel({ externalModel: true })),
+      attachVehicleContactShadow(this.cybercabModel.root, { shape: { width: 2.05, length: 4.7 } }, { y: 0.04 }),
+      (this.cybercabModel.root.visible = !1),
+      this.scene.add(this.cybercabModel.root),
       (this.cabBody = this.physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased())),
       this.physics.createCollider(
         RAPIER.ColliderDesc.cuboid(0.99, 0.65, 2.17).setTranslation(0, 0.85, 0),
@@ -386,7 +394,8 @@ var gameApp = new (class {
         toggleLights: () => {
           this.lightsForced = !this.lightsForced;
         },
-        carImage: () => this.carPicture(),
+        carImage: (vehicleId) => this.carPicture(vehicleId),
+        modelVersion: () => 0,
         radio: () => ({
           on: this.audio.radioOn,
           station: RADIO_STATIONS[this.audio.station].name,
@@ -854,33 +863,41 @@ var gameApp = new (class {
         : ((this.nav = t), (this.navRoute = null), (this.navTimer = 0), this.hud.toast(`Route to ${t.name} shown.`));
     }
   }
-  carPicture() {
-    if (this.carShot) return this.carShot;
-    let e = this.renderer.gl,
-      t = e.getPixelRatio();
-    if (e.domElement.width < 460 || e.domElement.height < 250) return ``;
-    let n = new Scene();
-    ((n.background = new Color(1513500)), (n.environment = this.scene.environment));
-    let r = this.cabModel.root.clone(!0);
-    ((r.visible = !0), r.position.set(0, 0, 0), r.rotation.set(0, 0, 0));
-    let i = new DirectionalLight(0xffffff, 2.6);
-    (i.position.set(3, 6, 4), n.add(r, i, new HemisphereLight(0xdfe8f5, 2763312, 1.4)));
-    let a = new PerspectiveCamera(26, 1.84, 0.1, 60);
-    (a.position.set(6.4, 2.5, 8),
-      a.lookAt(0, 0.7, 0),
-      e.setViewport(0, 0, 460 / t, 250 / t),
-      e.setScissor(0, 0, 460 / t, 250 / t),
-      e.setScissorTest(!0),
-      e.render(n, a));
-    let o = document.createElement(`canvas`);
-    return (
-      (o.width = 460),
-      (o.height = 250),
-      o.getContext(`2d`).drawImage(e.domElement, 0, e.domElement.height - 250, 460, 250, 0, 0, 460, 250),
-      e.setScissorTest(!1),
-      e.setViewport(0, 0, e.domElement.width / t, e.domElement.height / t),
-      (this.carShot = o.toDataURL(`image/png`))
-    );
+  activeCabModel(vehicleId = this.robotaxi?.cabVehicleId ?? `bayside-pod`) {
+    return vehicleId === `cybercab` ? this.cybercabModel : this.cabModel;
+  }
+  carPicture(vehicleId = this.robotaxi?.cabVehicleId ?? `bayside-pod`) {
+    const model = this.activeCabModel(vehicleId);
+    if (this.carShots.has(vehicleId)) return this.carShots.get(vehicleId);
+    const renderer = this.renderer.gl, ratio = renderer.getPixelRatio();
+    if (renderer.domElement.width < 460 || renderer.domElement.height < 250) return ``;
+    const scene = new Scene();
+    scene.background = new Color(1513500);
+    scene.environment = this.scene.environment;
+    const clone = model.root.clone(true);
+    clone.visible = true;
+    clone.position.set(0, 0, 0);
+    clone.rotation.set(0, 0, 0);
+    const keyLight = new DirectionalLight(0xffffff, 2.6);
+    keyLight.position.set(3, 6, 4);
+    scene.add(clone, keyLight, new HemisphereLight(0xdfe8f5, 2763312, 1.4));
+    const camera = new PerspectiveCamera(26, 1.84, 0.1, 60);
+    camera.position.set(6.4, 2.5, 8);
+    camera.lookAt(0, 0.7, 0);
+    renderer.setViewport(0, 0, 460 / ratio, 250 / ratio);
+    renderer.setScissor(0, 0, 460 / ratio, 250 / ratio);
+    renderer.setScissorTest(true);
+    renderer.render(scene, camera);
+    const canvas = document.createElement(`canvas`);
+    canvas.width = 460; canvas.height = 250;
+    const context = canvas.getContext(`2d`);
+    if (!context) { renderer.setScissorTest(false); renderer.setViewport(0, 0, renderer.domElement.width / ratio, renderer.domElement.height / ratio); return ``; }
+    context.drawImage(renderer.domElement, 0, renderer.domElement.height - 250, 460, 250, 0, 0, 460, 250);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, renderer.domElement.width / ratio, renderer.domElement.height / ratio);
+    const image = canvas.toDataURL(`image/png`);
+    this.carShots.set(vehicleId, image);
+    return image;
   }
   boardCab() {
     let e = this.robotaxi.cab;
@@ -1137,6 +1154,7 @@ var gameApp = new (class {
     if (
       (this.track(e, t, n),
       this.soundStep(t, a),
+      this.updateCity(e),
       this.traffic.step(e, this.simTime, worldFocus.x, worldFocus.z, this.actors),
       this.robotaxi.step(e, this.simTime, this.actors),
       this.moveCabBody(),
@@ -1145,6 +1163,7 @@ var gameApp = new (class {
         e,
         this.simTime,
         this.actors.filter((e) => e.kind === `vehicle` || e.id === `walker`),
+        worldFocus,
       ),
       this.updateVehicleTransition(e),
       this.physics.step(),
@@ -1338,6 +1357,7 @@ var gameApp = new (class {
         ((this.prompt = t ? `<kbd>E</kbd> Take a courier job` : `Stop here for a courier job`), t && e.take(`KeyE`))
       ) {
         let e = this.deliveries.start(this.save.deliveries, this.activeCar.setup.condition);
+        e.pay = Math.round((e.pay * this.city.state.fare) / 50) * 50;
         this.hud.toast(`Parcel loaded. Deliver to ${e.name} for $${e.pay.toLocaleString(`en-US`)}.`);
       }
       t && this.mode === `drive` && e.take(`KeyF`) && this.exitCar();
@@ -1633,7 +1653,7 @@ var gameApp = new (class {
         n ? 0 : e,
         this.input,
         s,
-        t ? this.cabModel.root.rotation.y : a ? this.walker.heading : r.heading,
+        t ? this.activeCabModel().root.rotation.y : a ? this.walker.heading : r.heading,
         t ? t.v : r.speed,
         Math.min(2, this.save.settings.camera),
         a,
@@ -1701,8 +1721,10 @@ var gameApp = new (class {
           : [];
     (this.peopleView.render(u, [...this.people.list, ...f], l), (this.flash = Math.max(0, this.flash - e)));
     let p = this.flash > 0 && Math.floor(this.flash * 4) % 2 == 1;
-    p && this.cabModel.setLights(this.sky.night, !0, !0);
-    let m = this.sky.night > 0.35 || this.lightsForced || p;
+    p && this.activeCabModel().setLights(this.sky.night, !0, !0);
+    let m = this.city.state.headlights || this.lightsForced || p;
+    this.trafficView.setLights(this.city.state.headlights);
+    this.peopleView.rain = this.city.state.umbrellas;
     i.setLights(this.sky.night, this.mode === `drive` && r.braking, this.mode === `drive` && r.reversing, m);
     i.setPoliceLights(this.mode === `drive` && this.policeSirenActive, this.simTime);
     for (let e of this.headlights) {
@@ -1807,6 +1829,21 @@ var gameApp = new (class {
       push: this.mode === `drive` ? this.model.root.position : this.mode === `foot` ? this.walker.root.position : null,
     });
   }
+  updateCity(dt) {
+    const news = this.city.update(dt, {
+      hour: this.sky.time,
+      night: this.sky.night,
+      rain: this.weather.rain,
+      mist: this.weather.model.params.mist,
+      wet: environmentState.wet,
+    });
+    const s = this.city.state;
+    environmentState.pace = s.drivePace;
+    this.traffic.crowd = s.trafficLevel;
+    this.people.level = s.walkLevel;
+    this.people.paceScale = s.walkPace;
+    if (news && this.mode !== `title`) this.hud.toast(news);
+  }
   firstPersonActive() {
     return (
       this.save.settings.camera === 3 &&
@@ -1828,56 +1865,50 @@ var gameApp = new (class {
       t.setNextKinematicRotation(r));
   }
   presentCab(e, t) {
-    let n = this.robotaxi.cab,
-      r = this.cabModel.root;
-    if (((r.visible = !!n), !n)) return;
-    let i = n.px + (n.x - n.px) * t,
-      a = n.pz + (n.z - n.pz) * t,
-      o = n.ph + Math.atan2(Math.sin(n.heading - n.ph), Math.cos(n.heading - n.ph)) * t,
-      s = Math.sin(o),
-      c = Math.cos(o),
-      l = this.world.ground,
-      u = l.heightAt(i + s * 1.4, a + c * 1.4),
-      d = l.heightAt(i - s * 1.4, a - c * 1.4);
-    (r.position.set(i, (u + d) / 2 + 0.05, a),
-      r.rotation.set(Math.atan2(d - u, 2.8), o, 0, `YXZ`),
-      (this.cabSpin += (n.v * e) / 0.36));
-    let f = n.route.at(n.s + 5),
-      p = Math.atan2(f.tx, f.tz) - n.heading,
-      m = wx(Math.atan2(Math.sin(p), Math.cos(p)) * 0.6, -0.5, 0.5);
-    ((this.cabSteer += (m - this.cabSteer) * Math.min(1, e * 6)),
-      this.cabModel.roll(this.cabSpin, this.cabSteer),
-      this.cabModel.setLights(this.sky.night, n.braking, this.sky.night > 0.35 || this.flash > 0));
-    let h = this.robotaxi.doors;
-    ([h.left, h.right, h.trunk].forEach((t, n) => {
-      this.doorOpen[n] += wx(+!!t - this.doorOpen[n], -e * 1.4, e * 1.4);
-    }),
-      this.cabModel.pose(this.doorOpen[0], this.doorOpen[1], this.doorOpen[2]));
+    const cab = this.robotaxi.cab, model = this.activeCabModel(), root = model.root;
+    this.cabModel.root.visible = !!cab && model === this.cabModel;
+    this.cybercabModel.root.visible = !!cab && model === this.cybercabModel;
+    if (!cab) return;
+    const x = cab.px + (cab.x - cab.px) * t, z = cab.pz + (cab.z - cab.pz) * t;
+    const heading = cab.ph + Math.atan2(Math.sin(cab.heading - cab.ph), Math.cos(cab.heading - cab.ph)) * t;
+    const sin = Math.sin(heading), cos = Math.cos(heading), ground = this.world.ground;
+    const front = ground.heightAt(x + sin * 1.4, z + cos * 1.4), rear = ground.heightAt(x - sin * 1.4, z - cos * 1.4);
+    root.position.set(x, (front + rear) / 2 + 0.05, z);
+    root.rotation.set(Math.atan2(rear - front, 2.8), heading, 0, `YXZ`);
+    this.cabSpin += (cab.v * e) / 0.36;
+    const target = cab.route.at(cab.s + 5), delta = Math.atan2(target.tx, target.tz) - cab.heading;
+    const steer = wx(Math.atan2(Math.sin(delta), Math.cos(delta)) * 0.6, -0.5, 0.5);
+    this.cabSteer += (steer - this.cabSteer) * Math.min(1, e * 6);
+    model.roll(this.cabSpin, this.cabSteer);
+    model.setLights(this.sky.night, cab.braking, this.sky.night > 0.35 || this.flash > 0);
+    const doors = this.robotaxi.doors;
+    [doors.left, doors.right, doors.trunk].forEach((open, index) => { this.doorOpen[index] += wx(+!!open - this.doorOpen[index], -e * 1.4, e * 1.4); });
+    model.pose(this.doorOpen[0], this.doorOpen[1], this.doorOpen[2]);
   }
   presentInside(e) {
-    let t = this.firstPersonActive(),
-      n = this.mode === `ride`;
-    (this.model.firstPerson(t && !n, this.realityTexture),
-      this.cabModel.firstPerson(t && n, this.realityTexture),
-      this.cabModel.seated(n && !t));
-    let r = this.chase.camera;
-    if (((r.near = t ? 0.05 : 0.15), !t)) return;
-    let i = this.input;
-    (i.dragging &&
-      (i.dragX || i.dragY) &&
-      ((this.lookYaw = wx(this.lookYaw - i.dragX * 0.005, -2.7, 2.7)),
-      (this.lookPitch = wx(this.lookPitch - i.dragY * 0.004, -0.6, 0.5)),
-      (this.lookIdle = 0)),
-      (this.lookIdle += e),
-      this.lookIdle > 2.5 && ((this.lookYaw *= 1 - Math.min(1, e * 3)), (this.lookPitch *= 1 - Math.min(1, e * 3))));
-    let a = n ? this.cabModel : this.model;
-    (a.root.updateMatrixWorld(!0),
-      r.position.copy(n ? this.cabModel.passengerEye : this.model.driverEye).applyMatrix4(a.root.matrixWorld),
-      r.quaternion
-        .copy(a.root.quaternion)
-        .multiply(new Quaternion().setFromEuler(new Euler(this.lookPitch - 0.07, Math.PI + this.lookYaw, 0, `YXZ`))),
-      (r.fov = 72),
-      r.updateProjectionMatrix());
+    const firstPerson = this.firstPersonActive(), riding = this.mode === `ride`, model = riding ? this.activeCabModel() : null;
+    this.model.firstPerson(firstPerson && !riding, this.realityTexture);
+    this.cabModel.firstPerson(firstPerson && riding && model === this.cabModel, this.realityTexture);
+    this.cybercabModel.firstPerson(firstPerson && riding && model === this.cybercabModel, this.realityTexture);
+    this.cabModel.seated(riding && !firstPerson && model === this.cabModel);
+    this.cybercabModel.seated(riding && !firstPerson && model === this.cybercabModel);
+    const camera = this.chase.camera;
+    camera.near = firstPerson ? 0.05 : 0.15;
+    if (!firstPerson) return;
+    const input = this.input;
+    if (input.dragging && (input.dragX || input.dragY)) {
+      this.lookYaw = wx(this.lookYaw - input.dragX * 0.005, -2.7, 2.7);
+      this.lookPitch = wx(this.lookPitch - input.dragY * 0.004, -0.6, 0.5);
+      this.lookIdle = 0;
+    }
+    this.lookIdle += e;
+    if (this.lookIdle > 2.5) { this.lookYaw *= 1 - Math.min(1, e * 3); this.lookPitch *= 1 - Math.min(1, e * 3); }
+    const active = riding ? model : this.model;
+    active.root.updateMatrixWorld(true);
+    camera.position.copy(riding ? model.passengerEye : this.model.driverEye).applyMatrix4(active.root.matrixWorld);
+    camera.quaternion.copy(active.root.quaternion).multiply(new Quaternion().setFromEuler(new Euler(this.lookPitch - 0.07, Math.PI + this.lookYaw, 0, `YXZ`)));
+    camera.fov = 72;
+    camera.updateProjectionMatrix();
   }
   realityShown() {
     return this.realityPref ?? (!!this.robotaxi.autopilot.route || this.mode === `ride`);
@@ -1983,7 +2014,7 @@ var gameApp = new (class {
     if (((this.reality.canvas.hidden = !r), (this.realityTimer -= e), !t || (!r && !n) || this.realityTimer > 0))
       return;
     this.realityTimer = 1 / 30;
-    let i = this.mode === `ride` && this.robotaxi.cab ? this.cabModel : this.model,
+    let i = this.mode === `ride` && this.robotaxi.cab ? this.activeCabModel() : this.model,
       a = this.perceive(),
       o = { x: i.root.position.x, z: i.root.position.z, heading: a.ego.heading };
     (n && i.firstPerson(!1),
@@ -2105,7 +2136,7 @@ var gameApp = new (class {
               : String(t.gear),
       rpm: t.rpm / t.spec.redline,
       condition: this.mode === `ride` ? 1 : this.activeCar.setup.condition,
-      carName: this.mode === `ride` ? `Bayside Pod` : t.spec.name,
+      carName: this.mode === `ride` ? (this.robotaxi.cabVehicle?.name ?? `Robotaxi`) : t.spec.name,
       prompt: this.prompt,
       job: i
         ? `<b>Deliver to ${i.name}</b><br>${Math.ceil(i.timeLeft)} s left · $${i.pay.toLocaleString(`en-US`)}`
@@ -2250,6 +2281,7 @@ var gameApp = new (class {
         ao: this.renderer.aoDiagnostics(),
         ...this.sky.diagnostics(),
       }),
+      cityDiagnostics: () => ({ ...this.city.state, traffic: this.traffic.agents.length, peopleOut: this.people.list.filter((person) => !person.hidden).length, umbrellasShown: this.peopleView.umbrellas.count }),
       shadowDiagnostics: () => this.sky.shadows.diagnostics(),
       vegetationDiagnostics: () => this.vegetation.diagnostics(),
       advanceWind: (seconds) => { for (let i = 0; i < seconds * 10; i++) this.vegetation.wind.update(0.1, { rain: this.weather.rain, wind: this.weather.model.wind }); },

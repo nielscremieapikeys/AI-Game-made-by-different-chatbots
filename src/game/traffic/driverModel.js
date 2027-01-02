@@ -3,7 +3,7 @@ import { cw, environmentState, lw, sw, tw, uw, wC } from './laneNetwork.js';
 export function planDrive(e) {
   let { route: t, s: n, speed: r, state: i } = e,
     a = n + e.halfLength,
-    o = t.speedAt(n) * e.pace * (1 - 0.18 * environmentState.wet),
+    o = t.speedAt(n) * e.pace * (1 - 0.18 * environmentState.wet) * (environmentState.pace ?? 1),
     s = `Cruising`,
     c = null,
     l = null;

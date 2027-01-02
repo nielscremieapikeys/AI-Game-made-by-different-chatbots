@@ -10,12 +10,13 @@ export var RideApp = class {
   pick = null;
   preview = null;
   query = ``;
+  selectedVehicleId = `cybercab`;
   map = makeCanvas(dE, fE);
   constructor(e) {
     this.host = e;
   }
   opened() {
-    ((this.view = `auto`), (this.query = ``));
+    ((this.view = `auto`), (this.query = ``), (this.selectedVehicleId = `cybercab`));
   }
   go(e) {
     this.view = e;
@@ -23,8 +24,10 @@ export var RideApp = class {
   screenName() {
     let e = this.host.taxi,
       t = this.host.context();
-    return this.view === `menu` || this.view === `taxi` || this.view === `history`
-      ? this.view
+    return this.view === `vehicles`
+      ? `vehicles`
+      : this.view === `menu` || this.view === `taxi` || this.view === `history`
+        ? this.view
       : this.view === `confirm` && this.pick
         ? `confirm`
         : this.view === `search`
@@ -60,6 +63,9 @@ export var RideApp = class {
       e.cabPhase,
       e.cabTo?.id,
       this.pick?.id,
+      this.selectedVehicleId,
+      this.host.modelVersion(),
+      e.cabVehicleId,
       e.own?.kind,
       e.taxiOn,
       e.taxiAuto,
@@ -86,7 +92,7 @@ export var RideApp = class {
   choose(e) {
     let t = cT(this.host.net, this.pickup(), e);
     t
-      ? ((this.pick = e), (this.preview = { path: xE(t.route, 0), metres: t.metres }), (this.view = `confirm`))
+      ? ((this.pick = e), (this.preview = { path: xE(t.route, 0), metres: t.metres }), (this.selectedVehicleId = `cybercab`), (this.view = this.host.context() === `foot` && !this.host.taxi.cab ? `vehicles` : `confirm`))
       : this.host.toast(`No route to that place from here.`);
   }
   list() {
@@ -112,7 +118,13 @@ export var RideApp = class {
       <div class="pair"><button data-a="media" data-v="volume-down">Volume −</button><button data-a="media" data-v="volume-up">Volume +</button></div>`;
   }
   car() {
-    return `<img class="carimg" alt="Your Robotaxi" src="${this.host.carImage()}"><p class="plate">${mE}</p>`;
+    let e = this.host.taxi.cabVehicle;
+    return `<img class="carimg" alt="${eE(e.name)}" src="${this.host.carImage(e.id)}"><p class="plate">${e.plate}</p>`;
+  }
+  vehicleArt(e) {
+    let t = this.host.carImage(e);
+    if (t) return `<img class="vehicle-image" alt="${eE(e)}" src="${t}">`;
+    return e === `cybercab` ? `<svg viewBox="0 0 180 76" aria-hidden="true"><path d="M22 49 30 35q4-8 16-10l20-13q6-4 16-4h30q11 0 19 9l15 18q7 4 9 14v8H22z" fill="#c9a15f"/><path d="m67 16 15-8h29q8 0 14 8l11 15H54z" fill="#171a20" stroke="#e9d8b7" stroke-opacity=".35"/><path d="M28 43h121" stroke="#f7e7c7" stroke-width="2"/><circle cx="52" cy="57" r="11" fill="#11151a"/><circle cx="133" cy="57" r="11" fill="#11151a"/></svg>` : `<svg viewBox="0 0 180 76" aria-hidden="true"><path d="M14 48 22 33q4-8 16-10l17-10q6-4 17-4h52q12 0 20 9l12 15q8 5 10 15v9H14z" fill="#69727c"/><path d="m58 17 16-8h48q9 0 16 9l11 15H39z" fill="#171a20" stroke="#bfc8d0" stroke-opacity=".35"/><circle cx="49" cy="58" r="11" fill="#11151a"/><circle cx="137" cy="58" r="11" fill="#11151a"/></svg>`;
   }
   render() {
     let e = this.host.taxi,
@@ -128,10 +140,10 @@ export var RideApp = class {
           t === `drive`
             ? [`Your car drives you`, `Free`]
             : t === `ride`
-              ? [`Where to next?`, `from ` + SS(pT(100))]
+              ? [`Where to next?`, `from ` + SS(pT(100, this.selectedVehicleId))]
               : n
                 ? [`Cab booked`, ``]
-                : [`Pickup in about <b>1 min</b>`, `from ` + SS(pT(100))];
+                : [`Pickup in about <b>1 min</b>`, `from ` + SS(pT(100, this.selectedVehicleId))];
       return `<div class="ride"><div class="map"></div>
         ${i(this.view === `search` ? a : `<span class="logo">ROBOTAXI</span>`, t === `foot` ? `Pickup at your location` : ``)}
         <div class="sheet tall"><i class="grab"></i>
@@ -140,6 +152,29 @@ export var RideApp = class {
           ${t === `foot` && !n ? `<div class="pair"><button data-a="summon">Summon my car</button><button data-a="order">Order without destination</button></div>` : ``}
           ${t === `drive` ? `<div class="pair"><button data-a="park">Park my car</button><button data-a="view" data-v="taxi">Taxi Mode</button></div>` : ``}
           <h4>Destinations</h4><div class="scroll">${this.list()}</div></div></div>`;
+    }
+    if (r === `vehicles`) {
+      let distance = this.preview?.metres ?? null,
+        options = e.vehicleOptions(distance),
+        selected = options.find((vehicle) => vehicle.id === this.selectedVehicleId) ?? options[0],
+        destination = this.pick ? eE(this.pick.name) : `Choose a destination after pickup`,
+        routeDetail = this.pick ? `${bE(distance)} · ${yE(distance)}` : `No destination selected yet`;
+      return `<div class="ride"><div class="map"></div>${i(`<span class="logo">ROBOTAXI</span>`, `Choose your vehicle`)}
+        <div class="sheet tall vehicle-sheet"><i class="grab"></i>
+          <div class="head"><h3>Choose your Robotaxi</h3><span class="selection-count">${options.length} options</span></div>
+          <div class="vehicle-trip"><span><small>PICKUP</small><b>Your location</b></span><i>›</i><span><small>DESTINATION</small><b>${destination}</b></span><em>${routeDetail}</em></div>
+          ${options.every((vehicle) => !vehicle.available) ? `<p class="vehicle-unavailable">No robotaxi can reach this pickup point. Move closer to a road and try again.</p>` : ``}
+          <div class="vehicle-options">
+            ${options.map((vehicle) => `<button class="vehicle-option ${this.selectedVehicleId === vehicle.id ? `selected` : ``}" data-a="vehicle" data-v="${vehicle.id}" aria-pressed="${this.selectedVehicleId === vehicle.id}" ${vehicle.available ? `` : `disabled`}>
+              <div class="vehicle-art ${vehicle.id}">${this.vehicleArt(vehicle.id)}</div>
+              <div class="vehicle-title"><b>${eE(vehicle.name)}</b><small>${vehicle.seats} seats</small></div>
+              <div class="vehicle-meta"><span class="availability ${vehicle.available ? `yes` : `no`}">${vehicle.available ? `Available` : `Unavailable here`}</span><span>${vehicle.waitMinutes == null ? `No pickup estimate` : `${vehicle.waitMinutes} min pickup`}</span></div>
+              <div class="vehicle-fare"><b>${vehicle.fare == null ? `Set destination` : SS(vehicle.fare)}</b><small>Estimated fare</small></div>
+            </button>`).join(``)}
+          </div>
+          <button class="gold" data-a="confirm" ${selected?.available ? `` : `disabled`}>${selected ? `Book ${eE(selected.name)}${selected.fare == null ? `` : ` · ${SS(selected.fare)}`}` : `No vehicles available`}</button>
+          <button class="vehicle-back" data-a="back">Back to destinations</button>
+        </div></div>`;
     }
     if (r === `confirm`) {
       let n = this.pick,
@@ -157,12 +192,12 @@ export var RideApp = class {
                 ? [
                     `Ready when you are`,
                     `Set the destination, then press Start ride.`,
-                    `Set destination · ${SS(pT(r))}`,
+                    `Set destination · ${SS(pT(r, e.cabVehicleId))}`,
                   ]
-                : [`Change destination`, `The cab turns towards the new place.`, `Change · ${SS(pT(r))}`]
+                : [`Change destination`, `The cab turns towards the new place.`, `Change · ${SS(pT(r, e.cabVehicleId))}`]
               : o === `none`
                 ? [`Pickup in about 1 min`, `Wait near the road. Take a passenger seat.`, `Request ride · ${SS(pT(r))}`]
-                : [`Change destination`, `Your cab keeps coming.`, `Set destination · ${SS(pT(r))}`];
+                : [`Change destination`, `Your cab keeps coming.`, `Set destination · ${SS(pT(r, e.cabVehicleId))}`];
       return `<div class="ride"><div class="map"></div>${i(a)}
         <div class="sheet"><i class="grab"></i><div class="head"><h3>${s}</h3><button data-a="back" aria-label="close">${gT(`close`, 18)}</button></div>
           <p>${c}</p>
@@ -172,7 +207,7 @@ export var RideApp = class {
     }
     if (r === `coming`)
       return `<div class="ride"><div class="map"></div>${i(`<span class="logo">ROBOTAXI</span>`, `Meet at the pickup point`)}
-        <div class="sheet"><i class="grab"></i><h3 data-live="title">Your ride is on its way</h3><p>${e.cabTo ? `To ${eE(e.cabTo.name)}` : `Choose a destination now or in the car.`}</p>
+        <div class="sheet"><i class="grab"></i><h3 data-live="title">Your ${eE(e.cabVehicle.name)} is on its way</h3><p>${e.cabTo ? `To ${eE(e.cabTo.name)}` : `Choose a destination now or in the car.`}</p>
           <div class="carline">${this.car()}</div>
           <div class="pair"><button data-a="search">${e.cabTo ? `Edit dropoff` : `Choose destination`}</button><button data-a="cancel">Cancel ride</button></div></div></div>`;
     if (r === `enter`) {
@@ -182,7 +217,7 @@ export var RideApp = class {
         <div class="arrowpane">${this.round(`close`, `close`, `plain`)}
           <div class="arrow" data-live="arrow"><svg viewBox="0 0 100 130" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M50 122V14M14 50L50 12l36 38"/></svg></div>
           <h1><span data-live="metres"></span> <em>to Vehicle</em></h1></div>
-        <div class="facts"><div><small>License Plate</small><b>${mE}</b></div><div><small>Waiting at Pickup</small><b data-live="wait">${gE(180)}</b></div></div>
+        <div class="facts"><div><small>License Plate</small><b>${e.cabVehicle.plate}</b></div><div><small>Waiting at Pickup</small><b data-live="wait">${gE(180)}</b></div></div>
         <div class="controls">${hE}
           ${t(`honk`, `horn`, `horn`)}${t(`flash`, `lights`, `flash`)}
           ${t(`door-left`, `doorL`, `left`, e.doors.left)}${t(`door-trunk`, `trunk`, `trunk`, e.doors.trunk)}${t(`door-right`, `doorR`, `right`, e.doors.right)}</div>
@@ -253,21 +288,24 @@ export var RideApp = class {
     if (e === `menu`) this.view = this.view === `menu` ? `auto` : `menu`;
     else if (e === `back`)
       this.view =
-        this.view === `taxi` || this.view === `history` ? `menu` : this.view === `confirm` ? `search` : `auto`;
+        this.view === `taxi` || this.view === `history` ? `menu` : this.view === `confirm` || this.view === `vehicles` ? `search` : `auto`;
     else if (e === `close`) this.view = `search`;
     else if (e === `view`) this.view = t;
     else if (e === `search`) ((this.view = `search`), (this.query = ``));
     else if (e === `pick`) this.choose(PLACES.find((e) => e.id === t));
-    else if (e === `confirm` && this.pick) {
-      let e = this.pick;
-      (r === `drive`
-        ? n.driveTo(e)
-        : r === `ride` || (n.cab && n.cabPhase !== `leaving`)
-          ? n.cabDestination(e)
-          : n.order(e)) && (this.view = `auto`);
+    else if (e === `vehicle`) this.selectedVehicleId = t;
+    else if (e === `confirm` && (this.pick || this.screenName() === `vehicles`)) {
+      let destination = this.pick;
+      (this.screenName() === `vehicles`
+        ? n.order(destination, this.selectedVehicleId)
+        : r === `drive`
+          ? n.driveTo(destination)
+          : r === `ride` || (n.cab && n.cabPhase !== `leaving`)
+            ? n.cabDestination(destination)
+            : n.order(destination, this.selectedVehicleId)) && (this.view = `auto`);
     } else
       e === `order`
-        ? n.order(null) && (this.view = `auto`)
+        ? ((this.pick = null), (this.preview = null), (this.selectedVehicleId = `cybercab`), (this.view = `vehicles`))
         : e === `summon`
           ? n.summon() && (this.view = `auto`)
           : e === `park`
@@ -337,7 +375,7 @@ export var RideApp = class {
         o && (s.cars = [{ ...o, color: `#ffffff` }]),
         drawIslandMap(this.map.g, dE, fE, this.host.ground, { cx: r.x, cz: r.z + 80, scale: 1.1 }, s));
     else {
-      if (n === `confirm` && this.preview && this.pick)
+      if ((n === `confirm` || n === `vehicles`) && this.preview && this.pick)
         ((c = this.preview.path),
           (s.path = c),
           (s.me = r),
