@@ -282,14 +282,14 @@ var gameApp = new (class {
     reportLoading({ phase: 'gameplay', label: 'Restoring the player vehicle', progress: 0.98, detail: 'Restoring traffic routes and the saved vehicle position.' });
     await yieldToBrowser();
     let t = this.save.carPose;
-    (this.world.terrain.update(t.x, t.z, 999), this.spawnCar(t.x, t.y + 0.05, t.z, t.heading));
+    (this.world.terrain.update(t.x, t.z), this.spawnCar(t.x, t.y + 0.05, t.z, t.heading));
     for (let e of [-1, 1]) {
       let t = new SpotLight(0xfff1d8, 0, 90, 0.5, 0.55, 1.1);
       ((t.userData.side = e), this.scene.add(t, t.target), this.headlights.push(t));
     }
     if ((this.physics.step(), this.save.footPose)) {
       let e = this.save.footPose;
-      (this.world.terrain.update(e.x, e.z, 999),
+      (this.world.terrain.update(e.x, e.z),
         this.walker.show(e.x, e.y, e.z, e.heading),
         this.footPrev.copy(this.walker.position),
         (this.returnMode = `foot`));
@@ -1606,6 +1606,7 @@ var gameApp = new (class {
     requestAnimationFrame((e) => this.frame(e));
     let t = Math.min(0.1, (e - this.last) / 1e3);
     this.last = e;
+    if (document.hidden) return;
     let n = this.input;
     n.take(`Escape`) &&
       (this.mode === `garage`
@@ -2288,6 +2289,7 @@ var gameApp = new (class {
       vegetationDiagnostics: () => this.vegetation.diagnostics(),
       advanceWind: (seconds) => { for (let i = 0; i < seconds * 10; i++) this.vegetation.wind.update(0.1, { rain: this.weather.rain, wind: this.weather.model.wind }); },
       aoDiagnostics: () => this.renderer.aoDiagnostics(),
+      renderPerformanceDiagnostics: () => this.renderer.performanceDiagnostics(),
       present: (e = 0) => this.present(e, 1, false),
       renderFrame: () => this.renderer.render(),
       nightLightingDiagnostics: () => ({ bayside: this.world.lightingDiagnostics(), vice: this.vice.lightingDiagnostics(), marina: this.viceMarina.lightingDiagnostics() }),
