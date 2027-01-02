@@ -168,6 +168,9 @@ export var vD = class {
   capacity = 64;
   rain = 0;
   umbrellas;
+  renderRoot = new Object3D();
+  renderPart = new Object3D();
+  renderColor = new Color();
   constructor(e, t) {
     ((this.ground = t),
       (this.parts = f5(`personLow`).map(({ geometry: t, limb: n, role: r, pivot: i }) => {
@@ -185,14 +188,16 @@ export var vD = class {
       e.add(this.umbrellas));
   }
   render(e, t, n) {
-    let r = new Object3D(),
-      i = new Object3D(),
-      a = new Color(),
+    let r = this.renderRoot,
+      i = this.renderPart,
+      a = this.renderColor,
       o = 0,
       u = 0;
     for (let s of t) {
-      if (s.hidden || o >= this.capacity || Math.hypot(s.x - n.position.x, s.z - n.position.z) > 140) continue;
-      let t = Math.hypot(s.vx, s.vz) > 0.2,
+      const dx = s.x - n.position.x;
+      const dz = s.z - n.position.z;
+      if (s.hidden || o >= this.capacity || dx * dx + dz * dz > 19600) continue;
+      let t = s.vx * s.vx + s.vz * s.vz > 0.04,
         c = (this.phase.get(s.id) ?? s.look) + (t ? e * s.pace * 4.6 : 0);
       this.phase.set(s.id, c);
       let l = t ? Math.sin(c) * 0.55 : 0;

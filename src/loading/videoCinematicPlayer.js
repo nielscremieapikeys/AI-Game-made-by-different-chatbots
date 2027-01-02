@@ -49,7 +49,7 @@ export class VideoCinematicPlayer {
     video.autoplay = true;
     video.loop = true;
     video.playsInline = true;
-    video.preload = 'auto';
+    video.preload = 'metadata';
     video.disablePictureInPicture = true;
     video.setAttribute('aria-hidden', 'true');
     video.setAttribute('playsinline', '');
