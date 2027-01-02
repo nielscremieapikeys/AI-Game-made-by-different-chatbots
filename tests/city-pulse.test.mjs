@@ -60,6 +60,7 @@ test('the game wires every consumer to the shared pulse', () => {
 
 
 test('one ride price, a yielding siren and live concierge tips', async () => {
+  const read = (p) => fs.readFileSync(new URL(`../src/game/${p}`, import.meta.url), 'utf8');
   const { cityTip } = await import('../src/game/city/cityPulse.js');
   assert.match(cityTip(cityConditions({ rain: 1 })), /pouring/);
   assert.match(cityTip(cityConditions({ mist: 1 })), /fog/i);

@@ -10,7 +10,7 @@ test("robotaxi service accepts a selected vehicle and keeps it when routes are r
  assert.match(source, /order\(destination, vehicleId = DEFAULT_ROBOTAXI_VEHICLE_ID\)/);
  assert.match(source, /this\.cabVehicleId = vehicle\.id/);
  assert.match(source, /n\.vehicleId = this\.cabVehicleId/);
- assert.match(source, /pT\(n\.metres, this\.cabVehicleId/);
+  assert.match(source, /this\\.price\\(n\\.metres, this\\.cabVehicleId/);
 });
 test("ride app displays a vehicle comparison and passes the selection to dispatch", async () => {
  const source = await read("src/game/phone/rideApp.js");
