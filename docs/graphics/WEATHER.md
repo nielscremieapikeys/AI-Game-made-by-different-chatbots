@@ -1,6 +1,6 @@
 # Module 13 - Dynamic weather and atmosphere
 
-**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Consolidated `main` passes 232/232 tests and the production build; the historical browser checks below remain the recorded smoke evidence, and real-GPU performance remains open.
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Consolidated `main` passes 233/233 tests and the production build; the historical browser checks below remain the recorded smoke evidence, and real-GPU performance remains open.
 
 ## Layout
 | File | Role |

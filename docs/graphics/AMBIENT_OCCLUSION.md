@@ -1,6 +1,6 @@
 # Advanced ambient occlusion (Graphics Module 5)
 
-**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `85b7203` (Module 4); consolidated `main` passes 232/232 tests and the production build. **Update:** the horizon initialisation bug found during the black-square investigation was fixed on `main` in commit `2871720` (`vec2 cosH = vec2(cosH0, -cosH0)`); see `BLACK_SQUARE_ARTIFACTS_INVESTIGATION.md`.
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `85b7203` (Module 4); consolidated `main` passes 233/233 tests and the production build. **Update:** the horizon initialisation bug found during the black-square investigation was fixed on `main` in commit `2871720` (`vec2 cosH = vec2(cosH0, -cosH0)`); see `BLACK_SQUARE_ARTIFACTS_INVESTIGATION.md`.
 Code: `src/game/render/aoModel.js` (new, pure JS), `src/game/render/ambientOcclusion.js` (new),
 `src/game/render/postprocessing.js`, `src/game/game/visualExtras.js`, `src/game/game/Game.js`,
 `src/game/ui/menus.js`.
@@ -179,7 +179,7 @@ samples, a larger radius and a second denoise pass for the cleanest contact deta
 
 ## 6. Verification
 
-- Current consolidated `main` (2027-01-02, `cf35213`): `npm test` **232/232 passed** and `npm run build`
+- Current consolidated `main` (2027-01-02, `469bca9`): `npm test` **233/233 passed** and `npm run build`
   **passed**, including the GTAO horizon fix. The detailed counts and smoke run below are the historical
   verification on the original branch before consolidation; real-GPU review remains open.
 - `npm test`: **110/110 passed** (105 existing + 5 new tests in `tests/ambient-occlusion.test.mjs`).

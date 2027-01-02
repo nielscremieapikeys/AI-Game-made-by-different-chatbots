@@ -13,7 +13,7 @@ The two Cybercab ZIPs contain the same 105 normalised runtime files (identical C
 
 ## Current repository state (2027-01-02)
 
-- `main` is the single active integration line (project revision 0.9.6). It passes `npm test` (232/232) and `npm run build`.
+- `main` is the single active integration line (project revision 0.9.7). It passes `npm test` (233/233) and `npm run build`.
 - Only three other branches are retained because they contain unique, unmerged work: `agent/freebuff-world-graphics`, `graphics/module-7-volumetrics` and `graphics/module-12-roads`. There are 0 open pull requests.
 - Older documents and changelog entries mention branches that were merged or deleted on 2027-01-02. Treat those names as historical references, not active branches.
 - Integration uploads live under `archive/integration-inputs/`. Root upload zips were removed after duplicate/superseded checks.

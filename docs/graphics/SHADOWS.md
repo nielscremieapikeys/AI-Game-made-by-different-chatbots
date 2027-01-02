@@ -1,6 +1,6 @@
 # Advanced shadows (Graphics Module 4)
 
-**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `69eb30f`; consolidated `main` passes 232/232 tests and the production build.
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `69eb30f`; consolidated `main` passes 233/233 tests and the production build.
 Code: `src/game/render/shadowModel.js` (new, pure JS), `cascadeShadow.js` (new), `shadows.js` (new),
 `contactShadows.js` (new), `dayNight.js`, `postprocessing.js`, `game/Game.js`, `world/viceCity.js`,
 `world/buildWorld.js`, `traffic/trafficCars.js`, `game/visualExtras.js`, `ui/menus.js`.
@@ -195,7 +195,7 @@ external assets):
 
 ## 6. Verification
 
-- Current consolidated `main` (2027-01-02, `cf35213`): `npm test` **232/232 passed** and `npm run build`
+- Current consolidated `main` (2027-01-02, `469bca9`): `npm test` **233/233 passed** and `npm run build`
   **passed**. The detailed counts and smoke run below are the historical verification on the original
   branch before consolidation.
 - `npm test`: **105/105 passed** (95 existing + 10 new tests in `tests/shadows.test.mjs`).

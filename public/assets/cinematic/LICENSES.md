@@ -2,7 +2,7 @@
 
 ## Active 3D code-built loading film
 
-The active loading film is built live in real 3D from Three.js primitives by `src/loading/scenes3d/` and uses **no image, video, font or audio files** (DEC-039). The earlier AI-generated photorealistic JPEG stills under `public/assets/cinematic/film/` and their AI-generation provenance were removed in commit `a658f9e`, and the 2D Canvas scenes were replaced by the 3D worlds in `cf35213`; neither is part of the project or its loading screen. `docs/cinematic/loading-film-preview.jpg` is a screenshot of the game's own live 3D loading screen.
+The active loading film is built live in real 3D by `src/loading/scenes3d/` from Three.js primitives and, in Curb Pickup, the game's own gold Cybercab model `public/assets/cybercab/models/aurum_cab.glb` (loaded with `GLTFLoader`; a project-owned 3D model with no textures). It uses **no image, video, font or audio files** (DEC-039, DEC-040) and loads no model from this folder. The earlier AI-generated photorealistic JPEG stills under `public/assets/cinematic/film/` and their AI-generation provenance were removed in commit `a658f9e`, the 2D Canvas scenes were replaced by the 3D worlds in `cf35213`, and the in-game Cybercab model reference was added in `469bca9`; none of the removed material is part of the project or its loading screen. `docs/cinematic/loading-film-preview.jpg` is a screenshot of the game's own live 3D loading screen (Curb Pickup at 8% with the in-game gold Cybercab).
 
 ## Archived original Blender cinematic sequences
 

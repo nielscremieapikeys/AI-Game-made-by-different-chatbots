@@ -1,6 +1,22 @@
 # Changelog
 
-> Historical entries below 0.9.6 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+> Historical entries below 0.9.7 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+
+## [0.9.7] - 2027-01-02 (main – in-game gold Cybercab and sit-in animation in the Curb Pickup loading scene)
+
+### Added
+- `src/loading/scenes3d/cybercabAsset.js`: loads `public/assets/cybercab/models/aurum_cab.glb` with `GLTFLoader` (the same gold Cybercab GLB as the in-game robotaxi), clones and normalizes it to 1.95 x 1.22 x 4.5 m, re-hinges `Door_L` on a roof-edge pivot at (0.82, 1.06, 0.78) for a gull-wing lift, keeps the four wheels separate, collects LED materials and flags material clones for a studio environment map.
+- Curb Pickup across-the-street staging: camera on the near pavement (z > 8, FOV 34) watching the far lane and far pavement with hotel towers, a BAYSIDE sign, lamps, palms and wet-road reflections; the primitive car remains as a fallback until the GLB is ready or if loading fails.
+- `kit.js` knee joints (`kneeL`/`kneeR`), `setLeg(rig, side, { forward, bend, out })`, knee bend in `poseWalk` and named rig parts (`person-body`, `person-head`, `person-armL/R`, `person-legL/R`, `person-kneeL/R`).
+- Rider acting: waits with a phone, hails with a raised arm, walks around the nose of the car to the camera-side door, turns to the car, climbs in with folded knees and a ducked head, tucks the feet into the footwell (`forward 1.45`, `bend 2.8`, `SEATED_SCALE 0.74`, `SEATED_Y -0.24`), stays visible while seated, glances toward the camera, the wing door closes and the car leaves to the right.
+
+### Changed
+- `filmCinematicPlayer.js`: `loadCybercabTemplate()` starts with the film; `attachCybercab`/`hasInGameCybercab` wiring on scene switch; a `PMREMGenerator` studio environment (`createEnvironment()`, `applyEnvironment(scene)`) is applied only to Cybercab material clones (`material.userData.filmEnvironment`), keeping the street dark; `diagnostics().assets.cybercab` (`in-game-cybercab` or `fallback`) and per-scene `cybercab` status; environment target disposal.
+- Curb Pickup's reduced-motion frame is now 0.72 (seated rider with the door open); the film caption mentions hailing the gold Cybercab across the street; refreshed `docs/cinematic/loading-film-preview.jpg` with a real loading-screen capture at 8% Curb Pickup.
+
+### Verification
+- `npm test`: **233/233 passed** across 40 files (6 tests in `tests/film-loading.test.mjs`, including the new in-game Cybercab/knee/sit-in/across-street test; the primitive-only check now permits exactly the one `aurum_cab.glb` reference and keeps excluding image, video and other model files); `npm run build`: passed on `469bca9` (`filmCinematicPlayer` 72.26 kB / 27.41 kB gzip, separate `GLTFLoader` chunk 52.22 kB / 15.18 kB gzip).
+- Browser: dev-server loading screen showed Curb Pickup at 8%, the Cybercab GLB loaded with HTTP 200, and the caption advanced to Jewelry Heist at 25–33% with no console errors or warnings in short probes; a temporary seek page (removed) confirmed `assets.cybercab: 'in-game-cybercab'`, 408 meshes / 8 lights in Curb Pickup, the roof-hinged door, the animated climb-in and seated pose, shoe heights staying above the car trim when seated, and no regression in Jewelry Heist or Afternoon at the Pond. The cloud browser slowed down once the software-rendered game scene started, so loading completion and player disposal were not observed. Full Chromium smoke, real-GPU 60 fps review, physical phone check and real low-end laptop measurements remain open.
 
 ## [0.9.6] - 2027-01-02 (main – live 3D Three.js story loading film)
 

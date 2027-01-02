@@ -1,6 +1,6 @@
 # HDRI sky and atmosphere (Graphics Module 3)
 
-**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `832f8f0`; consolidated `main` passes 232/232 tests and the production build.
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `832f8f0`; consolidated `main` passes 233/233 tests and the production build.
 Code: `src/game/render/skyModel.js` (new, pure JS), `src/game/render/dayNight.js` (rewritten),
 `src/game/render/postprocessing.js` (sky shader library), `src/game/render/water.js` (shared sky
 library), `src/game/game/Game.js` (quality + diagnostics).
@@ -188,7 +188,7 @@ The shader loops keep constant bounds and break on a uniform (`if (float(i) >= o
 
 ## 6. Verification
 
-- Current consolidated `main` (2027-01-02, `cf35213`): `npm test` **232/232 passed** and `npm run build`
+- Current consolidated `main` (2027-01-02, `469bca9`): `npm test` **233/233 passed** and `npm run build`
   **passed**. The detailed counts and visual checks below are the historical verification on the original
   branch before consolidation.
 - `npm test`: 95/95 passed (82 existing + 13 new tests in `tests/sky-atmosphere.test.mjs`).
