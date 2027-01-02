@@ -1,7 +1,5 @@
 import './styles/game.css';
 import './styles/loading.css';
-import { preloadModelPack } from './game/assets/modelBuffer.js';
-import { preloadViceAssets } from './game/world/viceData.js';
 import { createLoadingScreen } from './loading/loadingScreen.js';
 import { subscribeLoading } from './loading/loadingBus.js';
 import { startVideoCinematic } from './loading/videoCinematicPlayer.js';
@@ -29,21 +27,18 @@ async function boot() {
     screen.fallback();
   }
 
-  // The game reports its own module and world batches; map them into the last part of the bar.
+  // Game.js owns the single progressive preload path for every model and gameplay module.
+  // Subscribe before importing it so every stage is visible and no large asset is downloaded twice.
   let unsubscribe = () => {};
   try {
-    report(0.08, 'Loading vehicle and world models', 'Preparing the shared model pack.');
-    await preloadModelPack();
+    report(0.08, 'Starting the game engine', 'Loading core modules, shared models and world systems.');
+    unsubscribe = subscribeLoading((event) => {
+      const progress = Number(event.progress);
+      const normalized = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
+      screen.update({ ...event, progress: 0.08 + 0.92 * normalized });
+    });
 
-    report(0.36, 'Loading island and district data', 'Preparing building placement and world assets.');
-    await preloadViceAssets();
-
-    report(0.68, 'Starting the game engine', 'Initializing physics, world geometry, traffic and gameplay systems.');
-    unsubscribe = subscribeLoading((event) =>
-      screen.update({ ...event, progress: 0.68 + 0.31 * (Number(event.progress) || 0) }),
-    );
     const { gameReady } = await import('./game/game/Game.js');
-
     await gameReady;
 
     unsubscribe();
