@@ -4,7 +4,7 @@
 - **Basiscommit vóór Module 13:** `a92124e`
 - **Experimentele branch:** `investigation/black-square-artifacts` (gemaakt vanaf `ab50a3d`)
 - **Datum:** 1 januari 2027
-- **Status:** oorzaak bewezen; fix toegepast op `main` in commit `2871720` en aanwezig in de geconsolideerde `main` (`e14abe1`, 2027-01-02). De onderzoeksbranch en PR #9 zijn op 2027-01-02 verwijderd/gesloten.
+- **Status:** oorzaak bewezen; fix toegepast op `main` in commit `2871720` en aanwezig in de geconsolideerde `main` (`a658f9e`, 2027-01-02). De onderzoeksbranch en PR #9 zijn op 2027-01-02 verwijderd/gesloten.
 
 ## Conclusie
 
@@ -266,7 +266,7 @@ Waarom dit de beste minimale oplossing is:
 - er zijn geen shaders verwijderd, vervangen of extra passes toegevoegd;
 - de kosten en het render-targetformaat blijven gelijk;
 - in de geïsoleerde test en de hotel-lobby verdwijnt het patroon en blijft de bedoelde contact-AO behouden;
-- de fix is toegepast op `main` (commit `2871720`); `src/game/render/ambientOcclusion.js` bevat op de geconsolideerde `main` (`e14abe1`) de regel `vec2 cosH = vec2(cosH0, -cosH0);` en de geconsolideerde `main` slaagt voor alle 231 tests en de build. De oude onderzoekscontext (`graphics/aaa-development`, PR #9) is historisch.
+- de fix is toegepast op `main` (commit `2871720`); `src/game/render/ambientOcclusion.js` bevat op de geconsolideerde `main` (`a658f9e`) de regel `vec2 cosH = vec2(cosH0, -cosH0);` en de geconsolideerde `main` slaagt voor alle 232 tests en de build. De oude onderzoekscontext (`graphics/aaa-development`, PR #9) is historisch.
 
 ---
 

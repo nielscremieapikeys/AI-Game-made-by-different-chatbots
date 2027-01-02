@@ -1,26 +1,26 @@
-# Original BAYSIDE cinematic renders
+# BAYSIDE loading film and archived cinematics
 
-**Status (2027-01-02, revision 0.9.4):** the active loading screen plays the **photorealistic loading film** (`public/assets/cinematic/film/`, `src/loading/filmCinematicPlayer.js`, `filmTimeline.js`; DEC-036). The seven rendered Blender scenes, posters and media report described below remain on `main` as the original archived sequence and legacy `videoCinematicPlayer.js` pipeline (DEC-031); `src/main.js` no longer starts them.
+**Status (2027-01-02, revision 0.9.5):** the active loading screen plays a **fully code-drawn animated film** (`src/loading/filmCinematicPlayer.js`, `filmTimeline.js`, `filmScenes.js`, `src/loading/scenes/`; DEC-038). No image, still or video files are used by the player. The seven rendered Blender scenes, posters and media report described below remain on `main` as the original archived sequence and legacy `videoCinematicPlayer.js` pipeline (DEC-031); `src/main.js` no longer starts them.
 
-## Active photorealistic loading film
+## Active code-drawn story film
 
-| Order | Scene title | Still file | Caption |
+| Order | Scene title | Canvas module | Story action |
 |---|---|---|---|
-| 01 | Coastline at Golden Hour | `film/01-coast-boulevard.jpg` | A midnight-teal coupe runs the palm-lined shore boulevard. |
-| 02 | Neon Rain | `film/02-neon-rain.jpg` | Wet art-deco streets glow around the city robotaxi. |
-| 03 | Marina at Magic Hour | `film/03-golden-coast-aerial.jpg` | The causeway and marina under a burning coastal sky. |
-| 04 | Chasing the Sun | `film/04-cockpit-sunset.jpg` | Behind the wheel as the boulevard rolls into sunset. |
+| 01 | Curb Pickup | `scenes/cybercabPickup.js` | A rider waits, checks a phone, hails an arriving cybercab; the gull-wing door opens and the rider steps inside. |
+| 02 | Jewelry Heist | `scenes/jewelryGetaway.js` | A robber bursts out of the jeweller with a canvas duffel bag, runs to a muscle-style getaway car that pulls up with an open door, dives in and the car speeds off. |
+| 03 | Afternoon at the Pond | `scenes/parkPond.js` | An elderly couple on a sunny park bank tosses breadcrumbs to ducks and ducklings on the pond. |
+| 04 | Casino Lights | `scenes/casinoFloor.js` | Four players at different slot machines; one hits 7-7-7 JACKPOT with coins, confetti and raised arms. |
 
-- Four original 2088×1128 high-quality JPEG stills, generated for this project (provenance in `public/assets/cinematic/LICENSES.md`).
-- Timeline: 6.5 s per still, 1.6 s crossfade, 26 s seamless loop. Two stacked image layers crossfade while a shared clock drives slow zoom and pan; motion continues through crossfades and scene cuts. `prefers-reduced-motion` keeps a static framing.
-- Loading UI: film grain, vignette, letterbox bars, brand title, scene caption, gold progress bar, critical inline styles and a preloaded hero still; failed stills fall back to the first photorealistic poster.
-- Verified in the browser preview on the dev server (at `1ed2fbe`; the later merge does not change the film code): first still loaded at 2088×1128 and rendered at 23% progress, caption advanced to Neon Rain, and loading reached 100% / Ready. Unit coverage: `tests/film-loading.test.mjs` (4 tests) within the 231-test suite on merged `main` at `e14abe1`.
+- Every frame is drawn live in Canvas 2D on a 1920×1080 stage. Shared helpers live in `src/loading/scenes/sceneKit.js`: gradients, glows, clipped shapes, inverse-kinematics limbs, heads, torsos and sparkles. There are no image, video, font or audio assets; the old JPEG stills and hero preload were removed in `a658f9e`.
+- Timeline: 9 s per scene, 1.5 s crossfade, 36 s seamless loop. Two stacked `<canvas>` layers crossfade while a shared clock drives slow zoom/pan; scene motion continues through the crossfade and across the cut. `prefers-reduced-motion` draws a fixed representative frame per scene.
+- Player: capped DPR (1.5×) and pixel budget (~2.5M), resize/visibility handling, `diagnostics()`, `dispose()` and a CSS gradient fallback when Canvas 2D is unavailable. Cover framing places the story actions near the horizontal centre so narrow screens keep the pickup, heist, couple/ducks and jackpot visible.
+- Verified: live browser preview rendered the canvas loading screen at 51% with caption **Curb Pickup** and empty console; all four scenes and key beats were inspected via a temporary local canvas page (removed). Unit coverage: `tests/film-loading.test.mjs` (5 tests) within the 232-test suite on `main` at `a658f9e`. Full Chromium smoke, real-GPU 60 fps review and a physical phone check remain open.
 
-![Photorealistic loading film preview](loading-film-preview.jpg)
+![Code-drawn loading film preview](loading-film-preview.jpg)
 
 ## Original rendered Blender sequence (archived pipeline)
 
-The sections below document the archived DEC-031 rendered video pipeline and its seven original scenes. It remains in the repository and passes its legacy tests, but the active loading screen uses the photorealistic film above.
+The sections below document the archived DEC-031 rendered video pipeline and its seven original scenes. It remains in the repository and passes its legacy tests, but the active loading screen uses the code-drawn film above.
 
 ## Source of truth
 

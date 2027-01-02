@@ -1,8 +1,8 @@
 # BAYSIDE original cinematic provenance
 
-## Active photorealistic loading film (`film/`)
+## Active code-drawn loading film
 
-`film/01-coast-boulevard.jpg`, `film/02-neon-rain.jpg`, `film/03-golden-coast-aerial.jpg` and `film/04-cockpit-sunset.jpg` are original images generated for this project on 2027-01-02 with Freebuff's AI image generator, then resized locally to 2088×1128 high-quality JPEG. No stock footage, third-party photos, real brand logos or real license plates were supplied as inputs. Any signage or emblems are generic fictional set dressing. These stills are the active loading screen backdrop (DEC-036); `docs/cinematic/loading-film-preview.jpg` is a screenshot of the game's loading screen using the first still.
+The active loading film is drawn live from code by `src/loading/scenes/` and uses **no image, video, font or audio files** (DEC-038). The earlier AI-generated photorealistic JPEG stills under `public/assets/cinematic/film/` and their AI-generation provenance were removed in commit `a658f9e`; they are no longer part of the project or its loading screen. `docs/cinematic/loading-film-preview.jpg` is a screenshot of the game's own code-drawn loading screen.
 
 ## Archived original Blender cinematic sequences
 

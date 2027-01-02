@@ -1,6 +1,22 @@
 # Changelog
 
-> Historical entries below 0.9.4 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+> Historical entries below 0.9.5 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+
+## [0.9.5] - 2027-01-02 (main – fully code-drawn animated story loading film)
+
+### Added
+- `src/loading/filmScenes.js`, `src/loading/scenes/sceneKit.js` and four scene modules (`cybercabPickup.js`, `jewelryGetaway.js`, `parkPond.js`, `casinoFloor.js`) that draw the loading film live on a 1920×1080 canvas.
+- Four story scenes: **Curb Pickup** (rider waits, hails an arriving cybercab, door opens, rider enters), **Jewelry Heist** (robber bursts out of a jeweller with a duffel bag, getaway car pulls up, he grabs the open door and the car speeds off), **Afternoon at the Pond** (elderly couple tosses breadcrumbs to ducks and ducklings in a park pond) and **Casino Lights** (four players at different slot machines; one hits 7-7-7 JACKPOT with coins, confetti and raised arms).
+- Shared timeline with 9-second scenes, 1.5-second crossfades and a 36-second loop; two stacked canvas layers, timeline-driven camera drift, per-scene reduced-motion static frames, capped pixel budget/DPR, resize and visibility handling, diagnostics and full disposal; CSS gradient fallback without canvas.
+
+### Changed
+- Removed the photorealistic JPEG loading stills (`public/assets/cinematic/film/`), their hero preload and image poster fallback. The player now loads zero media files and uses no image assets.
+- `index.html` and `src/main.js` copy now describes the live code film (`Curb Pickup` default caption, “Live code film” format label); `loadingScreen.js` fallback uses the CSS backdrop.
+- Updated `docs/cinematic/loading-film-preview.jpg` to a screenshot of the new live loading screen; docs revision advanced to 0.9.5.
+
+### Verification
+- `npm test`: **232/232 passed** across 40 files (5 code-drawn film tests covering scene definitions, mock-canvas drawing at six moments per scene, no-media checks, removed stills folder, timeline/crossfades and wiring); `npm run build`: passed on `a658f9e`.
+- Browser dev-server preview: live canvas loading screen rendered at 51% progress with the film scene, caption **Curb Pickup** and progress UI; console had no entries. All four scenes and key action moments were reviewed in a temporary local canvas inspection page (removed before commit). Full Chromium smoke, real-GPU 60 fps review, real phone-device check and real low-end laptop measurements remain open.
 
 ## [0.9.4] - 2027-01-02 (main – merge startup/adaptive rendering pass with photorealistic loading film)
 

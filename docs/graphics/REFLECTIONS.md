@@ -1,7 +1,7 @@
 # Realistic reflections (Graphics Module 2)
 
 **Status (2027-01-02): implemented and merged into `main` (revision 0.9.2), checked in a software-rendered browser only.**
-Consolidated `main` passes 231/231 tests and the build; not yet checked on a real GPU. See [Verification](#verification).
+Consolidated `main` passes 232/232 tests and the build; not yet checked on a real GPU. See [Verification](#verification).
 
 ## What each surface uses
 
@@ -68,7 +68,7 @@ Hooks in existing files: `game/Game.js` (`renderWorld`, `reflectionDiagnostics`)
 
 ## Verification
 
-Current consolidated `main` (2027-01-02, `e14abe1`): `npm test` **231/231 passed** and `npm run build`
+Current consolidated `main` (2027-01-02, `a658f9e`): `npm test` **232/232 passed** and `npm run build`
 **passed**, including 7 reflection tests in `tests/reflections.test.mjs`. The browser run below was
 performed on the historical branch before consolidation.
 
