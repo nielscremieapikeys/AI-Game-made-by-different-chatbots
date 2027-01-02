@@ -141,3 +141,45 @@ test('quality option is exposed in the menu and persisted by saves', async () =>
   const save = await read('economy/save.js');
   assert.match(save, /\[`low`, `medium`, `high`, `ultra`\]\.includes\(i\.quality\)/);
 });
+
+test('vegetation uses foliage detail maps, geometry variants and mixed palms', async () => {
+  const surface = await read('render/surfaceTextures.js');
+  assert.match(surface, /foliageNormal: normalFromHeight\(leafNoise/);
+  assert.match(surface, /foliageRoughness: grayFromField/);
+  const build = await read('world/buildWorld.js');
+  assert.match(build, /import \{ surfaceTextures, tiled \} from '\.\.\/render\/surfaceTextures\.js'/);
+  assert.match(build, /fol = surfaceTextures\(\)/);
+  const leafStart = build.indexOf('leafMat =');
+  assert.ok(leafStart >= 0, 'leafMat helper must exist');
+  const leafBlock = build.slice(leafStart, leafStart + 700);
+  assert.match(leafBlock, /normalMap: tiled\(fol\.foliageNormal/);
+  assert.match(leafBlock, /roughnessMap: tiled\(fol\.foliageRoughness/);
+  for (const name of ['oakLeavesB', 'pineB', 'bushB', 'palmLean', 'palmGroup']) assert.ok(build.includes(name), name);
+  assert.match(build, /pineGeom\(/);
+  assert.match(build, /`oakLeavesB` : `oakLeavesA`, e, a - 0\.15, t/);
+  assert.match(build, /i\(\) < 0\.5 \? `bushB` : `bushA`/);
+});
+
+test('hero GLB buildings get procedural upper-floor facade panels', async () => {
+  const vice = await read('world/viceCity.js');
+  assert.match(vice, /PlaneGeometry/);
+  assert.match(vice, /function heroFacadeTextures\(\)/);
+  assert.match(vice, /facadeMaterial\.name = 'HeroFacade'/);
+  assert.match(vice, /facade: \[\]/);
+  assert.match(vice, /facadePanel\(width - inset \* 2, panelH/);
+  assert.match(vice, /hc\.facade\.push\(facadePanel\(depth - inset \* 2, panelH/);
+  assert.match(vice, /\['facade', facadeMaterial\]/);
+  // Panels sit above GROUND and stay below the roof line.
+  assert.match(vice, /const panelH = Math\.min\(/);
+  assert.match(vice, /GROUND \+ 4\.06/);
+});
+
+test('renderer profiling handle is debug-only and the GPU harness flags software renderers', async () => {
+  const post = await read('render/postprocessing.js');
+  assert.match(post, /\/\[\?&\]\(debug\|gpuprofile\)\\b\/\.test\(location\.search\)\) globalThis\.__bsRenderer = this/);
+  const tool = (await readFile(new URL('../tools/graphics-profile.cjs', import.meta.url), 'utf8'));
+  assert.match(tool, /WEBGL_debug_renderer_info/);
+  assert.match(tool, /EXT_disjoint_timer_query_webgl2/);
+  assert.match(tool, /hardware = !\/SwiftShader\|llvmpipe\|Software\|Basic Render\|Subzero\/i\.test/);
+  assert.match(tool, /NOT hardware GPU measurements/);
+});

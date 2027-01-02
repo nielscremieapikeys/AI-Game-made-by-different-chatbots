@@ -1,7 +1,7 @@
 # Freebuff graphics checklist — BAYSIDE wereldupgrade
 
 Branch: `agent/freebuff-world-graphics` (vanaf `origin/main` `2871720`).
-Datum: 2027-01-01.
+Datum: 2027-01-01; ronde 2 (vegetatie, hero-gevels, profileringsharnas): 2027-01-02.
 Statuslegenda: `[x]` uitgevoerd en getest, `[!]` probleem of onvolledig, `[-]` niet van toepassing.
 
 ## A. Audit
@@ -25,13 +25,14 @@ Statuslegenda: `[x]` uitgevoerd en getest, `[!]` probleem of onvolledig, `[-]` n
 ## B. Wereldkwaliteit
 
 - [x] **Gebouwen verbeterd.** Generieke Vice Coast-blokken kregen plint, verdiepingsbanden, vier hoekpijlen, luifel/balconstrook, dakopbouw en neon; hero-GLB's kregen een grondlaag (plint, band, hoekpijlen, luifel) zonder zwevende dakframes. Daken met dakinstallaties en betere dakmaterialen.
-- [x] **Gevels verbeterd.** Procedurele geveltexturen voor classic/modern/glass: kozijnen, diepte, mullions, lekdorpels, vuil, diagonale reflectie; stucco/plaster normal- en roughness-maps; `envMapIntensity` en roughness per materiaal.
+- [x] **Gevels verbeterd.** Procedurele geveltexturen voor classic/modern/glass: kozijnen, diepte, mullions, lekdorpels, vuil, diagonale reflectie; stucco/plaster normal- en roughness-maps; `envMapIntensity` en roughness per materiaal. In ronde 2 kregen de hero-GLB's extra bovenbouw-gevelpanelen (zie de aparte regel hieronder).
 - [x] **Ramen en glas verbeterd.** Glas-materialen met lagere roughness/hogere metalness en PMREM-reflectie; Art Deco-ramen en generieke ramen nachtgestuurd emissief.
 - [x] **Daken verbeterd.** Daktexturen + `roofNormal`/`roofRoughness`, dakranden en dakinstallaties/ventilatie op blokken en lage hero-panden.
 - [x] **Wegen verbeterd.** Asfalt met aggregate, wielsporen, vuile goten, scheuren en versleten belijning; per-weg roughness-map.
 - [x] **Asfalt verbeterd.** `asphaltNormal` en `asphaltRoughness` toegepast; geen overdreven glans op droog asfalt (droog gecontroleerd in `final-bayside-road` en `final-vice-road`).
 - [x] **Trottoirs verbeterd.** Paver-textuur met voegen, kleurvariatie, vlekken, scheuren en paver-normal/roughness.
-- [!] **Vegetatie verbeterd.** Niet aangepast in deze ronde: bestaande instanced palmen/struiken (met per-instance kleurvariatie) zijn behouden en visueel gecontroleerd. Verdere variatie in boomsoorten/bladmaterialen blijft een verbeterpunt.
+- [x] **Vegetatie verbeterd.** `surfaceTextures.js` kreeg `foliageNormal` en `foliageRoughness` (bladruis via `leafNoise`), toegepast op de bladmaterialen van loofbomen, struiken en low-detail palmen. Nieuwe varianten: eiken `oakLeavesA/B` (verschillende kroonvormen/bladverdeling), dennen `pineA/B` met procedurele `pineGeom`-opbouw en vertexkleurgradiënt, struiken `bushA/B`. Palmen op avenues mengen nu `palmTall` met `palmLean`/`palmGroup` (groep geschaald 0,72); GLB-palm kreeg roughness 0,87 en lagere `envMapIntensity` (0,55). Visueel gecontroleerd in `round2-bayside-hotel`, `round2-bayside-street`, `round2-bayside-beach`, `round2-bayside-park` en `round2-bayside-hills`; geen shaderfouten (`errors []`).
+- [x] **Lege GLB-zijgevels van hero-gebouwen aangepakt.** `viceCity.js` maakt per hero-gebouw vier procedurele gevelpanelen (`facadePanel`) op de brede bovenbouwzone: vanaf `GROUND + 4.06` tot maximaal 8 m hoogte en altijd onder de daklijn (`panelH = min(height - 5.0, 8.0)`), met 0,4 m inspringing en 0,06 m offset. De gedeelde `HeroFacade`-textuur (`heroFacadeTextures`, 8×7 bays per herhaling) bevat dag- en emissieve varianten met kozijnen, glas, mullions, lekdorpels, vuil, zonneschermen en verlichte ramen; stucco-normal/roughness-maps en `envMapIntensity` 0,8. Panelen worden per chunk gemerged en casten geen schaduw; de begane grond blijft het originele GLB. Gecontroleerd in `round2-vice-day`, `round2-vice-facade`, `round2-vice-sunset`, `round2-vice-night` en `round2-vice-rain`: panelen sluiten aan op de GLB-massa, zweven niet en werken ook emissief bij nacht en regen.
 - [x] **Water verbeterd.** Nieuwe shader met hemel-/wolkenreflectie, Fresnel, zonneglinstering, maanreflectie, subsurface scatter, verbeterde dag/nachtkleur en bredere kustfoam. `uniform float uCloud;` expliciet gedeclareerd (compileerfout opgelost en getest).
 - [x] **Kustlijn verbeterd.** Natte kustband in terreinshader (donkerder + lagere roughness), grotere foam/roll-zone in water, beter zand met windribbels en kleurvlekken.
 - [x] **Marina en havenomgeving gecontroleerd.** `final-bayside-marina` (Cafe Marina/Boathouse-omgeving), `final-bayside-beach` (promenade, pier, kustlijn, water) en `final-vice-beach`/`final-vice-ocean` bekeken. Er zijn geen aparte boot-assets toegevoegd; bestaande marina-bebouwing en kustlijn zijn beoordeeld.
@@ -63,21 +64,22 @@ Statuslegenda: `[x]` uitgevoerd en getest, `[!]` probleem of onvolledig, `[-]` n
 
 ## E. Performance
 
-- [x] **Draw calls gecontroleerd.** Bayside street high: 1137 → 768 (−32%). Vice day high: 420 (was 366–417 in vergelijkbare opnames; kleine toename door extra detail). Low Vice: 233. Meting: `gl.info.render.calls` na handmatige reset, inclusief schaduwpass.
+- [x] **Draw calls gecontroleerd.** Bayside street high: 1137 → 768 in ronde 1, daarna 825 in ronde 2 (+57 door de extra variant-instanced meshes voor bomen/struiken/palmen); Vice day high: 420 → 429 (+9 door de vier gemergede hero-gevelpanelen en extra vegetatie), low 233 → 242, ultra 418 → 428. Meting: `gl.info.render.calls` na handmatige reset, inclusief schaduwpass. Geen snelheidswinst geclaimd; de meerprijs is beperkt en de extra meshes zijn instanced of gemerged.
 - [x] **Instancing onderzocht.** Bestaande InstancedMesh voor vegetatie, props en Art Deco GLB-modules blijft; nieuwe lamp-glowpool is instanced; verkeersborden zijn per tekstuurtypegemerged (van 259 losse meshes naar één mesh per bordtype); 120 signaallamp-meshes blijven over (apart emissiebeheer).
 - [x] **LOD gecontroleerd.** Alle 286 low-detail terreincellen zijn één gemergede mesh (1 draw call); bij laden wordt de vertex-slice van een cel 600 m onder de grond geduwd en bij unload hersteld; hi-detailcellen worden apart geladen. Stability-probe: 12–16 geladen hi-cellen na teleports, heen-en-terug naar Bayside blijft werken.
 - [x] **Frustum culling gecontroleerd.** Vice Coast gebruikt ruimtelijke chunks; scene-inspectie toonde 1251 zichtbare meshes tegen 768 getekende calls (culling actief). Gemergede borden en terrein gebruiken bounding spheres.
 - [x] **Shadow budget gecontroleerd.** Gemeten: low `castShadow=false`, medium 1024, high 2048, ultra 4096; schaduwcamera extents ongewijzigd. Ultra 4096 is bewust alleen voor de zwaarste preset.
 - [x] **Reflectiebudget gecontroleerd.** Planar reflection alleen bij regen en niet bij low (`Game.js`-voorwaarde); targetresolutie 0,4/0,5/0,75 van drawing buffer per preset; geen reflectiepass bij clear.
 - [x] **Texture memory gecontroleerd.** Geen grote bitmaps toegevoegd; alleen 256² procedurele data-maps. `gl.info.memory.textures`: 52–78 (was 62–65); stijging vooral door extra glas/voertuig/reflectiematerialen in close-ups. Exact GPU-geheugen is niet meetbaar op SwiftShader; schatting extra kaartmateriaal enkele MB's.
-- [!] **Shaderkosten gecontroleerd.** Alleen SwiftShader beschikbaar; geen echte GPU-frame-tijd gemeten. De shaders gebruiken extra procedurele ruis (sky fbm, water fbm, terrein 4 detail-samples); op ware GPU niet geprofileerd. Draw calls/triangles zijn wel gemeten.
+- [!] **Shaderkosten op een echte GPU geprofileerd.** Nog niet uitgevoerd: deze VM heeft geen hardware-GPU (`/dev/dri` ontbreekt). Chromium geeft met standaardflags, `--use-angle=gl` en `--use-angle=vulkan` steeds `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)`; er zijn dus geen geldige GPU-frame-tijden of GPU-geheugenmetingen. Zie `docs/agent-reports/freebuff-graphics-checklist.md` (profileringsharnas) en `docs/graphics/WORLD_GRAPHICS_UPGRADE.md` voor de werkwijze op echte hardware.
+- [x] **Profileringsharnas voor echte GPU toegevoegd en getest.** `tools/graphics-profile.cjs` meet op een machine met hardware-GPU per scène en preset: unmasked renderer, `EXT_disjoint_timer_query_webgl2`-beschikbaarheid, frame-tijden (gemiddeld/mediaan/p95/fps), draw calls, triangles, shaderprogramma's, textures en passes. `postprocessing.js` exposeert alleen bij `?debug`/`?gpuprofile` een read-only `window.__bsRenderer`. Lokaal getest tegen de productiebuild: harnas werkt en markeert de SwiftShader-run expliciet als `hardware GPU: false` (software, geen GPU-meting): low 3605 ms/frame, high 4022 ms/frame op 320×180, 3 frames, 294/471 calls, 65/81 programma's, 3/4 passes. Die getallen zijn alleen een werkingstest van het harnas, niet representatief.
 - [x] **Lage kwaliteitsinstelling getest.** `final-vice-low`: 233 calls / ±2,72M triangles, 3 passes (geen bloom), `aoPreset=low`, geen schaduwen, geen natte reflectie. Vergeleken met high (420 calls / ±4,66M).
-- [x] **`npm test` geslaagd.** 34 tests, 34 pass, 0 fail (inclusief 8 nieuwe graphics-tests in `tests/world-graphics.test.mjs`).
-- [x] **`npm run build` geslaagd.** Vite-build, 71 modules, `dist/assets/Game-C1vAa99t.js` (2.591,56 kB).
+- [x] **`npm test` geslaagd.** 37 tests, 37 pass, 0 fail (inclusief 11 graphics-tests in `tests/world-graphics.test.mjs`: presets, frameHooks, sky, post-processing/GTAO, water, weather, wereld/terrein/borden, menu/opslag, vegetatie, hero-gevelpanelen en profileringsharnas).
+- [x] **`npm run build` geslaagd.** Vite-build (ronde 2), `dist/assets/Game-BlQW0au4.js` (2.595,85 kB) en `dist/assets/index-q-FbRKou.js` (694,51 kB).
 
 ## F. Oplevering
 
-- [x] **Browser-QA uitgevoerd.** Meerdere Chromium/Playwright-runs tegen de experimentele build (debug-handle alleen in `.experiments/gfx`, niet in de bron): baseline, step1–step11, QA-ronde 1, QA-ronde 2, final en stability-probe. Alle runs eindigden met `errors []`.
+- [x] **Browser-QA uitgevoerd.** Meerdere Chromium/Playwright-runs tegen de experimentele build (debug-handle alleen in `.experiments/gfx`, niet in de bron): baseline, step1–step14, QA-ronde 1, QA-ronde 2, final, round2 (vice-day/facade/night/sunset/rain/low/ultra, bayside-hotel/street/beach/park/hills) en stability-probe. Alle runs eindigden met `errors []`. Eén starterfout in ronde 2 (`ReferenceError: sm is not defined` in `buildWorld.js`) is gevonden met de consoleprobe en opgelost door `fol = surfaceTextures()` in de vegetatie-scope te gebruiken.
 - [x] **Screenshots gecontroleerd.** Alle hieronder genoemde beelden zijn daadwerkelijk geopend en beoordeeld.
   - `.experiments/out/graphics/final-vice-day.png` — stad overdag
   - `final-vice-sunset.png` — stad bij zonsondergang
@@ -90,10 +92,12 @@ Statuslegenda: `[x]` uitgevoerd en getest, `[!]` probleem of onvolledig, `[-]` n
   - `final-vice-rain.png` — regenachtige omgeving
   - `final-bayside-night.png` — nacht met straatverlichting
   - `final-vice-low.png`, `final-vice-medium.png`, `final-vice-ultra.png` — presets
+  - Round 2 (nieuwe vegetatie + hero-gevelpanelen): `round2-vice-day.png`, `round2-vice-facade.png`, `round2-vice-night.png`, `round2-vice-sunset.png`, `round2-vice-rain.png`, `round2-vice-low.png`, `round2-vice-ultra.png`, `round2-bayside-hotel.png`, `round2-bayside-street.png`, `round2-bayside-beach.png`, `round2-bayside-park.png`, `round2-bayside-hills.png` — alle twaalf geopend en beoordeeld.
   - Eerdere rondes: `qa1-*`, `qa2-*`, `step11-vice-sunset-west.png`, `baseline-*`.
-- [x] **Minstens twee visuele verbeteringsrondes uitgevoerd.**
+- [x] **Minstens drie visuele verbeteringsrondes uitgevoerd.**
   - Ronde 1 (QA1, 15 scènes): bevindingen — helder wit lichtvlek-effect op de weg bleek een tijdelijke headlight-flash tijdens de opname (geen daglichtfout), zand te vlak, regenlucht te licht/uitgewassen, hero-dakframes oogden als steigers, zonsondergang-sky mooi maar rays nog niet zichtbaar.
   - Ronde 2: hero-trim teruggebracht tot grondlaag (geen zwevende frames), zand/vegetatiecontrast en natte kustband versterkt, overcast-hemisfeer gedimd, kustfoam verbreed, opname deterministisch gemaakt (`flash`/`lightsForced`/`wet` reset), regenreflectie geclamped. Daarna opnieuw bekeken in QA2 en de final-set; alle bovenstaande eindbeelden zijn na deze ronde gemaakt.
+  - Ronde 3 (2027-01-02): vegetatie (foliage-maps, eik/den/struikvarianten, gemengde palmen) en hero-gevelpanelen toegevoegd; na het oplossen van de `sm`-fout opnieuw opgenomen en beoordeeld in `round2-*`. Geen zwevende of door GLB-detail heen vallende panelen gevonden; paneelranden vallen binnen de GLB-massa en de begane grond blijft het originele model.
 - [x] **Checklist volledig bijgewerkt.**
 - [x] **Documentatie aangepast.** `docs/graphics/WORLD_GRAPHICS_UPGRADE.md`, `docs/agent-reports/freebuff-graphics-report.md`, deze checklist en screenshotkopieën in `docs/agent-reports/freebuff-graphics-screenshots/`.
 - [x] **Eindrapport geschreven.** Zie `docs/agent-reports/freebuff-graphics-report.md`.
@@ -104,4 +108,5 @@ Statuslegenda: `[x]` uitgevoerd en getest, `[!]` probleem of onvolledig, `[-]` n
 - `src/game/game/Game.js`, `src/main.js`, `src/loading/**` en `src/game/interiors/**` zijn niet gewijzigd. Voor de Ultra-preset zijn wel `src/game/ui/menus.js` en `src/game/economy/save.js` aangepast (optic + persistentie); de schaduwmap-sync loopt via `dayNight.js`/`qualityPresets.js` zodat `Game.js` ongemoeid bleef.
 - GTAO-kern (`ambientOcclusion.js`, `aoModel.js`) is niet gewijzigd; Ultra gebruikt daardoor de `high`-AO-preset.
 - Resterende draw calls: 120 signaallamp-meshes (apart emissiebeheer), 40 hi-detail terreincellen rond de speler, 136 meshes in Vice Coast GLB's en 89 meshes voor de speler-auto. Verdere winst zit in het batchen van voertuigen en signaallampen.
-- Vegetatie, boten/marina-assets en de grote lege zijgevels van enkele GLB's kunnen nog verder verbeterd worden.
+- Boten/marina-assets zijn nog niet uitgebreid; de vegetatie en de lege bovenbouw-zijgevels van hero-GLB's zijn in ronde 2 aangepakt en gecontroleerd.
+- Echte-GPU-profilering staat nog open: de werkomgeving heeft alleen SwiftShader. Lokaal op een machine met GPU: `npm run build && node tools/graphics-profile.cjs` (aanbevolen met `HEADED=1`); het harnas drukt de unmasked renderer af en markeert software-runs met `hardware GPU: false`. De geclaimde shaderkosten (foliage-maps, hero-geveltexturen, sky/water/terreinruis) zijn daarom nog niet op hardware gemeten.

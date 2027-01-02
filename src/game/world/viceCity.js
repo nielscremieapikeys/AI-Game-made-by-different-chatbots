@@ -1,7 +1,7 @@
 // Renders Vice Coast: Art Deco buildings with neon, palms, street lamps, café terraces and sea wall.
 import {
   BoxGeometry, CanvasTexture, Color, CylinderGeometry, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh,
-  MeshStandardMaterial, PointLight, Quaternion, RepeatWrapping, SRGBColorSpace, Vector2, Vector3,
+  MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, RepeatWrapping, SRGBColorSpace, Vector2, Vector3,
 } from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -45,6 +45,98 @@ function windowTexture(lit) {
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
+}
+
+/** Upper-floor facade skin for the authored Art Deco models: plaster bays with framed windows. */
+function heroFacadeTextures() {
+  const make = (lit) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = BAYS * 64;
+    canvas.height = STOREYS * 64;
+    const g = canvas.getContext('2d');
+    g.fillStyle = lit ? '#000' : '#f1ece0';
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    let seed = lit ? 41 : 23;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    if (!lit) {
+      // Subtle plaster mottling and weathering streaks.
+      for (let i = 0; i < 70; i++) {
+        const x = random() * canvas.width, y = random() * canvas.height, r = 18 + random() * 46;
+        const grd = g.createRadialGradient(x, y, 0, x, y, r);
+        const shade = random() > 0.5 ? '255,255,255' : '96,86,70';
+        grd.addColorStop(0, `rgba(${shade},${0.025 + random() * 0.05})`);
+        grd.addColorStop(1, `rgba(${shade},0)`);
+        g.fillStyle = grd;
+        g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    }
+    for (let bay = 0; bay < BAYS; bay++) {
+      for (let storey = 0; storey < STOREYS; storey++) {
+        const x = bay * 64, y = storey * 64;
+        if (!lit) {
+          // Storey shadow line, frame, glass, mullion, sill and grime.
+          g.fillStyle = 'rgba(70,62,52,0.14)';
+          g.fillRect(x, y + 62, 64, 2);
+          g.fillStyle = 'rgba(62,56,48,0.2)';
+          g.fillRect(x + 12, y + 13, 42, 39);
+          g.fillStyle = '#faf7ee';
+          g.beginPath();
+          g.roundRect(x + 11, y + 12, 42, 37, 2);
+          g.fill();
+          const glass = g.createLinearGradient(x + 14, y + 15, x + 50, y + 46);
+          const cool = random() > 0.35;
+          glass.addColorStop(0, cool ? '#213746' : '#2c3a3a');
+          glass.addColorStop(0.55, cool ? '#456a80' : '#586d61');
+          glass.addColorStop(1, cool ? '#253b4c' : '#2d3c37');
+          g.fillStyle = glass;
+          g.fillRect(x + 14, y + 15, 36, 31);
+          g.fillStyle = 'rgba(230,242,250,0.24)';
+          g.beginPath();
+          g.moveTo(x + 16, y + 42);
+          g.lineTo(x + 30, y + 16);
+          g.lineTo(x + 38, y + 16);
+          g.lineTo(x + 24, y + 42);
+          g.closePath();
+          g.fill();
+          g.fillStyle = '#f6f2e7';
+          g.fillRect(x + 31, y + 15, 2, 31);
+          g.fillRect(x + 14, y + 29, 36, 2);
+          g.fillStyle = '#fbf8ef';
+          g.fillRect(x + 8, y + 49, 48, 4);
+          g.fillStyle = 'rgba(55,48,40,0.22)';
+          g.fillRect(x + 10, y + 53, 44, 3);
+          // Occasional half-drawn blind.
+          if (random() < 0.32) {
+            g.fillStyle = 'rgba(236,224,196,0.65)';
+            g.fillRect(x + 14, y + 15, 36, 7 + random() * 9);
+          }
+          if (random() < 0.3) {
+            g.fillStyle = 'rgba(70,64,54,0.08)';
+            g.fillRect(x + 13, y + 56, 38, 5);
+          }
+        } else {
+          const on = random();
+          if (on < 0.46) {
+            const warm = random() < 0.68;
+            g.fillStyle = warm ? (random() < 0.5 ? '#ffd083' : '#ffbd6a') : random() < 0.5 ? '#9fd2f2' : '#b8d9e8';
+            g.fillRect(x + 14, y + 15, 36, 31);
+            g.fillStyle = warm ? 'rgba(90,52,18,0.45)' : 'rgba(20,44,64,0.42)';
+            const blind = 6 + random() * 16;
+            g.fillRect(x + 14, y + 15, 36, blind);
+            g.fillRect(x + 31, y + 15, 2, 31);
+            g.fillRect(x + 14, y + 29, 36, 2);
+            if (random() < 0.4) g.fillRect(x + 14, y + 40, 36, 6);
+          }
+        }
+      }
+    }
+    const texture = new CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 4;
+    return texture;
+  };
+  return { day: make(false), lit: make(true) };
 }
 
 /** Box standing on the ground, its wall UVs in window bays (4 m wide, one floor = 3.5 m), vertex-coloured. */
@@ -157,7 +249,7 @@ export function buildViceCity(scene, physics, ground) {
   const chunks = new Map(); // spatial chunks keep frustum culling effective
   const chunk = (x, z) => {
     const key = `${Math.floor(x / 220)}:${Math.floor(z / 220)}`;
-    if (!chunks.has(key)) chunks.set(key, { walls: [], trim: [], neon: [] });
+    if (!chunks.has(key)) chunks.set(key, { walls: [], trim: [], neon: [], facade: [] });
     return chunks.get(key);
   };
   const clear = (x, z, margin) => ground.roadDistance(x, z) > margin;
@@ -177,6 +269,38 @@ export function buildViceCity(scene, physics, ground) {
   const localPoint = (x, z, rotationY, ox, oz) => {
     const cs = Math.cos(rotationY), sn = Math.sin(rotationY);
     return [x + ox * cs + oz * sn, z - ox * sn + oz * cs];
+  };
+  const facadeTextures = heroFacadeTextures();
+  const facadeMaterial = new MeshStandardMaterial({
+    vertexColors: true,
+    map: facadeTextures.day,
+    emissiveMap: facadeTextures.lit,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.02,
+    roughness: 0.84,
+    roughnessMap: tiled(sm.stuccoRoughness, 2, 2),
+    normalMap: tiled(sm.stuccoNormal, 2, 2),
+    normalScale: new Vector2(0.32, 0.32),
+    envMapIntensity: 0.8,
+  });
+  facadeMaterial.name = 'HeroFacade';
+  glowMaterials.push({ material: facadeMaterial, base: 1, kind: 'window' });
+  const facadePanel = (panelWidth, panelHeight, wx, wy, wz, rotationY, faceRotation, color) => {
+    const geometry = new PlaneGeometry(panelWidth, panelHeight);
+    const uv = geometry.getAttribute('uv');
+    const bays = Math.max(1, Math.round(panelWidth / 4));
+    const floors = Math.max(1, Math.round(panelHeight / 3.5));
+    const pos = geometry.getAttribute('position');
+    const colors = new Float32Array(pos.count * 3);
+    const c = new Color(color);
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (uv.getX(i) * bays) / BAYS, (uv.getY(i) * floors) / STOREYS);
+      c.toArray(colors, i * 3);
+    }
+    geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    geometry.rotateY(rotationY + faceRotation);
+    geometry.translate(wx, wy, wz);
+    return geometry;
   };
   let heroCount = 0, blockCount = 0, detailCount = 0;
 
@@ -213,6 +337,24 @@ export function buildViceCity(scene, physics, ground) {
       const oz = (hsh(lx, lz, 3) - 0.5) * depth * 0.18;
       const [rx, rz] = localPoint(x, z, rotationY, ox, oz);
       if (height < 9) hc.trim.push(block(2.1 + hsh(lx, lz, 4) * 0.8, 0.85, 1.6, rx, GROUND + height + 0.02, rz, rotationY, '#7e8386'));
+      // Upper-floor window bays on all four faces replace the stretched blank
+      // walls of the scaled GLBs. Kept on the wider podium so stepped roofs
+      // never leave a floating panel; the ground floor stays model-authored.
+      const panelH = Math.min(height - 5.0, 8.0);
+      if (panelH > 2.4) {
+        const inset = 0.4,
+          offset = 0.06,
+          py = GROUND + 4.06 + panelH / 2;
+        const [zx, zz] = localPoint(x, z, rotationY, 0, depth / 2 + offset);
+        hc.facade.push(facadePanel(width - inset * 2, panelH, zx, py, zz, rotationY, 0, stucco));
+        const [bz, bzz] = localPoint(x, z, rotationY, 0, -depth / 2 - offset);
+        hc.facade.push(facadePanel(width - inset * 2, panelH, bz, py, bzz, rotationY, Math.PI, stucco));
+        const [rxp, rzp] = localPoint(x, z, rotationY, width / 2 + offset, 0);
+        hc.facade.push(facadePanel(depth - inset * 2, panelH, rxp, py, rzp, rotationY, Math.PI / 2, stucco));
+        const [lxm, lzm] = localPoint(x, z, rotationY, -width / 2 - offset, 0);
+        hc.facade.push(facadePanel(depth - inset * 2, panelH, lxm, py, lzm, rotationY, -Math.PI / 2, stucco));
+        detailCount += 4;
+      }
       detailCount += 8;
       continue;
     }
@@ -278,11 +420,12 @@ export function buildViceCity(scene, physics, ground) {
     );
   };
   for (const c of chunks.values()) {
-    for (const [key, material] of [['walls', walls], ['trim', trimMaterial], ['neon', neonMaterial]]) {
+    for (const [key, material] of [['walls', walls], ['trim', trimMaterial], ['neon', neonMaterial], ['facade', facadeMaterial]]) {
       if (!c[key].length) continue;
       const mesh = new Mesh(mergeGeometries(c[key]), material);
       c[key].forEach((g) => g.dispose());
       mesh.castShadow = key === 'walls';
+      if (key === 'facade') mesh.castShadow = false;
       mesh.receiveShadow = true;
       group.add(mesh);
     }

@@ -14,6 +14,7 @@ import {
   PointLight,
   Quaternion,
   TorusGeometry,
+  Float32BufferAttribute,
   Vector2,
   Vector3,
 } from 'three';
@@ -865,8 +866,52 @@ export async function buildWorld(e, t, n, r) {
           !1,
         ),
         o = (e) => new MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 0.5, ...e }),
+        fol = surfaceTextures(),
         s = { alphaTest: 0.45, side: 2 },
-        c = o({ vertexColors: !0, side: 2 }),
+        c = o({ vertexColors: !0, side: 2, roughness: 0.87, envMapIntensity: 0.55 }),
+        leafMat = (e = {}) =>
+          o({
+            map: a,
+            ...s,
+            normalMap: tiled(fol.foliageNormal, 2, 2),
+            normalScale: new Vector2(0.5, 0.5),
+            roughness: 0.88,
+            roughnessMap: tiled(fol.foliageRoughness, 2, 2),
+            envMapIntensity: 0.4,
+            ...e,
+          }),
+        pineGeom = (seed, tiers, baseRadius, step, spread) => {
+          let rng = seededRandom(seed),
+            geoms = [];
+          for (let n = 0; n < tiers; n++) {
+            let cone = new ConeGeometry(
+                Math.max(1.1, baseRadius - n * (baseRadius / (tiers + 2))),
+                step * 1.15,
+                10,
+                2,
+                !0,
+              ),
+              pos = cone.getAttribute(`position`),
+              colors = new Float32Array(pos.count * 3);
+            for (let k = 0; k < pos.count; k++) {
+              let yy = pos.getY(k);
+              if (yy < 0) {
+                let f = spread + rng() * spread * 0.75;
+                pos.setXYZ(k, pos.getX(k) * f, yy + (rng() - 0.5) * 0.5, pos.getZ(k) * f);
+              }
+              let lift = Math.max(0, Math.min(1, (pos.getY(k) + step) / (step * 2.2)));
+              let shade = 0.66 + 0.5 * lift + (rng() - 0.5) * 0.16;
+              colors[k * 3] = shade * 0.9;
+              colors[k * 3 + 1] = shade;
+              colors[k * 3 + 2] = shade * 0.8;
+            }
+            cone.setAttribute(`color`, new Float32BufferAttribute(colors, 3));
+            cone.translate(0, 2.2 + n * step * 0.6, 0);
+            cone.computeVertexNormals();
+            geoms.push(cone);
+          }
+          return mergeGeometries(geoms);
+        },
         l = (e) => ({
           g: mergeGeometries(
             loadModelPieces(e).pieces.flatMap((e) =>
@@ -912,6 +957,7 @@ export async function buildWorld(e, t, n, r) {
               return mergeGeometries(e);
             })(),
             m: o({
+              ...leafMat(),
               map: S5(
                 canvasTexture(512, 160, 43, (e, t, n, r) => {
                   for (let i = 8; i < t - 10; i += 6) {
@@ -944,27 +990,12 @@ export async function buildWorld(e, t, n, r) {
             m: o({ color: 6047026 }),
             shadow: !0,
           },
-          oakLeaves: { g: yj(seededRandom(3), 38, 2.7, 2.2, 4.6, 2.2), m: o({ map: a, ...s }), shadow: !0 },
-          pine: {
-            g: (function () {
-              let e = seededRandom(5),
-                t = [];
-              for (let n = 0; n < 6; n++) {
-                let r = new ConeGeometry(2.5 - n * 0.34, 2.3, 11, 1, !0),
-                  i = r.getAttribute(`position`);
-                for (let t = 0; t < i.count; t++)
-                  if (i.getY(t) < 0) {
-                    let n = 0.7 + e() * 0.5;
-                    i.setXYZ(t, i.getX(t) * n, i.getY(t) + (e() - 0.5) * 0.6, i.getZ(t) * n);
-                  }
-                (r.translate(0, 2.2 + n * 1.05, 0), r.computeVertexNormals(), t.push(r));
-              }
-              return mergeGeometries(t);
-            })(),
-            m: o({ color: 3362865, side: 2, flatShading: !0 }),
-            shadow: !0,
-          },
-          bush: { g: yj(seededRandom(4), 12, 0.9, 0.55, 0.55, 1.1), m: o({ map: a, ...s }), shadow: !1 },
+          oakLeavesA: { g: yj(seededRandom(3), 38, 2.7, 2.2, 4.6, 2.2), m: leafMat(), shadow: !0 },
+          oakLeavesB: { g: yj(seededRandom(13), 30, 3.05, 2.35, 4.1, 2.45), m: leafMat(), shadow: !0 },
+          pineA: { g: pineGeom(5, 6, 2.5, 2.3, 0.7), m: o({ color: 3362865, vertexColors: !0, side: 2, flatShading: !0, roughness: 0.9, envMapIntensity: 0.3 }), shadow: !0 },
+          pineB: { g: pineGeom(15, 7, 2.25, 2.05, 0.65), m: o({ color: 3551269, vertexColors: !0, side: 2, flatShading: !0, roughness: 0.9, envMapIntensity: 0.3 }), shadow: !0 },
+          bushA: { g: yj(seededRandom(4), 12, 0.9, 0.55, 0.55, 1.1), m: leafMat(), shadow: !1 },
+          bushB: { g: yj(seededRandom(14), 16, 0.78, 0.5, 0.62, 1.0), m: leafMat(), shadow: !1 },
           rock: {
             g: (function () {
               let e = seededRandom(8),
@@ -1004,8 +1035,12 @@ export async function buildWorld(e, t, n, r) {
             s = 0.8 + i() * 0.35,
             c = i() * Math.PI * 2;
           if (r) {
-            let n = a ? [`palmTall`, `palmLean`, `palmGroup`][Math.floor(i() * 3)] : `palmTall`;
-            f(n, e, o - 0.1, t, s * 0.85, c, 0.1);
+            let n = a
+              ? [`palmTall`, `palmLean`, `palmGroup`][Math.floor(i() * 3)]
+              : i() < 0.22
+                ? [`palmLean`, `palmGroup`][Math.floor(i() * 2)]
+                : `palmTall`;
+            f(n, e, o - 0.1, t, s * (n === `palmGroup` ? 0.72 : 0.85), c, 0.1);
           } else (f(`palmTrunk`, e, o - 0.1, t, s, c, 0.12), f(`palmLeaves`, e, o - 0.1, t, s, c));
           p(e, o, t, 0.28 * s);
         },
@@ -1014,7 +1049,7 @@ export async function buildWorld(e, t, n, r) {
             o = 0.75 + i() * 0.6,
             s = i() * Math.PI * 2;
           (f(`oakTrunk`, e, a - 0.15, t, o, s, 0.1),
-            f(`oakLeaves`, e, a - 0.15, t, o, s, 0.24),
+            f(i() < 0.45 ? `oakLeavesB` : `oakLeavesA`, e, a - 0.15, t, o, s, 0.24),
             r && p(e, a, t, 0.3 * o));
         };
       for (let e = o7.x0 + 6; e < o7.x1; e += 17)
@@ -1025,7 +1060,7 @@ export async function buildWorld(e, t, n, r) {
           (m(e, 1190.2), h(e, 1070.4, !0), h(e, 969.8, !0));
       for (let [e, t] of h9.oaks) h(e, t, !0);
       for (let [e, t] of h9.palms) m(e, t);
-      for (let [e, t] of h9.bushes) f(`bush`, e, n.heightAt(e, t) - 0.1, t, 0.75 + i() * 0.25, i() * 6, 0.2);
+      for (let [e, t] of h9.bushes) f(i() < 0.5 ? `bushB` : `bushA`, e, n.heightAt(e, t) - 0.1, t, 0.75 + i() * 0.25, i() * 6, 0.2);
       for (let e = 0; e < 90; e++) {
         let e = -640 + i() * 1280,
           t = 1242 + i() * 50,
@@ -1050,12 +1085,12 @@ export async function buildWorld(e, t, n, r) {
           : (o > 0.4 && r < 75) ||
             (a5(e * 0.0055 + 11, t * 0.0055, 3) > 0.04 && g < 4200
               ? (s > 26 || a5(e * 0.003, t * 0.003 + 8, 2) > 0.1
-                  ? (f(`pine`, e, s - 0.3, t, 0.65 + i() * 0.75, i() * 6, 0.22), a < 14 && p(e, s, t, 0.35))
+                  ? (f(i() < 0.45 ? `pineB` : `pineA`, e, s - 0.3, t, 0.65 + i() * 0.75, i() * 6, 0.22), a < 14 && p(e, s, t, 0.35))
                   : h(e, t, a < 14),
                 g++)
               : i() < 0.08 && g < 4200
                 ? (h(e, t, a < 14), g++)
-                : _ < 2600 && (f(`bush`, e, s - 0.1, t, 0.5 + i() * 0.9, i() * 6, 0.25), _++));
+                : _ < 2600 && (f(i() < 0.5 ? `bushB` : `bushA`, e, s - 0.1, t, 0.5 + i() * 0.9, i() * 6, 0.25), _++));
       }
       for (let { kind: t, list: n } of d.values()) {
         let r = u[t],

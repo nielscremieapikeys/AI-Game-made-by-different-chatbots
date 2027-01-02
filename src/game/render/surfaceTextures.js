@@ -119,6 +119,7 @@ export function surfaceTextures() {
   const roofHeight = fbm(97, 4, 16);
   const fineGrain = fbm(131, 4, 32);
   const coarse = fbm(157, 4, 8);
+  const leafNoise = fbm(211, 4, 10);
   library = {
     stuccoNormal: normalFromHeight(stuccoHeight, 7.5, 17),
     stuccoRoughness: grayFromField((u, v) => 0.84 + (stuccoHeight(u, v) - 0.5) * 0.22 + (fineGrain(u, v) - 0.5) * 0.16, 17, 1),
@@ -130,6 +131,8 @@ export function surfaceTextures() {
     paverRoughness: grayFromField((u, v) => 0.88 + (coarse(u, v) - 0.5) * 0.2 + (fineGrain(u, v) - 0.5) * 0.14, 151, 1),
     asphaltRoughness: grayFromField((u, v) => 0.9 + (coarse(u, v) - 0.5) * 0.18 + (fineGrain(u, v) - 0.5) * 0.18, 173, 1),
     grainNormal: normalFromHeight(fineGrain, 3.0, 131),
+    foliageNormal: normalFromHeight(leafNoise, 9.0, 211),
+    foliageRoughness: grayFromField((u, v) => 0.8 + (leafNoise(u, v) - 0.5) * 0.24 + (fineGrain(u, v) - 0.5) * 0.2, 211, 1),
   };
   return library;
 }

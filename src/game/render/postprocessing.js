@@ -707,6 +707,8 @@ export var uO = class {
       (this.gl.shadowMap.type = 1),
       addEventListener(`resize`, () => this.resize()),
       e.addEventListener(`webglcontextlost`, (e) => e.preventDefault()));
+    // Read-only debug handle for profiling tools; only exposed with ?debug or ?gpuprofile.
+    if (typeof location !== `undefined` && /[?&](debug|gpuprofile)\b/.test(location.search)) globalThis.__bsRenderer = this;
   }
   setQuality(e) {
     this.quality = setActiveQuality(e);
