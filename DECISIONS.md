@@ -398,7 +398,7 @@ The implementation and runtime material diagnostics are verified at commit `652b
 ## DEC-040 – Curb Pickup shows the in-game Cybercab from across the street with an articulated sit-in
 
 **Date:** 2027-01-02
-**Status:** Implemented on `main` (commit `469bca9`); extends DEC-039; camera angle revised by DEC-041 (`2492336`)
+**Status:** Implemented on `main` (commit `469bca9`); extends DEC-039; camera angle revised by DEC-041 (`2492336`); camera choreography extended by DEC-042 (`c9207a0`)
 
 - The owner asked that the loading film stay fully 3D, but that the first scene use the Tesla Cybercab from the game, show the passenger climbing in and sitting down with a clear animation, and look across the street.
 - Model: Curb Pickup loads the game's own `public/assets/cybercab/models/aurum_cab.glb` (2.9 MB, 9 nodes, 12 untextured materials) with `GLTFLoader` via `scenes3d/cybercabAsset.js`. `createFilmCybercab` clones it, normalizes it to the in-game robotaxi size (width 1.95 m, height 1.22 m, length 4.5 m), turns it to film +X forward, keeps `Wheel_FL/FR/RL/RR` separate for spinning and keeps both doors. The old primitive car stays as a fallback while loading or on load failure.
@@ -406,6 +406,16 @@ The implementation and runtime material diagnostics are verified at commit `652b
 - Look: a code-built PMREM studio environment gives the gold paint and glass reflections; only Cybercab material clones carry `userData.filmEnvironment` and `applyEnvironment(scene)` assigns the environment map to them, while road, buildings and sidewalk keep the dark evening look. The camera stands on the pavement across the street (base about [0.15, 2.45, 8.35], target about [0.10, 1.82, -4.15], FOV 34) with the road in the foreground and the hotel row and BAYSIDE sign behind the far-lane car.
 - Animation: the kit rig gained knee joints and `setLeg`; `poseWalk` bends knees. The rider waits with a phone on the far pavement, hails with a raised arm, walks around the nose to the camera-side door, turns in, climbs with bent knees and a ducked head, tucks the feet into the footwell (`forward 1.45`, `bend 2.8`, `SEATED_SCALE 0.74`, `SEATED_Y -0.24`) so the shoes stay above the sill, remains visible while seated, looks toward the camera, and travels with the car after the door closes.
 - Verification: 6 tests in `tests/film-loading.test.mjs` within the 233/233 suite across 40 files; `npm run build` passes on `469bca9`. Browser seek-page inspection confirmed GLB attachment (`in-game-cybercab`), the roof-hinged door lifting above the roof and outward, the rider stepping in and sitting inside, and the departure; Jewelry Heist and Afternoon at the Pond showed no regression from the knee rig. The browser loading screen showed Curb Pickup at 8% with the gold car and HTTP 200 for the GLB; the full app run slowed down in the cloud browser once the software-rendered game scene began, so loading completion/disposal, full Chromium smoke, real-GPU 60 fps review, physical phone check and real low-end laptop measurements remain open.
+
+## DEC-042 – Staged camera cuts in Curb Pickup during entry, door close and departure
+
+**Date:** 2027-01-02
+**Status:** Implemented on `main` (commit `c9207a0`); extends DEC-040 and DEC-041
+
+- The owner asked that the camera change as the passenger gets in: closer and on the same side of the street as the car while climbing in; centred in the cabin and aimed through the windscreen (with the dash screen slightly visible) once the door starts closing; and a fixed camera on the road behind the car as it drives away.
+- Thresholds follow the existing animation: `p < 0.61` keeps the front-left quarter view; `0.61 <= p < 0.745` uses a closer camera on the far side (`carX + 1.6, 1.35, CAR_Z - 2.35` looking at the door); `0.745 <= p < 0.84` places the camera inside the cabin (`carX - 0.9, 0.95, CAR_Z` looking forward to `carX + 5, 0.55, CAR_Z`); `p >= 0.84` switches to a fixed road camera (`-8.5, 2.0, CAR_Z - 0.2` looking toward `10, 0.6, CAR_Z - 0.2`).
+- The cuts are hard switches at the animation boundaries; all action beats, the door hinge, the sit-in and the departure are unchanged. The other three scenes and their tests are untouched.
+- Verification: `npm test` 233/233 and `npm run build` pass on `c9207a0` (`filmCinematicPlayer` 73.48 kB / 27.76 kB gzip). Seek frames at progress 0.65, 0.76 and 0.9 confirmed the side camera, the cabin view through the windscreen with the dash screen visible and the fixed road camera. Full Chromium smoke, real-GPU 60 fps review, browser loading completion/disposal and physical phone review remain open.
 
 ## DEC-041 – Curb Pickup camera re-aimed to a front-left quarter view from across the street
 

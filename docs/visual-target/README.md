@@ -2,7 +2,7 @@
 
 Added 2026-12-29 at the project owner's request: **"this is the level of graphics I want."**
 
-Status (2027-01-02, revision 0.9.8): **target captured; several graphics modules are now implemented and merged on `main`, and the loading screen uses a fully 3D story film built from code with Three.js (Curb Pickup uses the in-game gold Cybercab model seen from its front-left quarter across the street); overall visual task remains IN PROGRESS.** The owner has authorized step-by-step implementation. This document remains the target and comparison checklist, not a claim that the full target has been achieved.
+Status (2027-01-02, revision 0.9.9): **target captured; several graphics modules are now implemented and merged on `main`, and the loading screen uses a fully 3D story film built from code with Three.js (Curb Pickup uses the in-game gold Cybercab model seen from its front-left quarter across the street); overall visual task remains IN PROGRESS.** The owner has authorized step-by-step implementation. This document remains the target and comparison checklist, not a claim that the full target has been achieved.
 
 ## Reference images (supplied by the owner)
 
@@ -46,10 +46,10 @@ Historical milestones (details in `CHANGELOG.md` and `docs/graphics/`):
 - **0.7.x (2026-12-30):** graphics Modules 1–6: god rays, HDRI sky and atmosphere, cascaded shadows, GTAO ambient occlusion, procedural PBR material library, reflections.
 - **0.8.0 (2026-12-31):** Module 8 vegetation and Module 2 reflections modifications; **0.9.0/0.9.1 (2027-01-01/02):** Module 13 dynamic weather, Module 15 streetscape, cinematic loading, interactions; **GTAO horizon fix** applied on `main` in commit `2871720`.
 
-Current state on `main` (2027-01-02, revision 0.9.8, code commit `2492336`):
+Current state on `main` (2027-01-02, revision 0.9.9, code commit `c9207a0`):
 
 - Merged and unit-tested: terrain Phase 1, Modules 1–6, Module 8 vegetation, Module 13 weather, Module 15 streetscape, six walkable venues, the fully 3D loading film (four live Three.js story worlds with lighting, particles, HDR targets, ACES tone mapping, crossfades and film UI; Curb Pickup shows the in-game gold Cybercab `aurum_cab.glb` from its front-left quarter across the street through a long lens, with a roof-hinged wing door, an articulated sit-in, an extended hotel row and dolly-back portrait framing; no image, video, font or audio files) and the startup/adaptive rendering pass (`e57d6f0`: streamed terrain, bounded GLB decode concurrency, adaptive internal render resolution).
-- Verified in this pass: `npm test` 233/233 and `npm run build` on `2492336`; a real loading-screen probe (Curb Pickup at 15%, GLB HTTP 200, empty console), a temporary seek page and an overlay-layout replica confirmed all four 3D loading scenes, the front-left-quarter camera, the in-game Cybercab GLB load, the animated sit-in and the portrait framing. Browser loading completion was not observed because the cloud browser slowed once the full game scene started.
+- Verified in this pass: `npm test` 233/233 and `npm run build` on `c9207a0`; a real loading-screen probe (Curb Pickup at 15%, GLB HTTP 200, empty console), a temporary seek page and an overlay-layout replica confirmed all four 3D loading scenes, the front-left-quarter camera, the in-game Cybercab GLB load, the animated sit-in and the portrait framing. Browser loading completion was not observed because the cloud browser slowed once the full game scene started.
 - Still open: real-GPU visual comparison for every module, before/after captures on hardware, frame-time and memory measurements, and the remaining gaps below. Module 7 volumetrics and Modules 10–12 exist only on retained branches, not on `main`.
 
 ### Remaining graphics work, in order

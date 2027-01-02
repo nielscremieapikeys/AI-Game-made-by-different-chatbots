@@ -1,6 +1,15 @@
 # Changelog
 
-> Historical entries below 0.9.8 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+> Historical entries below 0.9.9 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+
+## [0.9.9] - 2027-01-02 (main – staged camera cuts in the Curb Pickup loading scene)
+
+### Changed
+- `src/loading/scenes3d/cybercabPickup.js`: the Curb Pickup camera now cuts in three stages on top of the front-left quarter view: a closer camera on the same side of the street while the rider climbs in (`0.61 <= p < 0.745`), a centred cabin camera aimed through the windscreen with the dash screen slightly visible once the door starts closing (`0.745 <= p < 0.84`), and a fixed road camera behind the car as it drives away (`p >= 0.84`). The thresholds follow the existing animation; all action beats are unchanged.
+
+### Verification
+- `npm test`: **233/233 passed** across 40 files; `npm run build`: passed on `c9207a0` (`filmCinematicPlayer` 73.48 kB / 27.76 kB gzip, separate `GLTFLoader` chunk 52.22 kB / 15.18 kB gzip).
+- Browser: seek frames at progress 0.65, 0.76 and 0.9 confirmed the side camera, the cabin view through the windscreen with the dash screen visible and the fixed road camera. Full Chromium smoke, real-GPU 60 fps review, browser loading completion/disposal and physical phone review remain open.
 
 ## [0.9.8] - 2027-01-02 (main – front-left-quarter camera for the Curb Pickup loading scene)
 
