@@ -195,7 +195,7 @@ external assets):
 
 ## 6. Verification
 
-- Current consolidated `main` (2027-01-02, `469bca9`): `npm test` **233/233 passed** and `npm run build`
+- Current consolidated `main` (2027-01-02, `2492336`): `npm test` **233/233 passed** and `npm run build`
   **passed**. The detailed counts and smoke run below are the historical verification on the original
   branch before consolidation.
 - `npm test`: **105/105 passed** (95 existing + 10 new tests in `tests/shadows.test.mjs`).

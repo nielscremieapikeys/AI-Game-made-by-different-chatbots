@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-29  
 **Audit mode:** static source and archive inspection; original game scripts were not executed as part of this audit.  
-**Current status (2027-01-02):** this is the historical source audit. All six JavaScript-literal datasets are now extracted, and the current runtime state is recorded in `CURRENT_STATE.md`, `TASKS.md` and `docs/integration/UNIFIED_GAME_INTEGRATION_MATRIX.md` (revision 0.9.7, `main` at `469bca9`, live 3D code-built WebGL loading film with the in-game Cybercab in Curb Pickup).
+**Current status (2027-01-02):** this is the historical source audit. All six JavaScript-literal datasets are now extracted, and the current runtime state is recorded in `CURRENT_STATE.md`, `TASKS.md` and `docs/integration/UNIFIED_GAME_INTEGRATION_MATRIX.md` (revision 0.9.8, `main` at `2492336`, live 3D code-built WebGL loading film with the in-game Cybercab in Curb Pickup from its front-left quarter across the street).
 
 ## Executive findings
 
@@ -141,6 +141,6 @@ The new game must choose one canonical world convention, preserve source data co
 2. The two Cybercab archives have matching runtime payloads, but all 16 models, 43 PNGs and 31 OGG files have not yet been visually inspected or auditioned one by one.
 3. All six JavaScript-literal world datasets have since been extracted with the static AST extractor; the extraction outputs and tests are present under `src/world/data/cybercab/` and `tests/cybercab-extractor.test.mjs` / `tests/world-data.test.mjs`.
 4. Bayside's standalone HTML embeds a large bundled Three.js application. The integrated runtime now exists on `main`, but a fresh full behaviour-by-behaviour browser regression on consolidated `main` is still open.
-5. This audit itself makes no completed-game claim; see `CURRENT_STATE.md` for the implemented runtime and its open limits. The runtime passes 233 tests and the production build (including the startup/performance and adaptive-resolution pass from `e57d6f0`, the live 3D Three.js loading film from `cf35213` and its in-game Cybercab upgrade in `469bca9`), and a browser preview plus a temporary seek page confirmed the four live 3D loading scenes, the Cybercab GLB load and the animated sit-in, but a full browser smoke, real-GPU verification, a physical phone check, browser loading completion and real low-end laptop measurements remain incomplete.
+5. This audit itself makes no completed-game claim; see `CURRENT_STATE.md` for the implemented runtime and its open limits. The runtime passes 233 tests and the production build (including the startup/performance and adaptive-resolution pass from `e57d6f0`, the live 3D Three.js loading film from `cf35213`, its in-game Cybercab upgrade in `469bca9` and the front-left-quarter camera in `2492336`), and a real loading-screen probe, a temporary seek page and an overlay-layout replica confirmed the four live 3D loading scenes, the Cybercab GLB load, the front-left-quarter angle, the animated sit-in and the portrait framing, but a full browser smoke, real-GPU verification, a physical phone check, browser loading completion and real low-end laptop measurements remain incomplete.
 
 This report separates source facts from provisional adapters. Update it when additional archive data is parsed or runtime tests are completed.

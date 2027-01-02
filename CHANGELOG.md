@@ -1,6 +1,18 @@
 # Changelog
 
-> Historical entries below 0.9.7 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+> Historical entries below 0.9.8 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+
+## [0.9.8] - 2027-01-02 (main – front-left-quarter camera for the Curb Pickup loading scene)
+
+### Changed
+- `src/loading/scenes3d/cybercabPickup.js`: the Curb Pickup camera moves further down the near pavement on the opposite side of the street (`base ≈ [25.2, 2.85, 6.95]`, `target ≈ [-0.5, 2.2, -4.3]`, FOV 12 long lens, light drift) and looks back at the in-game gold Cybercab from its front-left quarter, so the front face reads slightly wider on screen than the receding side (about 11% wider in the test projection).
+- `src/loading/scenes3d/kit.js`: `frameCamera` gains a `dolly` option that scales the camera straight back along its view line on narrow/portrait screens; Curb Pickup uses `dolly: true` so portrait framing keeps the angle. Existing scenes keep their old pull-back.
+- Curb Pickup street set extended to the left for the new sight line: six more hotel façades (x ≈ -15.3 to -42.8), four more lamp posts (halo-only without a PointLight, keeping 8 lights) plus the two existing extra ones, three more palms, 140 m road/sidewalks/rails, a 96 m parking line, 22 lane dashes per line, 22 wet-road reflection strips and a ground plaza behind the near pavement for the portrait dolly. The BAYSIDE sign moves to the hotel at x = -15.3, y = 4.2.
+- `tests/film-loading.test.mjs`: camera assertions now require a diagonal front-left-quarter view from across the street, a camera ahead of the car's nose and a projected front face at least 5% wider than the side; the FOV test accepts 10–60.
+
+### Verification
+- `npm test`: **233/233 passed** across 40 files (including the 6 updated film tests); `npm run build`: passed on `2492336` (`filmCinematicPlayer` 73.18 kB / 27.66 kB gzip, separate `GLTFLoader` chunk 52.22 kB / 15.18 kB gzip).
+- Browser: a real loading-screen probe rendered Curb Pickup at 15% (“Core engine and interface”), the Cybercab GLB loaded with HTTP 200, with no console errors/warnings and no failed requests; requestAnimationFrame was slowed in the probe so the cloud browser stayed responsive under software rendering. Its 1024×693 capture refreshed `docs/cinematic/loading-film-preview.jpg`. Temporary seek and overlay-layout pages (removed) confirmed 609 meshes / 8 lights, the front-left-quarter angle at 16:9 and under the loading overlay, arrival, phone wait, hail, roof-hinged door, climb-in, seated pose, door close, departure and the dolly-back portrait view (324×576). Full Chromium smoke, real-GPU 60 fps review, browser loading completion/disposal and physical phone review remain open.
 
 ## [0.9.7] - 2027-01-02 (main – in-game gold Cybercab and sit-in animation in the Curb Pickup loading scene)
 
