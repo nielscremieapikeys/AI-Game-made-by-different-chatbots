@@ -57,3 +57,17 @@ test('the game wires every consumer to the shared pulse', () => {
   assert.ok(read('robotaxi/robotaxiService.js').includes('fareFactor'));
   assert.ok(read('traffic/driverModel.js').includes('environmentState.pace'));
 });
+
+
+test('one ride price, a yielding siren and live concierge tips', async () => {
+  const { cityTip } = await import('../src/game/city/cityPulse.js');
+  assert.match(cityTip(cityConditions({ rain: 1 })), /pouring/);
+  assert.match(cityTip(cityConditions({ mist: 1 })), /fog/i);
+  assert.match(cityTip(cityConditions({ hour: 12 })), /Lovely/);
+
+  const app = read('phone/rideApp.js');
+  assert.ok(app.includes('e.price(') && !/\\bpT\\(/.test(app), 'the app quotes the charged price');
+  assert.match(read('robotaxi/robotaxiService.js'), /this\\.cabFare \\?\\? this\\.price/);
+  assert.match(read('traffic/driverModel.js'), /e\\.yielding/);
+  assert.match(read('game/Game.js'), /this\\.traffic\\.siren =/);
+});

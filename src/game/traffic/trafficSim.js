@@ -11,6 +11,7 @@ export var TrafficSim = class {
   timer = 0;
   density = `normal`;
   crowd = 1;
+  siren = null;
   constructor(e, t) {
     ((this.net = e),
       (this.reservations = t),
@@ -86,7 +87,9 @@ export var TrafficSim = class {
         s = Math.hypot(o.x - n, o.z - r);
       s > 300 || (o.stuck > 45 && s > 60) || o.stuck > 120
         ? this.remove(a)
-        : (yw(o, e, t, i, this.reservations, 0.9), this.extend(o));
+        : ((o.yielding = !!this.siren && Math.hypot(o.x - this.siren.x, o.z - this.siren.z) < 40),
+          yw(o, e, t, i, this.reservations, 0.9),
+          this.extend(o));
     }
   }
 };

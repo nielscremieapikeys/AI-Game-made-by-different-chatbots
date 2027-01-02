@@ -62,3 +62,13 @@ export class CityPulse {
     return message;
   }
 }
+
+
+/** What the hotel concierge says: advice that matches the city outside right now. */
+export function cityTip(s) {
+  if (s.rain > 0.25) return 'Concierge: “It is pouring. Take a Robotaxi, and drive gently, the roads are slippery.”';
+  if (s.mist > 0.5) return 'Concierge: “Thick fog tonight. Keep your lights on and give yourself time.”';
+  if (s.rush > 0.6) return 'Concierge: “Rush hour. A good moment to carry passengers, fares are up.”';
+  if (s.night > 0.5) return 'Concierge: “The streets are quiet at night and couriers earn a little more.”';
+  return 'Concierge: “Lovely conditions. Perfect for a drive along the coast.”';
+}

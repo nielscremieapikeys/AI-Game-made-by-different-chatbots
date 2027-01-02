@@ -1,7 +1,6 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
 import { SS } from '../world/garageBuilding.js';
 import { MISSIONS, PLACES, cT } from '../robotaxi/autopilot.js';
-import { pT } from '../robotaxi/robotaxiService.js';
 import { ST, drawIslandMap, eE, gT, makeCanvas, tE } from '../ui/mapDrawing.js';
 import { _E, bE, dE, fE, gE, hE, mE, vE, xE, yE } from './mapApp.js';
 export var RideApp = class {
@@ -140,10 +139,10 @@ export var RideApp = class {
           t === `drive`
             ? [`Your car drives you`, `Free`]
             : t === `ride`
-              ? [`Where to next?`, `from ` + SS(pT(100, this.selectedVehicleId))]
+              ? [`Where to next?`, `from ` + SS(e.price(100, this.selectedVehicleId))]
               : n
                 ? [`Cab booked`, ``]
-                : [`Pickup in about <b>1 min</b>`, `from ` + SS(pT(100, this.selectedVehicleId))];
+                : [`Pickup in about <b>1 min</b>`, `from ` + SS(e.price(100, this.selectedVehicleId))];
       return `<div class="ride"><div class="map"></div>
         ${i(this.view === `search` ? a : `<span class="logo">ROBOTAXI</span>`, t === `foot` ? `Pickup at your location` : ``)}
         <div class="sheet tall"><i class="grab"></i>
@@ -192,12 +191,12 @@ export var RideApp = class {
                 ? [
                     `Ready when you are`,
                     `Set the destination, then press Start ride.`,
-                    `Set destination · ${SS(pT(r, e.cabVehicleId))}`,
+                    `Set destination · ${SS(e.price(r, e.cabVehicleId))}`,
                   ]
-                : [`Change destination`, `The cab turns towards the new place.`, `Change · ${SS(pT(r, e.cabVehicleId))}`]
+                : [`Change destination`, `The cab turns towards the new place.`, `Change · ${SS(e.price(r, e.cabVehicleId))}`]
               : o === `none`
-                ? [`Pickup in about 1 min`, `Wait near the road. Take a passenger seat.`, `Request ride · ${SS(pT(r))}`]
-                : [`Change destination`, `Your cab keeps coming.`, `Set destination · ${SS(pT(r, e.cabVehicleId))}`];
+                ? [`Pickup in about 1 min`, `Wait near the road. Take a passenger seat.`, `Request ride · ${SS(e.price(r, this.selectedVehicleId))}`]
+                : [`Change destination`, `Your cab keeps coming.`, `Set destination · ${SS(e.price(r, e.cabVehicleId))}`];
       return `<div class="ride"><div class="map"></div>${i(a)}
         <div class="sheet"><i class="grab"></i><div class="head"><h3>${s}</h3><button data-a="back" aria-label="close">${gT(`close`, 18)}</button></div>
           <p>${c}</p>

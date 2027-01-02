@@ -1,5 +1,5 @@
 // Recovered from archive/Bayside Island Garage Edition.html (production bundle). Edit freely: this is now the source of truth.
-import { CityPulse } from '../city/cityPulse.js';
+import { CityPulse, cityTip } from '../city/cityPulse.js';
 import { loadGameplayModules, yieldToBrowser } from '../../loading/progressive.js';
 import { reportLoading } from '../../loading/loadingBus.js';
 
@@ -1155,6 +1155,7 @@ var gameApp = new (class {
       (this.track(e, t, n),
       this.soundStep(t, a),
       this.updateCity(e),
+      (this.traffic.siren = this.policeSirenActive && this.mode === `drive` ? this.car.position : null),
       this.traffic.step(e, this.simTime, worldFocus.x, worldFocus.z, this.actors),
       this.robotaxi.step(e, this.simTime, this.actors),
       this.moveCabBody(),
@@ -1402,7 +1403,8 @@ var gameApp = new (class {
       carName: this.car?.spec?.name,
     });
     if (!result) return null;
-    this.hud.toast(result.message);
+    const concierge = result.ok && interactionId === 'hotel-tips';
+    this.hud.toast(concierge ? cityTip(this.city.state) : result.message);
     if (result.ok) {
       for (const effect of result.effects ?? []) {
         if (effect.type === 'time') this.sky.time = effect.time;

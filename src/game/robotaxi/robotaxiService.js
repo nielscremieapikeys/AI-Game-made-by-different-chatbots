@@ -23,6 +23,7 @@ export var RobotaxiService = class {
   cabTo = null;
   cabFrom = ``;
   cabMetres = 0;
+  cabFare = null;
   cabSeconds = 0;
   cabPark = 0;
   taxiOn = !1;
@@ -51,6 +52,10 @@ export var RobotaxiService = class {
   vehicleOptions(tripDistance = null) {
     const dispatch = this.prepareDispatch();
     return getRobotaxiVehicleOptions(tripDistance, dispatch?.metres ?? null, this.host.fareFactor?.() ?? 1);
+  }
+  /** One source of truth for the fare displayed, quoted and charged for a Robotaxi ride. */
+  price(metres, vehicleId = this.cabVehicleId) {
+    return pT(metres, vehicleId, this.host.fareFactor?.() ?? 1);
   }
   ownPose() {
     let e = this.host.car();
@@ -157,7 +162,7 @@ export var RobotaxiService = class {
     if (!t) return !1;
     let n = cT(this.net, { x: t.x, z: t.z, heading: t.heading }, e);
     if (!n) return (this.host.toast(`The cab cannot get there.`), !1);
-    let r = pT(n.metres, this.cabVehicleId, this.host.fareFactor?.() ?? 1);
+    let r = this.price(n.metres, this.cabVehicleId);
     return this.host.save.money < r
       ? (this.host.toast(`The fare is ${SS(r)} and you cannot cover it.`), !1)
       : (this.replaceRoute(n),
@@ -165,6 +170,7 @@ export var RobotaxiService = class {
         (this.cabTo = e),
         (this.cabPhase = `riding`),
         (this.cabMetres = n.metres),
+        (this.cabFare = r),
         (this.cabSeconds = 0),
         this.host.toast(`Heading to ${e.name}. Fare ${SS(r)}.`),
         !0);
@@ -179,7 +185,9 @@ export var RobotaxiService = class {
     if (!e || this.cabPhase !== `riding`) return !1;
     let t = lT(this.net, { x: e.x, z: e.z, heading: e.heading });
     if (!t) return (this.host.toast(`No place to stop here.`), !1);
-    ((this.cabMetres = Math.min(this.cabMetres, e.s + t.metres)), this.replaceRoute(t));
+    ((this.cabMetres = Math.min(this.cabMetres, e.s + t.metres)),
+      (this.cabFare = Math.min(this.cabFare ?? Infinity, this.price(this.cabMetres, this.cabVehicleId))),
+      this.replaceRoute(t));
     let n = t.route.at(t.route.length);
     return (
       (this.cabTo = { id: `kerb`, name: `Kerbside`, x: n.x, z: n.z, kind: `curb` }),
@@ -204,6 +212,7 @@ export var RobotaxiService = class {
       this.reservations.release(`cab`),
       (this.cab = null),
       (this.cabVehicleId = DEFAULT_ROBOTAXI_VEHICLE_ID),
+      (this.cabFare = null),
       (this.pendingDispatch = null),
       (this.cabPhase = `none`),
       (this.cabTo = null));
@@ -415,7 +424,7 @@ export var RobotaxiService = class {
     else if (this.cabPhase === `riding`) {
       if (((this.cabSeconds += e), c)) {
         ((this.cabPhase = `arrived`), (this.doors.left = this.doors.right = !0));
-        let e = Math.min(this.host.save.money, pT(this.cabMetres, this.cabVehicleId, this.host.fareFactor?.() ?? 1));
+        let e = Math.min(this.host.save.money, this.cabFare ?? this.price(this.cabMetres, this.cabVehicleId));
         ((this.host.save.money -= e),
           b5(this.host.save, `Robotaxi ride`, -e),
           this.host.toast(`Arrived at ${this.cabTo.name}. Paid ${SS(e)}. Press F to get out.`),
