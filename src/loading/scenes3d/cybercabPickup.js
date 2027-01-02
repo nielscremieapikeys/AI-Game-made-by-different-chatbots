@@ -572,16 +572,41 @@ export function createCybercabPickup() {
       }
     });
 
-    // 4. Camera stands on the opposite pavement further down the street and
-    // looks back at the car from its front-left quarter: the nose and front
-    // fascia read slightly wider than the receding camera-side flank.
-    frameCamera(camera, {
-      aspect,
-      base: [25.2 + (p - 0.48) * 0.5, 2.85 + (p - 0.5) * 0.07, 6.95],
-      target: [-0.5 + (p - 0.5) * 0.32, 2.2, -4.3],
-      zoom: Math.sin(p * Math.PI) * -0.015,
-      dolly: true,
-    });
+    // 4. Camera choreography for the pickup:
+    //  - until the rider steps in: the front-left quarter view from across
+    //    the street (opposite pavement, further down the block);
+    //  - while the rider climbs in: a closer camera on the same side as the car;
+    //  - once the door starts closing: a camera inside the cabin, aimed
+    //    through the windscreen with the screen slightly visible;
+    //  - while the car drives away: a fixed camera on the road behind it.
+    if (p < 0.61) {
+      frameCamera(camera, {
+        aspect,
+        base: [25.2 + (p - 0.48) * 0.5, 2.85 + (p - 0.5) * 0.07, 6.95],
+        target: [-0.5 + (p - 0.5) * 0.32, 2.2, -4.3],
+        zoom: Math.sin(p * Math.PI) * -0.015,
+        dolly: true,
+      });
+    } else if (p < 0.745) {
+      // Closer to the car, on the same (far) side of the street.
+      camera.position.set(carX + 1.6, 1.35, CAR_Z - 2.35);
+      camera.lookAt(carX + 0.1, 0.95, CAR_Z + 0.25);
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+    } else if (p < 0.84) {
+      // Centred in the cabin, aimed through the windscreen with the dash
+      // screen slightly visible in the lower part of the frame.
+      camera.position.set(carX - 0.9, 0.95, CAR_Z);
+      camera.lookAt(carX + 5, 0.55, CAR_Z);
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+    } else {
+      // Fixed camera on the road behind the departing car.
+      camera.position.set(-8.5, 2.0, CAR_Z - 0.2);
+      camera.lookAt(10, 0.6, CAR_Z - 0.2);
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+    }
   }
 
   update({ time: 0, progress: 0, aspect: 16 / 9 });
