@@ -21,6 +21,7 @@ import { __bsGfx } from '../game/visualExtras.js';
 import { AmbientOcclusionPass } from './ambientOcclusion.js';
 import { GodRaysPass } from './godRays.js';
 import { normalizeGodRayLevel } from './godRayModel.js';
+import { AdaptiveResolutionController } from './performanceScaling.js';
 export var eO = class {
   constructor(e) {
     this._mesh = new Mesh(ED, e);
@@ -752,6 +753,9 @@ export var uO = class {
   composer = null;
   ao = null;
   quality = `high`;
+  resolutionScale = new AdaptiveResolutionController();
+  lastRenderAt = 0;
+  renderPixelRatio = 1;
   nightLevel = 0;
   godRaysLevel = `high`;
   lightShafts = null;
@@ -772,7 +776,9 @@ export var uO = class {
   setQuality(e) {
     // Every tier renders through the post chain so the GTAO pass can run before
     // bloom and output. Low/medium skip bloom but keep AO, tone mapping and grading.
-    this.quality = [`low`, `medium`, `high`].includes(e) ? e : `high`;
+    const nextQuality = [`low`, `medium`, `high`].includes(e) ? e : `high`;
+    if (this.quality !== nextQuality) this.resolutionScale.reset();
+    this.quality = nextQuality;
     if (this.composer) {
       this.composer.dispose();
       this.composer = null;
@@ -808,6 +814,18 @@ export var uO = class {
     __bsGfx(this);
     this.setNight(this.nightLevel);
     this.resize();
+  }
+  performanceDiagnostics() {
+    return {
+      ...this.resolutionScale.diagnostics(),
+      quality: this.quality,
+      renderPixelRatio: this.renderPixelRatio,
+      devicePixelRatio: globalThis.devicePixelRatio || 1,
+      drawCalls: this.gl.info.render.calls,
+      triangles: this.gl.info.render.triangles,
+      geometries: this.gl.info.memory.geometries,
+      textures: this.gl.info.memory.textures,
+    };
   }
   aoDiagnostics() {
     if (!this.ao) return {
@@ -882,9 +900,11 @@ export var uO = class {
     } : { enabled: false, threshold: null, strength: null, nightLevel: this.nightLevel };
   }
   resize() {
-    let e = Math.min(devicePixelRatio, this.quality === `high` ? 1.5 : this.quality === `medium` ? 1.25 : 1),
-      t = this.canvas.clientWidth || innerWidth,
-      n = this.canvas.clientHeight || innerHeight;
+    const baseRatio = Math.min(globalThis.devicePixelRatio || 1, this.quality === `high` ? 1.5 : this.quality === `medium` ? 1.25 : 1);
+    const e = Math.max(0.5, baseRatio * this.resolutionScale.scale);
+    const t = this.canvas.clientWidth || innerWidth;
+    const n = this.canvas.clientHeight || innerHeight;
+    this.renderPixelRatio = e;
     (this.gl.setPixelRatio(e),
       this.gl.setSize(t, n, !1),
       this.composer?.setPixelRatio(e),
@@ -893,6 +913,9 @@ export var uO = class {
       this.camera.updateProjectionMatrix());
   }
   render() {
+    const now = performance.now();
+    if (this.lastRenderAt > 0 && this.resolutionScale.sample(now - this.lastRenderAt)) this.resize();
+    this.lastRenderAt = now;
     this.composer ? this.composer.render() : this.gl.render(this.scene, this.camera);
   }
 };
