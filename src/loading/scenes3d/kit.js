@@ -343,6 +343,7 @@ export function createPerson({
 } = {}) {
   const group = new THREE.Group();
   const body = new THREE.Group();
+  body.name = 'person-body';
   group.add(body);
   const skinMat = standard(skin, { roughness: 0.72 });
   const hairMat = standard(hair, { roughness: 0.85 });
@@ -358,6 +359,7 @@ export function createPerson({
   addCylinder(body, 0.062, 0.11, skinMat, [0, 1.57, 0]);
 
   const head = new THREE.Group();
+  head.name = 'person-head';
   head.position.set(0, 1.73, 0);
   body.add(head);
   addSphere(head, 0.165, skinMat, [0, 0, 0], [0.95, 1.05, 0.98]);
@@ -379,39 +381,50 @@ export function createPerson({
   }
 
   const armL = new THREE.Group();
+  armL.name = 'person-armL';
   armL.position.set(-0.29 * build, 1.46, 0);
   body.add(armL);
   addCapsule(armL, 0.075, 0.5, jacketMat, [0, -0.3, 0]);
   addSphere(armL, 0.07, skinMat, [0, -0.62, 0]);
   const armR = new THREE.Group();
+  armR.name = 'person-armR';
   armR.position.set(0.29 * build, 1.46, 0);
   body.add(armR);
   addCapsule(armR, 0.075, 0.5, jacketMat, [0, -0.3, 0]);
   addSphere(armR, 0.07, skinMat, [0, -0.62, 0]);
 
-  const legL = new THREE.Group();
-  legL.position.set(-0.115 * build, 0.92, 0);
-  body.add(legL);
-  addCapsule(legL, 0.086, 0.72, pantsMat, [0, -0.42, 0]);
-  addRoundedBox(legL, 0.175, 0.105, 0.32, 0.045, shoeMat, [0, -0.875, 0.055]);
-  const legR = new THREE.Group();
-  legR.position.set(0.115 * build, 0.92, 0);
-  body.add(legR);
-  addCapsule(legR, 0.086, 0.72, pantsMat, [0, -0.42, 0]);
-  addRoundedBox(legR, 0.175, 0.105, 0.32, 0.045, shoeMat, [0, -0.875, 0.055]);
+  // Legs have a hinged knee so people can walk naturally and sit down.
+  const makeLeg = (x, side) => {
+    const leg = new THREE.Group();
+    leg.name = `person-leg${side}`;
+    leg.position.set(x, 0.92, 0);
+    body.add(leg);
+    addCapsule(leg, 0.088, 0.26, pantsMat, [0, -0.2, 0]);
+    const knee = new THREE.Group();
+    knee.name = `person-knee${side}`;
+    knee.position.set(0, -0.44, 0);
+    leg.add(knee);
+    addCapsule(knee, 0.08, 0.26, pantsMat, [0, -0.2, 0]);
+    addRoundedBox(knee, 0.175, 0.105, 0.32, 0.045, shoeMat, [0, -0.43, 0.055]);
+    return { leg, knee };
+  };
+  const { leg: legL, knee: kneeL } = makeLeg(-0.115 * build, 'L');
+  const { leg: legR, knee: kneeR } = makeLeg(0.115 * build, 'R');
 
-  group.userData = { body, head, armL, armR, legL, legR, torso: body, mouth, materials: [skinMat, hairMat, jacketMat, pantsMat, shoeMat, shirtMat, eyeMat] };
+  group.userData = { body, head, armL, armR, legL, legR, kneeL, kneeR, torso: body, mouth, materials: [skinMat, hairMat, jacketMat, pantsMat, shoeMat, shirtMat, eyeMat] };
   if (fold !== 1) {
     // Small stoop for the elderly couple; rotation is applied around the hips.
     body.rotation.x = fold;
   }
-  return { group, body, head, armL, armR, legL, legR, mouth, materials: group.userData.materials };
+  return { group, body, head, armL, armR, legL, legR, kneeL, kneeR, mouth, materials: group.userData.materials };
 }
 
 export function poseWalk(rig, phase, amount = 0.55, run = false) {
   const swing = Math.sin(phase);
   rig.legL.rotation.x = swing * amount * (run ? 1.25 : 1);
   rig.legR.rotation.x = -swing * amount * (run ? 1.25 : 1);
+  if (rig.kneeL) rig.kneeL.rotation.x = Math.max(0, swing) * amount * (run ? 1.5 : 1.0);
+  if (rig.kneeR) rig.kneeR.rotation.x = Math.max(0, -swing) * amount * (run ? 1.5 : 1.0);
   rig.armL.rotation.x = -swing * amount * (run ? 1.35 : 0.8);
   rig.armR.rotation.x = swing * amount * (run ? 1.35 : 0.8);
   rig.body.position.y = (run ? 0.07 : 0.025) * Math.abs(Math.cos(phase));
@@ -423,11 +436,23 @@ export function poseIdle(rig, time, phase = 0, amount = 1) {
   rig.body.rotation.x = 0;
   rig.legL.rotation.x = 0;
   rig.legR.rotation.x = 0;
+  if (rig.kneeL) rig.kneeL.rotation.x = 0;
+  if (rig.kneeR) rig.kneeR.rotation.x = 0;
   rig.armL.rotation.x = Math.sin(time * 1.2 + phase) * 0.035 * amount;
   rig.armR.rotation.x = Math.sin(time * 1.2 + phase + 1.1) * 0.035 * amount;
   rig.armL.rotation.z = 0;
   rig.armR.rotation.z = 0;
   rig.head.rotation.y = Math.sin(time * 0.6 + phase) * 0.08 * amount;
+}
+
+/** Pose one leg: thigh swings forward and the knee bends back like a hinge. */
+export function setLeg(rig, side, { forward = 0, bend = 0, out = 0 } = {}) {
+  const leg = side === 'right' ? rig.legR : rig.legL;
+  const knee = side === 'right' ? rig.kneeR : rig.kneeL;
+  const direction = side === 'right' ? 1 : -1;
+  leg.rotation.x = -forward;
+  leg.rotation.z = direction * out;
+  if (knee) knee.rotation.x = bend;
 }
 
 export function setArm(rig, side, { raise = 0, forward = 0, bend = 0, out = 0 } = {}) {

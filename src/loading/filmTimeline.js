@@ -11,12 +11,13 @@ const scene = (id, name, caption, accent, pan) => Object.freeze({
 });
 
 // Original code-built 3D loading film. Every scene is a live Three.js world
-// built from primitives: no photo, still-image or video-file assets are loaded.
+// built from primitives, and Curb Pickup loads the same 3D Cybercab model as
+// the in-game robotaxi: no photo, still-image or video-file assets are loaded.
 export const FILM_SCENES = Object.freeze([
   scene(
     'cybercab-pickup',
     'Curb Pickup',
-    'A late-night rider waits as a driverless cybercab glides in, then steps inside.',
+    'A late-night rider hails the gold Cybercab across the street, climbs in and sits back as it drives off.',
     '#67e8d5',
     [1.1, -0.35],
   ),

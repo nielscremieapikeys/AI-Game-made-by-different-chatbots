@@ -11,6 +11,9 @@ import {
 import { FILM_SCENE_BUILDERS, buildFilmScene } from '../src/loading/filmScenes.js';
 import { FILM_REDUCED_FRAMES } from '../src/loading/filmCinematicPlayer.js';
 import { createLoadingScreen } from '../src/loading/loadingScreen.js';
+import * as THREE from 'three';
+import { CYBERCAB_DIMENSIONS, createFilmCybercab } from '../src/loading/scenes3d/cybercabAsset.js';
+import { createPerson, setLeg } from '../src/loading/scenes3d/kit.js';
 
 function fakeRootWithCaption() {
   const elements = new Map();
@@ -124,7 +127,7 @@ test('3D scenes animate geometry and camera in real perspective at multiple mome
   }
 });
 
-test('3D story scenes use primitives only and contain the requested actions without media assets', async () => {
+test('3D story scenes use primitives only and contain the requested actions without image or video assets', async () => {
   const files = [
     '../src/loading/filmScenes.js',
     '../src/loading/scenes3d/kit.js',
@@ -135,8 +138,15 @@ test('3D story scenes use primitives only and contain the requested actions with
   ];
   const sources = await Promise.all(files.map((file) => readFile(new URL(file, import.meta.url), 'utf8')));
   const all = sources.join('\n');
-  assert.doesNotMatch(all, /\.(png|jpe?g|webp|gif|mp4|webm|mov|glb|gltf|hdr|exr)\b/i, 'scene code must not reference media files');
+  assert.doesNotMatch(all, /\.(png|jpe?g|webp|gif|mp4|webm|mov|glb|gltf|hdr|exr)\b/i, 'scene code must not reference image or video files');
   assert.doesNotMatch(all, /new\s+Image\s*\(|createElement\(\s*['"]img['"]\s*\)|TextureLoader|CanvasTexture|getContext\(\s*['"]2d['"]/);
+  const assetSource = await readFile(new URL('../src/loading/scenes3d/cybercabAsset.js', import.meta.url), 'utf8');
+  assert.match(assetSource, /GLTFLoader/);
+  assert.match(assetSource, /aurum_cab\.glb/, 'the film loads the same Cybercab GLB as the in-game robotaxi');
+  assert.match(assetSource, /CYBERCAB_MODEL_URL = '\.\/assets\/cybercab\/models\/aurum_cab\.glb'/);
+  assert.equal((assetSource.match(/loadAsync\(/g) || []).length, 1, 'only the one in-game Cybercab GLB is loaded');
+  assert.doesNotMatch(assetSource, /\.(png|jpe?g|webp|gif|mp4|webm|mov|gltf|hdr|exr)\b/i);
+  assert.match(all, /createFilmCybercab\(/);
   assert.match(all, /from 'three'/);
   assert.match(all, /RoundedBoxGeometry/);
   assert.match(all, /new THREE\.PerspectiveCamera/);
@@ -152,6 +162,137 @@ test('3D story scenes use primitives only and contain the requested actions with
     'the old photo stills folder must be gone');
   await assert.rejects(access(new URL('../src/loading/scenes', import.meta.url)),
     'the old 2D canvas scene folder must be gone');
+});
+
+function fakeCybercabTemplate() {
+  const root = new THREE.Group();
+  root.name = 'Cybercab_Root';
+  const gold = new THREE.MeshStandardMaterial({ name: 'M_Cybercab_GoldPaint' });
+  const glass = new THREE.MeshStandardMaterial({ name: 'M_Cybercab_Glass', transparent: true, opacity: 0.58 });
+  const front = new THREE.MeshStandardMaterial({ name: 'M_Cybercab_FrontLED', emissive: 0xffffff });
+  const rear = new THREE.MeshStandardMaterial({ name: 'M_Cybercab_RearLED', emissive: 0xff1f3a });
+  const addGroupMesh = (name, size, position, material) => {
+    const group = new THREE.Group();
+    group.name = name;
+    group.position.set(...position);
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(...size), material));
+    root.add(group);
+    return group;
+  };
+  addGroupMesh('Cybercab_Body', [4.44, 1.06, 1.86], [0.02, 0.86, 0], gold);
+  addGroupMesh('CabinGlass', [1.72, 0.3, 1.6], [0.2, 1.25, 0], glass);
+  addGroupMesh('FrontLED', [0.04, 0.1, 1.2], [2.25, 0.76, 0], front);
+  addGroupMesh('RearLED', [0.04, 0.1, 1.2], [-2.2, 0.76, 0], rear);
+  // Same node names and axes as aurum_cab.glb: Door_L sits on source -Z.
+  for (const [name, z] of [['Door_L', -0.872], ['Door_R', 0.872]]) {
+    const door = new THREE.Group();
+    door.name = name;
+    door.position.set(0.91, 0.86, z);
+    const side = Math.sign(z);
+    const skin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.86, 0.12), gold);
+    skin.position.set(-0.76, -0.25, side * 0.02);
+    const window = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.36, 0.1), glass);
+    window.position.set(-0.76, 0.2, side * 0.05);
+    door.add(skin, window);
+    root.add(door);
+  }
+  for (const [name, x, z] of [
+    ['Wheel_FL', 1.36, -0.815], ['Wheel_FR', 1.36, 0.815],
+    ['Wheel_RL', -1.36, -0.815], ['Wheel_RR', -1.36, 0.815],
+  ]) {
+    addGroupMesh(name, [0.7, 0.7, 0.24], [x, 0.355, z], gold);
+  }
+  return root;
+}
+
+test('Curb Pickup uses the in-game Cybercab model, a roof-hinged door and an animated sit-in from across the street', () => {
+  assert.deepEqual(CYBERCAB_DIMENSIONS, { width: 1.95, height: 1.22, length: 4.5 });
+  const template = fakeCybercabTemplate();
+  const model = createFilmCybercab(template);
+  assert.ok(model, 'the game Cybercab template must normalize');
+  assert.equal(model.hasGameModel, true);
+  assert.equal(model.wheels.length, 4);
+  assert.equal(model.frontLights.length, 1);
+  assert.equal(model.rearLights.length, 1);
+
+  const bounds = new THREE.Box3().setFromObject(model.group);
+  const size = bounds.getSize(new THREE.Vector3());
+  assert.ok(Math.abs(size.x - 4.5) < 0.01, `Cybercab length should be 4.5 m, got ${size.x}`);
+  assert.ok(Math.abs(size.y - 1.22) < 0.01, `Cybercab height should be 1.22 m, got ${size.y}`);
+  assert.ok(Math.abs(size.z - 1.95) < 0.01, `Cybercab width should be 1.95 m, got ${size.z}`);
+  assert.ok(Math.abs(bounds.min.y) < 0.01, 'Cybercab tyres must rest on the road at y=0');
+
+  // The camera-side Door_L mesh is moved onto a roof-edge pivot for a gull-wing lift.
+  const cameraDoor = model.doors.find((door) => door.name === 'Door_L');
+  assert.ok(cameraDoor, 'Door_L must exist');
+  const rawLeftDoor = model.group.getObjectByName('Door_L');
+  assert.notEqual(rawLeftDoor, cameraDoor.node);
+  assert.equal(rawLeftDoor.parent, cameraDoor.node);
+  assert.ok(cameraDoor.node.position.y > 1, 'door hinge sits at the roof edge');
+  assert.ok(cameraDoor.node.position.z > 0.6, 'Door_L is on the camera side of the car');
+  const materials = new Set();
+  model.group.traverse((node) => {
+    if (!node.isMesh) return;
+    for (const material of (Array.isArray(node.material) ? node.material : [node.material])) materials.add(material);
+  });
+  assert.ok([...materials].every((material) => material.userData.filmEnvironment === true),
+    'only the Cybercab material clones receive the studio environment');
+
+  // Hinged knee rig used by the sit-in animation.
+  const rig = createPerson();
+  setLeg(rig, 'right', { forward: 1.25, bend: 2.35 });
+  assert.ok(Math.abs(rig.legR.rotation.x + 1.25) < 1e-6);
+  assert.ok(Math.abs(rig.kneeR.rotation.x - 2.35) < 1e-6);
+  assert.ok(rig.kneeL && rig.kneeR, 'both legs have knees');
+
+  const built = buildFilmScene('cybercab-pickup');
+  const rider = built.scene.getObjectByName('film-rider');
+  const car = built.scene.getObjectByName('film-cybercab');
+  assert.ok(rider && car, 'scene exposes the named car and rider groups');
+
+  // The camera stands on the opposite pavement and looks across the road.
+  built.update({ time: 0.8, progress: 0.2, aspect: 16 / 9 });
+  assert.ok(built.camera.position.z > 6, 'camera must sit on the opposite side of the street');
+  const view = built.camera.getWorldDirection(new THREE.Vector3());
+  assert.ok(view.z < -0.85, 'camera must look across the road toward the far pavement');
+  assert.ok(rider.position.z < -5.5, 'rider waits on the far pavement');
+  const waitingKnee = rider.getObjectByName('person-kneeR').rotation.x;
+  assert.ok(Math.abs(waitingKnee) < 0.1, 'knees are straight while waiting');
+
+  assert.equal(typeof built.attachCybercab, 'function');
+  assert.equal(built.attachCybercab(template), true);
+  assert.equal(built.hasInGameCybercab(), true);
+  assert.equal(built.attachCybercab(template), false, 'the in-game Cybercab must attach only once');
+
+  built.update({ time: 4.4, progress: 0.49, aspect: 16 / 9 });
+  built.scene.updateMatrixWorld(true);
+  const carCenter = new THREE.Box3().setFromObject(car).getCenter(new THREE.Vector3());
+  assert.ok(carCenter.z < -3.5, 'car is parked on the far side of the street');
+  assert.ok(built.camera.position.z - carCenter.z > 9, 'camera views the car from across the street');
+  const glbDoor = car.getObjectByName('Door_L');
+  const doorPivot = glbDoor.parent;
+  assert.ok(doorPivot.rotation.x < -1.5, 'camera-side door lifts open');
+  const openDoor = new THREE.Box3().setFromObject(glbDoor);
+  assert.ok(openDoor.max.y > 1.25, 'the open door rises above the roof');
+  assert.ok(openDoor.max.z - carCenter.z > 1, 'the open door reaches outward toward the street');
+
+  // Rider walks around the nose to the camera-side door, steps in and sits.
+  built.update({ time: 3.2, progress: 0.52, aspect: 16 / 9 });
+  assert.ok(rider.position.z > -3.3, 'rider walks around the front to the street-side door');
+  built.update({ time: 6.5, progress: 0.72, aspect: 16 / 9 });
+  assert.ok(rider.position.y < -0.1, 'rider lowers into the seat of the low cabin');
+  assert.ok(rider.position.z < -3.6 && rider.position.z > -4.2, 'rider sits inside the car');
+  const legR = rider.getObjectByName('person-legR');
+  const kneeR = rider.getObjectByName('person-kneeR');
+  assert.ok(legR.rotation.x < -1.1, 'thighs swing forward into the footwell');
+  assert.ok(kneeR.rotation.x > 2.2, 'knees fold so the feet stay inside');
+
+  const seatedX = rider.position.x;
+  built.update({ time: 8.6, progress: 0.96, aspect: 16 / 9 });
+  assert.equal(rider.visible, true, 'rider stays visible in the departing car');
+  assert.ok(rider.position.x > seatedX + 2, 'seated rider travels with the departing car');
+  assert.ok(car.position.x > 5, 'Cybercab drives off to the right');
+  assert.ok(Math.abs(doorPivot.rotation.x) < 0.05, 'door closes before departure');
 });
 
 test('film timeline loops and crossfades without a motion jump at the cut', () => {
@@ -206,6 +347,11 @@ test('loading screen shows captions and the film player uses WebGL 3D instead of
   assert.match(player, /dispose\(\)/);
   assert.match(player, /prefers-reduced-motion/);
   assert.match(player, /forceContextLoss/);
+  assert.match(player, /PMREMGenerator/);
+  assert.match(player, /loadCybercabTemplate/);
+  assert.match(player, /applyEnvironment/);
+  assert.match(player, /attachCybercab/);
+  assert.match(player, /assets:\s*\{\s*cybercab:/);
   assert.doesNotMatch(player, /getContext\(\s*['"]2d['"]\s*\)|createElement\('img'\)|new Image|\.(jpe?g|png|webp|mp4|webm)['"]/i);
   assert.doesNotMatch(player, /buildWorld|viceCity|viceInteriors|Game\.js/);
 

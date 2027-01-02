@@ -4,9 +4,10 @@ import { createParkPond } from './scenes3d/parkPond.js';
 import { createCasinoFloor } from './scenes3d/casinoFloor.js';
 
 /**
- * Every loading film scene is a real 3D Three.js world built entirely from code:
+ * Every loading film scene is a real 3D Three.js world built from code:
  * boxes, rounded boxes, spheres, cylinders, capsules, cones, tori and extruded
- * block-letter signs. No image, font, video or audio assets are loaded.
+ * block-letter signs. Curb Pickup also loads the in-game Cybercab GLB model.
+ * No image, font, video or audio assets are loaded.
  */
 export const FILM_SCENE_BUILDERS = Object.freeze({
   'cybercab-pickup': createCybercabPickup,

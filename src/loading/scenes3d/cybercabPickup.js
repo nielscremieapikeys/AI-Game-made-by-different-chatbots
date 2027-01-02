@@ -5,7 +5,6 @@ import {
   addCapsule,
   addCylinder,
   addHalo,
-  addPlane,
   addRoundedBox,
   addShadowBlob,
   addSky,
@@ -16,20 +15,36 @@ import {
   createPalm,
   createPerson,
   easeInCubic,
+  easeInOut,
   easeOutCubic,
   frameCamera,
   glow,
   lerp,
   poseIdle,
   poseWalk,
-  pulse,
   seeded,
   seg,
   setArm,
-  smoothSeg,
+  setLeg,
   smooth,
+  smoothSeg,
   standard,
 } from './kit.js';
+import { createFilmCybercab } from './cybercabAsset.js';
+
+const CAR_Z = -4.28;
+const CAR_REST_X = -0.3;
+const CAR_ENTER_X = -12.5;
+const CAR_DEPART_DISTANCE = 25;
+const FAR_CURB_Z = -5.52;
+const NEAR_CURB_Z = 5.52;
+const RIDER_SCALE = 0.8;
+const SEATED_SCALE = 0.74;
+const SEATED_Y = -0.24;
+const SEAT_LOCAL = { x: -0.18, z: 0.34 };
+const DOOR_STAND = { x: CAR_REST_X + 0.22, z: CAR_Z + 1.36 };
+const GLB_DOOR_ANGLE = 2.05;
+const GLB_DOOR_SIGN = -1;
 
 function createWheel(radius, tireMat, rimMat) {
   const wheel = new THREE.Group();
@@ -42,156 +57,185 @@ function createWheel(radius, tireMat, rimMat) {
   return wheel;
 }
 
-function createCybercab() {
+// Primitive stand-in shown for the first frames while the in-game Cybercab
+// GLB is loading, and kept as a fallback if that asset cannot load.
+function createFallbackCybercab() {
   const car = new THREE.Group();
-  const bodyMat = standard(0xd7e8e4, { metalness: 0.42, roughness: 0.3 });
+  const bodyMat = standard(0xc49a58, { metalness: 0.55, roughness: 0.28 });
   const darkMat = standard(0x0b1920, { metalness: 0.55, roughness: 0.42 });
   const glassMat = standard(0x071a24, { metalness: 0.9, roughness: 0.1 });
   const tireMat = standard(0x05090c, { roughness: 0.92 });
   const rimMat = standard(0xb6c8c7, { metalness: 0.8, roughness: 0.26 });
-  const accentMat = glow(0x55e0d4, 2.1);
+  const accentMat = glow(0xffd28a, 2.0);
   const headMat = glow(0xe9fffb, 3.4);
   const tailMat = glow(0xff3c55, 2.6);
-  const seatMat = standard(0xb98560, { roughness: 0.8 });
+  const seatMat = standard(0x6e5c4e, { roughness: 0.8 });
 
   const wheels = [];
-  for (const [x, z] of [[1.14, 0.83], [1.14, -0.83], [-1.14, 0.83], [-1.14, -0.83]]) {
+  for (const [x, z] of [[1.38, 0.86], [1.38, -0.86], [-1.38, 0.86], [-1.38, -0.86]]) {
     const wheel = createWheel(0.36, tireMat, rimMat);
     wheel.position.set(x, 0.38, z);
     car.add(wheel);
     wheels.push(wheel);
   }
 
-  // Sleek pod hull and bubble canopy give the robotaxi its own silhouette.
-  const hull = addCapsule(car, 0.62, 2.45, bodyMat, [0, 0.72, 0], [0, 0, Math.PI / 2]);
+  const hull = addCapsule(car, 0.62, 3.0, bodyMat, [0, 0.72, 0], [0, 0, Math.PI / 2]);
   hull.scale.set(0.72, 1, 1.38);
-  addRoundedBox(car, 3.32, 0.2, 1.6, 0.08, darkMat, [0, 0.36, 0]);
-  const canopy = addCapsule(car, 0.5, 1.35, glassMat, [-0.15, 1.12, 0], [0, 0, Math.PI / 2]);
+  addRoundedBox(car, 4.2, 0.2, 1.7, 0.08, darkMat, [0, 0.36, 0]);
+  const canopy = addCapsule(car, 0.5, 1.7, glassMat, [-0.15, 1.1, 0], [0, 0, Math.PI / 2]);
   canopy.scale.set(0.68, 1, 1.28);
-  addRoundedBox(car, 1.25, 0.09, 0.86, 0.04, bodyMat, [-0.22, 1.47, 0]);
-  // Dark door aperture on the camera side with a warm seat inside.
-  addRoundedBox(car, 1.42, 0.54, 0.34, 0.12, darkMat, [-0.16, 1.02, 0.7]);
-  addRoundedBox(car, 0.34, 0.52, 0.22, 0.1, seatMat, [-0.28, 1.04, 0.78], [-0.12, 0, 0]);
-  addRoundedBox(car, 0.44, 0.12, 0.3, 0.05, seatMat, [-0.18, 0.84, 0.78]);
-  addRoundedBox(car, 0.32, 0.5, 0.2, 0.09, seatMat, [-0.28, 1.04, 0.2], [-0.12, 0, 0]);
-  const interiorLight = new THREE.PointLight(0xffc27d, 1, 4.2, 2);
-  interiorLight.position.set(-0.05, 1.23, 0.72);
-  car.add(interiorLight);
+  addRoundedBox(car, 1.3, 0.09, 0.9, 0.04, bodyMat, [-0.22, 1.42, 0]);
+  addRoundedBox(car, 1.45, 0.54, 0.34, 0.12, darkMat, [-0.16, 1.02, 0.72]);
+  addRoundedBox(car, 0.34, 0.52, 0.22, 0.1, seatMat, [-0.28, 1.04, 0.8], [-0.12, 0, 0]);
+  addRoundedBox(car, 0.44, 0.12, 0.3, 0.05, seatMat, [-0.18, 0.84, 0.8]);
 
-  // Gull-wing door on the camera side, hinged along the roof edge.
   const doorPivot = new THREE.Group();
   doorPivot.position.set(-0.56, 1.29, 0.865);
   car.add(doorPivot);
   addRoundedBox(doorPivot, 1.14, 0.56, 0.075, 0.065, bodyMat, [0.56, -0.28, 0]);
   addBox(doorPivot, 0.7, 0.27, 0.085, glassMat, [0.6, -0.135, 0]);
   addBox(doorPivot, 0.94, 0.035, 0.09, accentMat, [0.57, -0.5, 0]);
-  addBox(doorPivot, 0.2, 0.035, 0.11, standard(0x1e3a42, { metalness: 0.6, roughness: 0.3 }), [0.95, -0.34, 0.01]);
 
-  // Roof sensor pod and accent trim.
-  addCylinder(car, 0.15, 0.11, darkMat, [-0.12, 1.6, 0]);
-  addTorus(car, 0.105, 0.022, accentMat, [-0.12, 1.66, 0], [Math.PI / 2, 0, 0]);
-  addBox(car, 2.7, 0.04, 0.025, accentMat, [0, 0.58, 0.86]);
-  addBox(car, 2.7, 0.04, 0.025, accentMat, [0, 0.58, -0.86]);
-
-  // Front and rear light bars.
-  addBox(car, 0.07, 0.1, 1.14, headMat, [1.86, 0.76, 0]);
-  addBox(car, 0.07, 0.1, 1.18, tailMat, [-1.87, 0.76, 0]);
-  addBox(car, 0.06, 0.04, 0.46, glow(0xffd7a3, 2), [-1.88, 1.04, 0.38]);
-  addHalo(car, 0xdcfffa, 0.5, [1.94, 0.76, 0], 0.22);
-
-  const shadow = addShadowBlob(car, 0, 0, 2.1, 0.45, 0.018, 0.42);
-  shadow.renderOrder = 1;
-
-  // Real forward spotlight throws headlight pools onto the wet road.
-  const headlight = new THREE.SpotLight(0xe7fffb, 36, 22, 0.42, 0.65, 1.4);
-  headlight.position.set(1.9, 0.8, 0);
-  car.add(headlight);
-  const headlightTarget = new THREE.Object3D();
-  headlightTarget.position.set(10, 0.1, 0);
-  car.add(headlightTarget);
-  headlight.target = headlightTarget;
-
-  car.userData = { wheels, doorPivot, doorMat: doorPivot, interiorLight, headlight, tailMat, headMat };
+  addCylinder(car, 0.15, 0.11, darkMat, [-0.12, 1.56, 0]);
+  addTorus(car, 0.105, 0.022, accentMat, [-0.12, 1.62, 0], [Math.PI / 2, 0, 0]);
+  addBox(car, 3.7, 0.04, 0.025, accentMat, [0, 0.58, 0.88]);
+  addBox(car, 3.7, 0.04, 0.025, accentMat, [0, 0.58, -0.88]);
+  addBox(car, 0.07, 0.1, 1.14, headMat, [2.13, 0.76, 0]);
+  addBox(car, 0.07, 0.1, 1.18, tailMat, [-2.13, 0.76, 0]);
+  car.userData = { wheels, doorPivot, tailMat, headMat };
   return car;
+}
+
+function buildRiderPath() {
+  const points = [
+    { x: 2.75, z: -6.05, y: 0.14 },
+    { x: 2.72, z: FAR_CURB_Z, y: 0.14 },
+    { x: 2.62, z: -3.62, y: 0 },
+    { x: 2.18, z: -2.95, y: 0 },
+    { x: DOOR_STAND.x, z: DOOR_STAND.z, y: 0 },
+  ];
+  const segments = [];
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    const from = points[index - 1];
+    const to = points[index];
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    const length = Math.hypot(dx, dz);
+    segments.push({ from, to, length, start: total, yaw: Math.atan2(dx, dz) });
+    total += length;
+  }
+  return { segments, total };
+}
+
+const RIDER_PATH = buildRiderPath();
+
+function sampleRiderPath(t) {
+  const distance = clamp01(t) * RIDER_PATH.total;
+  let index = RIDER_PATH.segments.findIndex((item) => distance <= item.start + item.length);
+  if (index < 0) index = RIDER_PATH.segments.length - 1;
+  const item = RIDER_PATH.segments[index];
+  const local = Math.max(0, Math.min(item.length, distance - item.start));
+  const ratio = item.length > 0 ? local / item.length : 1;
+  let yaw = item.yaw;
+  const blend = 0.3;
+  if (local < blend && index > 0) {
+    yaw = lerp(RIDER_PATH.segments[index - 1].yaw, item.yaw, smooth(local / blend));
+  } else if (item.length - local < blend && index < RIDER_PATH.segments.length - 1) {
+    yaw = lerp(item.yaw, RIDER_PATH.segments[index + 1].yaw, smooth(1 - (item.length - local) / blend));
+  }
+  return {
+    x: lerp(item.from.x, item.to.x, ratio),
+    z: lerp(item.from.z, item.to.z, ratio),
+    y: lerp(item.from.y, item.to.y, ratio),
+    yaw,
+    distance,
+  };
 }
 
 export function createCybercabPickup() {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x0b2630, 0.016);
-  addSky(scene, { top: 0x05111d, horizon: 0xe09a68, bottom: 0x041018 });
+  scene.fog = new THREE.FogExp2(0x0b2630, 0.014);
+  addSky(scene, { top: 0x05111d, horizon: 0xe39c69, bottom: 0x041018 });
 
-  const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 140);
+  const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 160);
 
-  const hemi = new THREE.HemisphereLight(0xa6dbe4, 0x2b1c1d, 1.55);
+  const hemi = new THREE.HemisphereLight(0x8fc9d6, 0x24171a, 0.95);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffc184, 2.6);
-  key.position.set(-7, 9, 9);
+  const key = new THREE.DirectionalLight(0xffbe7f, 1.75);
+  key.position.set(-6, 9, 9);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x52d5ce, 1.9);
+  const rim = new THREE.DirectionalLight(0x52d5ce, 1.35);
   rim.position.set(8, 6, -7);
   scene.add(rim);
 
-  // Low sun and soft halo above the skyline.
-  addSphere(scene, 2.3, glow(0xffd89e, 2.6), [10.5, 6.2, -34]);
-  addHalo(scene, 0xffc47f, 6.5, [10.5, 6.2, -34], 0.14);
+  // Warm sunset glow rising behind the hotel roofline.
+  addHalo(scene, 0xffb16f, 8.5, [6.2, 5.4, -26], 0.11, [1.5, 0.75, 1]);
 
-  // Road and raised sidewalk.
-  const roadMat = standard(0x0c1b24, { metalness: 0.55, roughness: 0.3 });
-  const sidewalkMat = standard(0x384b54, { roughness: 0.86 });
-  addBox(scene, 70, 0.2, 12.2, roadMat, [0, -0.1, -1.9]);
-  addBox(scene, 70, 0.28, 5.6, sidewalkMat, [0, 0, 7]);
-  addBox(scene, 70, 0.2, 0.24, standard(0x5b7078, { roughness: 0.75 }), [0, 0.04, 4.16]);
-  addBox(scene, 70, 0.025, 0.08, glow(0x6fdfd4, 1.0), [0, 0.145, 4.37]);
-
-  // Lane dashes and pavement seams.
-  for (let index = 0; index < 15; index += 1) {
-    addBox(scene, 1.25, 0.02, 0.1, glow(0xe4d9bd, 0.65), [-18 + index * 2.7, 0.012, -0.8]);
+  // Street layout seen from the opposite pavement: road in the foreground,
+  // the far pavement and the hotel row behind the car.
+  const roadMat = standard(0x07151e, { metalness: 0.35, roughness: 0.55 });
+  const sidewalkMat = standard(0x24363f, { roughness: 0.86 });
+  const curbMat = standard(0x455a64, { roughness: 0.75 });
+  addBox(scene, 84, 0.2, 11.04, roadMat, [0, -0.1, 0]);
+  addBox(scene, 84, 0.28, 3.1, sidewalkMat, [0, 0, -7.07]);
+  addBox(scene, 84, 0.2, 0.24, curbMat, [0, 0.04, FAR_CURB_Z]);
+  addBox(scene, 84, 0.025, 0.07, glow(0x6fdfd4, 0.95), [0, 0.145, FAR_CURB_Z + 0.22]);
+  addBox(scene, 84, 0.28, 3.2, sidewalkMat, [0, 0, 7.06]);
+  addBox(scene, 84, 0.2, 0.24, curbMat, [0, 0.04, NEAR_CURB_Z]);
+  // Near pavement seams (foreground frame marker).
+  for (let index = 0; index < 14; index += 1) {
+    addBox(scene, 0.045, 0.01, 2.9, basic(0x15262d), [-16 + index * 2.6, 0.146, 7.0]);
   }
-  for (let index = 0; index < 13; index += 1) {
-    addBox(scene, 0.045, 0.01, 4.9, basic(0x15262d), [-15 + index * 2.6, 0.146, 6.9]);
-  }
-  addBox(scene, 70, 0.01, 0.05, basic(0x1c2e35), [0, 0.146, 6.4]);
+  addBox(scene, 84, 0.01, 0.05, basic(0x1c2e35), [0, 0.146, 6.55]);
 
-  // Wet-road reflections from the hotel lights.
+  // Parking edge line and two dashed lane lines across the wet street.
+  addBox(scene, 58, 0.018, 0.09, glow(0xe4d9bd, 0.5), [0, 0.011, -2.62]);
+  for (let index = 0; index < 17; index += 1) {
+    addBox(scene, 1.4, 0.02, 0.1, glow(0xe4d9bd, 0.65), [-21 + index * 2.75, 0.012, 0.55]);
+    addBox(scene, 1.4, 0.02, 0.1, glow(0xe4d9bd, 0.45), [-19.7 + index * 2.75, 0.012, 3.25]);
+  }
+
+  // Wet-road reflections of the hotel signs and lamps.
   const reflectionColors = [0xffcd88, 0xff8f7a, 0x5fd8d0, 0xffb16f];
-  for (let index = 0; index < 12; index += 1) {
+  for (let index = 0; index < 16; index += 1) {
     const color = reflectionColors[index % reflectionColors.length];
-    const material = basic(color, { transparent: true, opacity: 0.09 + seeded(index + 4) * 0.07, blending: THREE.AdditiveBlending, depthWrite: false });
-    addBox(scene, 0.28 + seeded(index + 8) * 0.5, 0.012, 2.2 + seeded(index + 2) * 3.4, material, [-11 + index * 2.05, 0.011, 1.6 + seeded(index + 7) * 1.5]);
+    const material = basic(color, { transparent: true, opacity: 0.045 + seeded(index + 4) * 0.045, blending: THREE.AdditiveBlending, depthWrite: false });
+    addBox(scene, 0.18 + seeded(index + 8) * 0.3, 0.012, 1.8 + seeded(index + 2) * 2.6, material, [-12 + index * 1.65, 0.012, -1.2 + seeded(index + 7) * 4.4]);
   }
 
-  // Art-deco hotel row behind the street.
+  // Art-deco hotel row behind the far pavement.
   const buildings = [
-    { x: -9.7, w: 4.4, h: 8.6, depth: 3.2, color: 0x173b46, trim: 0x3b7c80, accent: 0xff8a76, cols: 5, rows: 7, seed: 3 },
-    { x: -5.0, w: 3.6, h: 6.4, depth: 2.8, color: 0x2c3340, trim: 0x627486, accent: 0x66e6d8, cols: 4, rows: 5, seed: 17 },
-    { x: -0.2, w: 3.7, h: 7.4, depth: 3.0, color: 0x1a3440, trim: 0x4d7f8d, accent: 0xffc27a, cols: 4, rows: 6, seed: 31 },
-    { x: 4.8, w: 4.0, h: 9.2, depth: 3.2, color: 0x2b3a45, trim: 0x6f8f9a, accent: 0xff8fa3, cols: 5, rows: 8, seed: 47 },
-    { x: 10.1, w: 4.6, h: 7.0, depth: 3.2, color: 0x1b3c46, trim: 0x4a8b91, accent: 0x7fe8dd, cols: 5, rows: 6, seed: 61 },
+    { x: -9.8, w: 4.4, h: 5.8, depth: 3.2, color: 0x173b46, trim: 0x3b7c80, accent: 0xff8a76, cols: 5, rows: 5, seed: 3 },
+    { x: -5.1, w: 3.6, h: 4.8, depth: 2.8, color: 0x2c3340, trim: 0x627486, accent: 0x66e6d8, cols: 4, rows: 4, seed: 17 },
+    { x: -0.2, w: 3.9, h: 5.6, depth: 3.0, color: 0x1a3440, trim: 0x4d7f8d, accent: 0xffc27a, cols: 4, rows: 5, seed: 31 },
+    { x: 4.9, w: 4.1, h: 6.1, depth: 3.2, color: 0x2b3a45, trim: 0x6f8f9a, accent: 0xff8fa3, cols: 5, rows: 5, seed: 47 },
+    { x: 10.2, w: 4.6, h: 5.2, depth: 3.2, color: 0x1b3c46, trim: 0x4a8b91, accent: 0x7fe8dd, cols: 5, rows: 5, seed: 61 },
   ];
   const warmWindow = glow(0xffd38b, 1.25, { roughness: 0.5 });
   const coolWindow = glow(0x8edcd8, 0.6, { roughness: 0.5 });
-  const frontZ = -8.55;
+  const frontZ = -8.62;
   for (const b of buildings) {
     const wall = standard(b.color, { roughness: 0.86 });
-    addBox(scene, b.w, b.h, b.depth, wall, [b.x, b.h / 2, frontZ - b.depth / 2]);
-    addBox(scene, b.w * 0.46, 0.9, b.depth * 0.55, standard(b.trim, { roughness: 0.8 }), [b.x, b.h + 0.35, frontZ - b.depth / 2]);
-    addBox(scene, b.w * 0.24, 0.8, b.depth * 0.4, wall, [b.x, b.h + 1.1, frontZ - b.depth / 2]);
+    addBox(scene, b.w, b.h, b.depth, wall, [b.x, b.h / 2 + 0.14, frontZ - b.depth / 2]);
+    addBox(scene, b.w * 0.46, 0.7, b.depth * 0.55, standard(b.trim, { roughness: 0.8 }), [b.x, b.h + 0.42, frontZ - b.depth / 2]);
+    addBox(scene, b.w * 0.24, 0.6, b.depth * 0.4, wall, [b.x, b.h + 1.0, frontZ - b.depth / 2]);
     const trimMat = glow(b.accent, 1.6);
-    addBox(scene, 0.09, b.h * 0.72, 0.1, trimMat, [b.x - b.w * 0.4, b.h * 0.48, frontZ + 0.02]);
-    addBox(scene, 0.09, b.h * 0.72, 0.1, trimMat, [b.x + b.w * 0.4, b.h * 0.48, frontZ + 0.02]);
+    addBox(scene, 0.09, b.h * 0.7, 0.1, trimMat, [b.x - b.w * 0.4, b.h * 0.48 + 0.14, frontZ + 0.02]);
+    addBox(scene, 0.09, b.h * 0.7, 0.1, trimMat, [b.x + b.w * 0.4, b.h * 0.48 + 0.14, frontZ + 0.02]);
     addBox(scene, b.w * 0.88, 0.12, 0.16, standard(b.trim, { roughness: 0.7 }), [b.x, 1.65, frontZ + 0.06]);
     // Warm ground-floor shopfront.
-    addBox(scene, b.w * 0.62, 1.05, 0.12, glow(0xffca85, 0.85, { roughness: 0.6 }), [b.x, 0.95, frontZ + 0.05]);
+    addBox(scene, b.w * 0.64, 0.95, 0.12, glow(0xffca85, 0.85, { roughness: 0.6 }), [b.x, 0.95, frontZ + 0.05]);
     const marginX = b.w * 0.16;
-    const startY = 2.35;
+    const startY = 2.25;
     const cellW = (b.w * 0.68) / b.cols;
-    const cellH = (b.h - 3.1) / b.rows;
+    const cellH = (b.h - 2.85) / b.rows;
     for (let row = 0; row < b.rows; row += 1) {
       for (let col = 0; col < b.cols; col += 1) {
         const value = seeded(b.seed + row * 13 + col * 7);
         if (value < 0.32) continue;
         const material = value > 0.6 ? warmWindow : coolWindow;
-        addBox(scene, cellW * 0.58, cellH * 0.52, 0.08, material, [
+        addBox(scene, cellW * 0.58, cellH * 0.48, 0.08, material, [
           b.x - b.w * 0.34 + marginX + col * cellW + cellW * 0.2,
           startY + row * cellH,
           frontZ + 0.03,
@@ -199,38 +243,40 @@ export function createCybercabPickup() {
       }
     }
   }
-  addBlockText(scene, 'BAYSIDE', { size: 0.083, color: 0xffe3b0, intensity: 2.2, position: [-0.2, 6.55, frontZ + 0.14] });
-  addHalo(scene, 0xffe2ae, 0.7, [-0.2, 6.55, frontZ + 0.2], 0.08, [3.3, 0.5, 0.5]);
+  addBlockText(scene, 'BAYSIDE', { size: 0.076, color: 0xffe3b0, intensity: 2.2, position: [-0.2, 4.98, frontZ + 0.14] });
+  addHalo(scene, 0xffe2ae, 0.65, [-0.2, 4.98, frontZ + 0.2], 0.08, [3.3, 0.5, 0.5]);
 
-  // Promenade rail and warm lamps behind the road.
-  addBox(scene, 70, 0.08, 0.08, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [0, 1.02, -7.9]);
-  addBox(scene, 70, 0.08, 0.08, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [0, 0.6, -7.9]);
+  // Promenade rail against the hotel fronts.
+  addBox(scene, 84, 0.07, 0.07, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [0, 1.12, -8.16]);
+  addBox(scene, 84, 0.07, 0.07, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [0, 0.72, -8.16]);
   for (let index = 0; index < 42; index += 1) {
-    addBox(scene, 0.05, 1.0, 0.05, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [-20 + index, 0.62, -7.9]);
+    addBox(scene, 0.05, 1.0, 0.05, standard(0x1b343d, { metalness: 0.5, roughness: 0.4 }), [-20 + index, 0.66, -8.16]);
   }
 
-  function addStreetLamp(x, z) {
+  function addStreetLamp(x, z, armDir = 1) {
     const lamp = new THREE.Group();
     lamp.position.set(x, 0.14, z);
     scene.add(lamp);
     const poleMat = standard(0x162a31, { metalness: 0.55, roughness: 0.4 });
     addCylinder(lamp, 0.075, 4.6, poleMat, [0, 2.3, 0]);
-    addCylinder(lamp, 0.055, 1.1, poleMat, [0.45, 4.55, 0], [0, 0, Math.PI / 2]);
-    addCylinder(lamp, 0.065, 0.36, poleMat, [1.0, 4.4, 0]);
-    addSphere(lamp, 0.17, glow(0xffe2ae, 3.2), [1.0, 4.16, 0], [1, 1.35, 1]);
-    addHalo(lamp, 0xffd18c, 0.9, [1.0, 4.1, 0], 0.2);
-    const light = new THREE.PointLight(0xffcf90, 22, 10, 2);
-    light.position.set(1.0, 4.0, 0);
+    addCylinder(lamp, 0.055, 1.1, poleMat, [armDir * 0.45, 4.55, 0], [0, 0, Math.PI / 2]);
+    addCylinder(lamp, 0.065, 0.36, poleMat, [armDir * 1.0, 4.4, 0]);
+    addSphere(lamp, 0.17, glow(0xffe2ae, 3.2), [armDir * 1.0, 4.16, 0], [1, 1.35, 1]);
+    addHalo(lamp, 0xffd18c, 0.9, [armDir * 1.0, 4.1, 0], 0.2);
+    const light = new THREE.PointLight(0xffcf90, 22, 11, 2);
+    light.position.set(armDir * 1.0, 4.0, 0);
     lamp.add(light);
   }
-  addStreetLamp(-3.9, 4.3);
+  addStreetLamp(-5.1, -5.95, 1);
+  addStreetLamp(5.6, -5.95, -1);
+  addStreetLamp(-5.2, 6.7, 1);
 
-  // Palm silhouettes framing the pavement.
+  // Palms on both pavements frame the street without covering the action.
   const palmSpots = [
-    [-5.3, 0.14, 4.7, 5.4, 0.14, 0],
-    [4.85, 0.14, 4.65, 5.0, -0.14, 1],
-    [-7.4, 0.14, 1.9, 4.9, 0.2, 2],
-    [7.5, 0.14, 1.9, 5.2, -0.14, 3],
+    [-6.25, 0.14, -6.75, 5.2, 0.14, 0],
+    [5.7, 0.14, -6.85, 4.9, -0.14, 1],
+    [-6.4, 0.14, 7.05, 4.7, 0.18, 2],
+    [6.9, 0.14, 6.95, 4.6, -0.14, 3],
   ];
   for (const [x, y, z, height, lean, seed] of palmSpots) {
     const palm = createPalm({ height, lean, seed });
@@ -239,12 +285,38 @@ export function createCybercabPickup() {
     scene.add(palm);
   }
 
-  // Cybercab and rider.
-  const car = createCybercab();
-  car.position.set(-12, 0, 2.65);
+  // The camera-side Cybercab sits in the far lane with its rear light bar and
+  // gold paint catching the hotel lights.
+  const car = new THREE.Group();
+  car.name = 'film-cybercab';
+  car.position.set(CAR_ENTER_X, 0, CAR_Z);
   scene.add(car);
-  const carShadow = addShadowBlob(scene, 0, 0, 2.2, 0.42, 0.016, 0.44);
-  carShadow.renderOrder = 1;
+  const fallback = createFallbackCybercab();
+  car.add(fallback);
+
+  const cabinLight = new THREE.PointLight(0xffc27d, 0, 4.6, 2);
+  cabinLight.position.set(-0.05, 1.02, 0.28);
+  car.add(cabinLight);
+  const headlight = new THREE.SpotLight(0xe9fffb, 30, 26, 0.42, 0.65, 1.4);
+  headlight.position.set(2.25, 0.74, 0);
+  car.add(headlight);
+  const headlightTarget = new THREE.Object3D();
+  headlightTarget.position.set(11, 0.05, 0);
+  car.add(headlightTarget);
+  headlight.target = headlightTarget;
+
+  const carShadow = addShadowBlob(scene, CAR_ENTER_X, CAR_Z, 2.55, 0.5, 0.014, 0.44);
+
+  const assets = {
+    mode: 'primitive',
+    cameraDoor: null,
+    wheels: [],
+    frontLights: [],
+    rearLights: [],
+    fallback,
+  };
+  let glbAttached = false;
+  let lastParams = { time: 0, progress: 0, aspect: 16 / 9 };
 
   const rider = createPerson({
     skin: 0xcb9472,
@@ -254,103 +326,221 @@ export function createCybercabPickup() {
     shoes: 0xf0e9dc,
     shirt: 0xf1e8d4,
   });
-  rider.group.position.set(3.6, 0.14, 5.1);
-  rider.group.rotation.y = -Math.PI / 2;
+  rider.group.name = 'film-rider';
+  rider.group.scale.setScalar(RIDER_SCALE);
   scene.add(rider.group);
+  // Shoulder bag and phone stay attached to the rider rig.
   addRoundedBox(rider.body, 0.3, 0.38, 0.12, 0.05, standard(0xd2bf9f, { roughness: 0.9 }), [-0.3, 1.02, -0.08]);
   addBox(rider.body, 0.045, 0.62, 0.03, standard(0x8f7755, { roughness: 0.8 }), [-0.26, 1.23, 0.085], [0, 0, -0.45]);
   const phoneMat = glow(0x9af4f2, 2.6);
   addRoundedBox(rider.armL, 0.13, 0.22, 0.035, 0.025, standard(0x10161d, { roughness: 0.35 }), [0, -0.67, 0.075], [-0.3, 0, 0]);
   addBox(rider.armL, 0.1, 0.17, 0.012, phoneMat, [0, -0.668, 0.096], [-0.3, 0, 0]);
-  const hailGlow = addHalo(scene, 0x9af4f2, 0.26, [3.6, 2.15, 5.1], 0);
-  const riderShadow = addShadowBlob(scene, 3.6, 5.1, 0.42, 0.36, 0.147, 1);
+  const phoneGlow = addHalo(scene, 0x9af4f2, 0.24, [2.75, 1.2, -5.9], 0);
+  const riderShadow = addShadowBlob(scene, 2.75, -6.05, 0.42, 0.36, 0.147, 1);
 
-  const state = { door: 0 };
-  function update({ time = 0, progress = 0, aspect = 16 / 9 } = {}) {
+  function attachCybercab(template) {
+    if (!template || glbAttached) return false;
+    const instance = createFilmCybercab(template);
+    if (!instance) return false;
+    fallback.visible = false;
+    car.add(instance.group);
+    car.updateMatrixWorld(true);
+    const local = new THREE.Vector3();
+    let cameraDoor = null;
+    for (const door of instance.doors) {
+      if (!door) continue;
+      door.node.getWorldPosition(local);
+      car.worldToLocal(local);
+      if (!cameraDoor || local.z > cameraDoor.side) cameraDoor = { ...door, side: local.z };
+    }
+    assets.mode = 'in-game-cybercab';
+    assets.cameraDoor = cameraDoor;
+    assets.wheels = instance.wheels;
+    assets.frontLights = instance.frontLights;
+    assets.rearLights = instance.rearLights;
+    assets.instance = instance;
+    glbAttached = true;
+    update(lastParams);
+    return true;
+  }
+
+  function update(params = {}) {
+    const { time = 0, progress = 0, aspect = 16 / 9 } = params;
+    lastParams = { time, progress, aspect };
     const t = Math.max(0, Number(time) || 0);
     const p = clamp01(progress);
+    const riderScale = p < 0.62 ? RIDER_SCALE : lerp(RIDER_SCALE, SEATED_SCALE, smoothSeg(p, 0.62, 0.76));
+    rider.group.scale.setScalar(riderScale);
 
-    const approach = easeOutCubic(seg(p, 0.015, 0.36));
-    const depart = easeInCubic(seg(p, 0.82, 1));
-    const carX = lerp(-12, 0.15, approach) + depart * 24;
-    const doorOpen = smoothSeg(p, 0.335, 0.43) * (1 - smoothSeg(p, 0.7, 0.8));
-    state.door = doorOpen;
-    car.position.x = carX;
-    car.position.y = depart > 0 ? Math.sin(t * 24) * 0.015 * depart : 0;
-    carShadow.position.set(carX, 0.016, 2.65);
-    carShadow.scale.set(2.2, 1, 2.2 * 0.44);
-    carShadow.material.opacity = 0.42 * (1 - Math.min(0.65, depart));
+    // 1. Car glides in from the left, stops at the far curb, leaves to the right.
+    const approachRaw = seg(p, 0.015, 0.335);
+    const approach = easeOutCubic(approachRaw);
+    const departRaw = seg(p, 0.84, 1);
+    const depart = easeInCubic(departRaw);
+    const carX = lerp(CAR_ENTER_X, CAR_REST_X, approach) + depart * CAR_DEPART_DISTANCE;
+    car.position.set(carX, depart > 0 ? Math.sin(t * 22) * 0.012 * depart : 0, CAR_Z);
+    car.rotation.z = -0.012 * Math.sin(approachRaw * Math.PI) + 0.018 * depart;
+    carShadow.position.set(carX, 0.014, CAR_Z);
+    carShadow.scale.set(2.55, 1, 2.55 * 0.44);
+    carShadow.material.opacity = 0.5 * (1 - Math.min(0.65, depart));
 
-    car.userData.doorPivot.rotation.x = -doorOpen * 1.95;
-    car.userData.interiorLight.intensity = 0.4 + doorOpen * 9;
-    car.userData.wheels.forEach((wheel) => {
-      wheel.rotation.z = -(carX + 12) / 0.36;
-    });
-    // Brake lights flare while stopping, tail lights streak away on departure.
-    car.userData.tailMat.emissiveIntensity = 2.2 + (p > 0.27 && p < 0.86 ? 1.3 : 0) + depart * 2.2;
+    // 2. Camera-side door lifts while the rider walks around the nose.
+    const doorOpen = smoothSeg(p, 0.335, 0.43) * (1 - smoothSeg(p, 0.745, 0.83));
+    const braking = p > 0.25 && p < 0.86;
+    const tailIntensity = (assets.mode === 'in-game-cybercab' ? 1.9 : 2.2) + (braking ? 2.2 : 0) + depart * 3.2;
+    const headIntensity = (assets.mode === 'in-game-cybercab' ? 2.8 : 3.4) + depart * 1.4;
+    cabinLight.intensity = 0.1 + doorOpen * (assets.mode === 'in-game-cybercab' ? 7.5 : 9);
 
-    // Rider action beats: wait/phone -> hail -> walk to the open door -> step in.
-    const waiting = p < 0.36;
-    const walkT = seg(p, 0.36, 0.53);
-    const enterT = smooth(seg(p, 0.53, 0.69));
-    const entering = p >= 0.53;
-    const hidden = p > 0.69;
-    rider.group.visible = !hidden;
+    if (assets.mode === 'in-game-cybercab') {
+      if (assets.cameraDoor) {
+        const { node, base } = assets.cameraDoor;
+        node.rotation.x = base.x + GLB_DOOR_SIGN * doorOpen * GLB_DOOR_ANGLE;
+      }
+      const spin = (carX - CAR_REST_X) / 0.355;
+      for (const wheel of assets.wheels) wheel.rotation.z = spin;
+      for (const material of assets.rearLights) material.emissiveIntensity = tailIntensity;
+      for (const material of assets.frontLights) material.emissiveIntensity = headIntensity;
+    } else {
+      const { doorPivot, wheels, tailMat, headMat } = fallback.userData;
+      doorPivot.rotation.x = -doorOpen * 1.95;
+      const spin = (carX - CAR_REST_X) / 0.36;
+      for (const wheel of wheels) wheel.rotation.z = spin;
+      tailMat.emissiveIntensity = tailIntensity;
+      headMat.emissiveIntensity = headIntensity;
+    }
 
-    let rx = 3.6;
-    let rz = 5.1;
-    let ry = 0.14;
-    let yaw = -Math.PI / 2;
-    if (!waiting && !entering) {
-      const eased = smooth(walkT);
-      rx = lerp(3.6, 0.48, eased);
-      rz = lerp(5.1, 4.45, eased);
-      ry = lerp(0.14, 0.14, eased);
-    } else if (entering) {
-      rx = lerp(0.48, carX - 0.06, enterT);
-      rz = lerp(4.45, 2.9, enterT);
-      ry = lerp(0.14, 0.42, enterT);
-      yaw = lerp(-Math.PI / 2, -2.25, smooth(enterT));
+    // 3. Rider: wait with phone, hail, walk around the car, turn, climb in and sit.
+    const standY = 0.14;
+    let rx = 2.75;
+    let rz = -6.05;
+    let ry = standY;
+    let yaw = 0;
+    let groundY = 0.14;
+    let mode = 'wait';
+    let walkPhase = 0;
+    let enter = 0;
+    let walking = false;
+
+    if (p <= 0.355) {
+      mode = 'wait';
+    } else if (p < 0.585) {
+      mode = 'walk';
+      walking = true;
+      const walkT = easeInOut(seg(p, 0.355, 0.585));
+      const point = sampleRiderPath(walkT);
+      rx = point.x;
+      rz = point.z;
+      ry = point.y;
+      groundY = point.y;
+      yaw = point.yaw;
+      walkPhase = (point.distance / 0.62) * Math.PI;
+    } else if (p < 0.62) {
+      mode = 'turn';
+      const turn = smooth(seg(p, 0.585, 0.62));
+      rx = DOOR_STAND.x;
+      rz = DOOR_STAND.z;
+      ry = 0;
+      groundY = 0;
+      yaw = lerp(-Math.PI / 2, -Math.PI, turn);
+    } else {
+      mode = 'enter';
+      enter = smooth(seg(p, 0.61, 0.75));
+      const stepIn = smooth(seg(enter, 0, 0.8));
+      const sitDown = smoothSeg(p, 0.625, 0.76);
+      rx = lerp(DOOR_STAND.x, carX + SEAT_LOCAL.x, stepIn);
+      rz = lerp(DOOR_STAND.z, SEAT_LOCAL.z + CAR_Z, stepIn);
+      // Duck under the low roof while stepping across the sill, then settle into the seat.
+      ry = lerp(0, SEATED_Y, sitDown) - 0.12 * Math.sin(enter * Math.PI) + (depart > 0 ? Math.sin(t * 22) * 0.012 * depart : 0);
+      yaw = lerp(-Math.PI, -1.5 * Math.PI, smoothSeg(enter, 0.12, 0.86));
+      groundY = 0;
     }
     rider.group.position.set(rx, ry, rz);
     rider.group.rotation.y = yaw;
 
-    const hail = smoothSeg(p, 0.23, 0.29) * (1 - smoothSeg(p, 0.35, 0.4));
-    if (waiting) {
+    if (mode === 'wait') {
       poseIdle(rider, t, 0.4);
-      const phoneUp = 1 - smoothSeg(p, 0.2, 0.27);
+      const phoneUp = 1 - smoothSeg(p, 0.1, 0.19);
+      const hail = smoothSeg(p, 0.16, 0.23) * (1 - smoothSeg(p, 0.29, 0.35));
+      setLeg(rider, 'left', {});
+      setLeg(rider, 'right', {});
       setArm(rider, 'left', { forward: 1.05 * phoneUp, bend: 0.3, out: 0.08 * phoneUp });
-      rider.head.rotation.x = 0.24 * phoneUp;
+      rider.head.rotation.x = 0.24 * phoneUp - 0.06 * hail;
+      rider.head.rotation.y = -0.32 * smoothSeg(p, 0.04, 0.16) + 0.14 * hail;
       if (hail > 0.01) {
-        setArm(rider, 'right', { raise: hail, forward: 0.1, out: Math.sin(t * 11) * 0.16 * hail });
-        rider.head.rotation.x = -0.1 * hail;
-        rider.head.rotation.y = 0.18 * hail;
+        setArm(rider, 'right', {
+          raise: hail * 0.95,
+          forward: 0.12,
+          bend: 0.12,
+          out: 0.22 + Math.sin(t * 11) * 0.14 * hail,
+        });
       } else {
         setArm(rider, 'right', {});
       }
-    } else if (!entering) {
-      poseWalk(rider, walkT * Math.PI * 5, 0.58, false);
+    } else if (mode === 'walk') {
+      poseWalk(rider, walkPhase, 0.55, false);
+      rider.armL.rotation.z = 0;
+      rider.armR.rotation.z = 0;
+      rider.armL.rotation.y = 0;
+      rider.armR.rotation.y = 0;
       rider.head.rotation.x = 0;
       rider.head.rotation.y = 0;
-      setArm(rider, 'left', { forward: 0.2 + Math.sin(walkT * Math.PI * 5) * 0.12 });
-      setArm(rider, 'right', { forward: -0.2 + Math.sin(walkT * Math.PI * 5) * 0.25, out: 0.08 });
+    } else if (mode === 'turn') {
+      poseIdle(rider, t, 0.2, 0.6);
+      setLeg(rider, 'left', {});
+      setLeg(rider, 'right', {});
+      setArm(rider, 'left', { forward: 0.18, out: 0.03 });
+      setArm(rider, 'right', { forward: 0.34, out: 0.04 });
+      rider.head.rotation.x = -0.05;
+      rider.head.rotation.y = 0;
     } else {
-      poseWalk(rider, enterT * Math.PI * 2.5, 0.45, false);
-      rider.body.rotation.x = enterT * 0.28;
-      setArm(rider, 'left', { forward: 1.05 * enterT });
-      setArm(rider, 'right', { forward: 0.85 * enterT });
-      rider.head.rotation.x = 0.1;
+      const carry = Math.sin(clamp01(enter) * Math.PI);
+      const stepRight = smoothSeg(enter, 0.0, 0.62);
+      const stepLeft = smoothSeg(enter, 0.14, 0.8);
+      const bendRight = smoothSeg(enter, 0.0, 0.6);
+      const bendLeft = smoothSeg(enter, 0.1, 0.74);
+      const settle = smoothSeg(p, 0.72, 0.78);
+      rider.body.position.y = 0;
+      rider.body.rotation.x = 0.34 * carry;
+      rider.head.rotation.x = 0.36 * carry - 0.03 * settle;
+      rider.head.rotation.y = -0.42 * smoothSeg(p, 0.7, 0.78);
+      // Knees fold and tuck the feet up under the thighs, clear of the low floor.
+      setLeg(rider, 'right', {
+        forward: lerp(0, 1.45, stepRight) + 0.2 * carry,
+        bend: lerp(0.04, 2.8, bendRight),
+        out: 0.03,
+      });
+      setLeg(rider, 'left', {
+        forward: lerp(0, 1.45, stepLeft) + 0.12 * carry,
+        bend: lerp(0.04, 2.8, bendLeft),
+        out: 0.03,
+      });
+      const reach = smoothSeg(enter, 0.0, 0.35) * (1 - smoothSeg(enter, 0.55, 0.9));
+      setArm(rider, 'left', {
+        forward: lerp(0.58, 1.0, reach),
+        bend: 0.22,
+        out: lerp(-0.02, 0.06, reach),
+      });
+      setArm(rider, 'right', {
+        forward: lerp(0.58, 1.38, reach),
+        raise: 0.32 * reach,
+        bend: 0.2,
+        out: 0.05,
+      });
     }
 
-    // Keep the phone glow with the hand while the phone is up.
-    const phoneLift = waiting ? 1 - smoothSeg(p, 0.2, 0.27) : 0;
-    hailGlow.position.set(rx, ry + 2.12, rz);
-    hailGlow.material.opacity = 0.17 * phoneLift;
-    const glowSize = 0.26 * (0.7 + phoneLift * 0.5);
-    hailGlow.scale.set(glowSize, glowSize, 1);
-    riderShadow.position.set(rx, entering ? 0.147 + enterT * 0.04 : 0.147, rz);
-    riderShadow.material.opacity = 0.36 * (1 - smoothSeg(p, 0.61, 0.68));
-    riderShadow.scale.setScalar(0.42 * (1 - smoothSeg(p, 0.58, 0.68) * 0.35));
+    // Phone glow only while the phone is held up during the wait.
+    const phoneUp = mode === 'wait' ? 1 - smoothSeg(p, 0.1, 0.19) : 0;
+    const glowOffset = new THREE.Vector3(-0.26, 1.16, 0.32).multiplyScalar(RIDER_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    phoneGlow.position.set(rx + glowOffset.x, ry + glowOffset.y, rz + glowOffset.z);
+    phoneGlow.material.opacity = 0.16 * phoneUp;
+    const glowSize = 0.24 * (0.75 + phoneUp * 0.45);
+    phoneGlow.scale.set(glowSize, glowSize, 1);
+
+    const onGround = mode === 'wait' || mode === 'walk' || mode === 'turn';
+    const shadowFade = onGround ? 1 : 1 - smoothSeg(p, 0.63, 0.69);
+    riderShadow.position.set(rx, groundY + 0.004, rz);
+    riderShadow.material.opacity = 0.34 * shadowFade;
+    riderShadow.scale.set(0.42 * RIDER_SCALE, 1, 0.42 * RIDER_SCALE);
 
     // Palms sway gently.
     scene.traverse((object) => {
@@ -360,14 +550,23 @@ export function createCybercabPickup() {
       }
     });
 
+    // 4. Camera stands on the opposite pavement, looking across the wet road
+    // at the far pavement, the car and the hotel frontage.
     frameCamera(camera, {
       aspect,
-      base: [0.3 + (p - 0.5) * 1.05, 3.35 + (p - 0.5) * 0.16, 13.4],
-      target: [0.2 + (p - 0.5) * 0.45, 1.85, 1.9],
-      zoom: Math.sin(p * Math.PI) * -0.025,
+      base: [0.15 + (p - 0.48) * 0.95, 2.45 + (p - 0.5) * 0.08, 8.35],
+      target: [0.1 + (p - 0.5) * 0.65, 1.82, -4.15],
+      zoom: Math.sin(p * Math.PI) * -0.02,
     });
   }
 
   update({ time: 0, progress: 0, aspect: 16 / 9 });
-  return { scene, camera, update, kind: '3d' };
+  return {
+    scene,
+    camera,
+    update,
+    attachCybercab,
+    hasInGameCybercab: () => glbAttached,
+    kind: '3d',
+  };
 }

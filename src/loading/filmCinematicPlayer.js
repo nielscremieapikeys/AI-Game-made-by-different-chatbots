@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { FILM_SCENES, getFilmFrame } from './filmTimeline.js';
 import { buildFilmScene } from './filmScenes.js';
-import { disposeScene, faceHalos } from './scenes3d/kit.js';
+import { loadCybercabTemplate } from './scenes3d/cybercabAsset.js';
+import { addBox, addSky, basic, disposeScene, faceHalos } from './scenes3d/kit.js';
 
 export const FILM_REDUCED_FRAMES = Object.freeze({
-  'cybercab-pickup': 0.6,
+  'cybercab-pickup': 0.72,
   'jewelry-getaway': 0.58,
   'park-ducks': 0.6,
   'casino-floor': 0.7,
@@ -122,6 +123,10 @@ export class FilmCinematicPlayer {
     this.reducedMotion = prefersReducedMotion();
     this.sceneCache = new Map();
     this.lastStats = { drawCalls: 0, triangles: 0 };
+    this.assetStatus = 'loading';
+    this.cybercabTemplate = null;
+    this.environment = null;
+    this.environmentTarget = null;
 
     this.onVisibilityChange = () => {
       this.lastTimestamp = null;
@@ -210,12 +215,77 @@ export class FilmCinematicPlayer {
     const quad = new THREE.Mesh(this.compositeGeometry, this.compositeMaterial);
     quad.frustumCulled = false;
     this.compositeScene.add(quad);
+    this.createEnvironment();
 
     this.media = motionQuery();
     this.media?.addEventListener?.('change', this.onMotionChange);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('resize', this.onResize);
     this.resize();
+  }
+
+  createEnvironment() {
+    // Small code-built studio with warm windows, teal neon and a soft sky panel.
+    // Reflected by the gold Cybercab paint and glass; no image or HDR asset is used.
+    try {
+      const envScene = new THREE.Scene();
+      addSky(envScene, { top: 0x0e3240, horizon: 0xffb06a, bottom: 0x061018, radius: 30 });
+      const panel = (color, width, height, depth, position, gain) => {
+        const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(gain) });
+        addBox(envScene, width, height, depth, material, position);
+      };
+      addBox(envScene, 40, 0.2, 40, basic(0x08131a), [0, -2.2, 0]);
+      panel(0xffb06a, 0.3, 5.5, 12, [-8, 2.2, 0], 1.8);
+      panel(0x4fd8e0, 0.3, 6, 12, [8, 3, 1], 1.2);
+      panel(0xfff3dc, 14, 0.3, 9, [0, 9, -1], 1.5);
+      panel(0xff7fae, 5, 1.4, 0.3, [2.5, 3.4, 8], 1.3);
+      panel(0xffd08a, 9, 3.6, 0.3, [0, 2.4, -9], 1.4);
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const target = pmrem.fromScene(envScene, 0.035, 0.1, 100);
+      pmrem.dispose();
+      disposeScene(envScene);
+      this.environmentTarget = target;
+      this.environment = target.texture;
+    } catch {
+      this.environment = null;
+    }
+  }
+
+  /** Give only the in-game Cybercab materials the studio reflections. */
+  applyEnvironment(scene) {
+    if (!this.environment || !scene) return;
+    scene.traverse((object) => {
+      if (!object.isMesh) return;
+      const list = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of list) {
+        if (!material?.userData?.filmEnvironment || material.envMap === this.environment) continue;
+        material.envMap = this.environment;
+        if (material.name === 'M_Cybercab_GoldPaint') material.envMapIntensity = 1.3;
+        else if (material.name === 'M_Cybercab_Glass') material.envMapIntensity = 1.05;
+        else material.envMapIntensity = 0.7;
+        material.needsUpdate = true;
+      }
+    });
+  }
+
+  loadCybercab() {
+    this.assetStatus = 'loading';
+    loadCybercabTemplate()
+      .then((template) => {
+        if (this.disposed) return;
+        this.cybercabTemplate = template;
+        for (const entry of this.sceneCache.values()) {
+          if (entry.attachCybercab) entry.attachCybercab(template);
+          this.applyEnvironment(entry.scene);
+        }
+        this.assetStatus = 'in-game-cybercab';
+        if (this.started && !this.disposed) this.drawCurrentFrame();
+      })
+      .catch((error) => {
+        if (this.disposed) return;
+        this.assetStatus = 'fallback';
+        console.warn('Cybercab model unavailable for the loading film; using the code-built stand-in.', error);
+      });
   }
 
   createTarget(width, height) {
@@ -259,8 +329,13 @@ export class FilmCinematicPlayer {
       scene: built.scene,
       camera: built.camera,
       update: built.update,
-      stats: countSceneObjects(built.scene),
+      attachCybercab: typeof built.attachCybercab === 'function' ? built.attachCybercab : null,
+      hasInGameCybercab: typeof built.hasInGameCybercab === 'function' ? built.hasInGameCybercab : null,
+      stats: { meshes: 0, lights: 0 },
     };
+    if (this.cybercabTemplate && entry.attachCybercab) entry.attachCybercab(this.cybercabTemplate);
+    this.applyEnvironment(built.scene);
+    entry.stats = countSceneObjects(built.scene);
     this.sceneCache.set(sceneId, entry);
     return entry;
   }
@@ -328,6 +403,7 @@ export class FilmCinematicPlayer {
     this.lastTimestamp = null;
     this.accumulator = 0;
     this.drawCurrentFrame();
+    this.loadCybercab();
     this.frameHandle = requestFrame(this.tick.bind(this));
     return this;
   }
@@ -376,7 +452,9 @@ export class FilmCinematicPlayer {
         id: entry.id,
         meshes: entry.stats.meshes,
         lights: entry.stats.lights,
+        cybercab: entry.hasInGameCybercab?.() ? 'in-game-cybercab' : 'primitive',
       })),
+      assets: { cybercab: this.assetStatus },
       disposed: this.disposed,
     };
   }
@@ -400,6 +478,10 @@ export class FilmCinematicPlayer {
     if (this.compositeMaterial) this.compositeMaterial.dispose();
     if (this.targetFrom) this.targetFrom.dispose();
     if (this.targetTo) this.targetTo.dispose();
+    if (this.environmentTarget) this.environmentTarget.dispose();
+    this.environmentTarget = null;
+    this.environment = null;
+    this.cybercabTemplate = null;
     if (this.renderer) {
       this.renderer.dispose();
       try {
