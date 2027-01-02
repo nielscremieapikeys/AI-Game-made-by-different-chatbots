@@ -1,17 +1,18 @@
 # Current project state
 
-**Project revision:** 0.9.2  
+**Project revision:** 0.9.3  
 **Updated:** 2027-01-02  
-**Active branch:** `main` at `cdf958707e8475529b9c4d48bcb091af3210b7af`  
+**Active branch:** `main` at `1ed2fbe`  
 **Status:** Consolidated playable Bayside/Vice Coast runtime. Unit tests and production build pass. A fresh full browser smoke and real-GPU review on the consolidated `main` remain open.
 
 ## Consolidation of 2027-01-02
 
-- `integration/bayside-cohesive` was merged into `main` (merge commits `6a1322d` and `3d2b349`; cleanup commit `5c6e168`; current verified code commit `cdf9587`). The merged line includes CityPulse, the selectable Robotaxi fleet (Cybercab and Bayside Pod), stable fare quotes, concierge tips and yielding sirens, six venues, cinematic loading, weather, streetscape, vegetation and the graphics modules 1–6.
+- `integration/bayside-cohesive` was merged into `main` (merge commits `6a1322d` and `3d2b349`; cleanup commit `5c6e168`; latest verified code commit `1ed2fbe`, photorealistic loading film). The merged line includes CityPulse, the selectable Robotaxi fleet (Cybercab and Bayside Pod), stable fare quotes, concierge tips and yielding sirens, six venues, cinematic loading, weather, streetscape, vegetation and the graphics modules 1–6.
 - `module9-complete.zip` was removed in `e9c5b00` (superseded by the interiors already in `src/game/interiors/`).
 - The duplicate root `samenhang-bestanden.zip` was removed in `5c6e168`; the identical file is kept as `archive/integration-inputs/samenhang-bestanden-latest.zip`.
 - 33 remote branches were removed after checking they were ancestors of `main`, identical in tree to an older integrated state, or provably superseded. Six open pull requests closed automatically with their head branches; there are 0 open pull requests.
 - Commit `cdf9587` fixes duplicated startup asset loading: the model pack and Vice Coast assets preload once before the staged game import; covered by `tests/startup-single-preload.test.mjs`.
+- Commit `1ed2fbe` replaces the active startup video montage with a photorealistic loading film (four original 2088×1128 stills in `public/assets/cinematic/film/`, timeline-driven camera drift, crossfades, film grain, letterbox, captions and poster fallback).
 - Retained branches with unique unmerged work: `agent/freebuff-world-graphics` (`ee44c4f`), `graphics/module-7-volumetrics` (`915705d`) and `graphics/module-12-roads` (`86f5764`).
 
 ## What is implemented
@@ -26,9 +27,11 @@
 
 ### Loading and startup
 
-- `src/loading/videoCinematicPlayer.js` and `cinematicTimeline.js` play seven original, muted, Blender-rendered 1080p24 scenes with crossfades and looping: island arrival, city traffic, beach life, rainy downtown, night traffic, sports car and coastal highway. Assets are in `public/assets/cinematic/` as MP4, WebM and JPG poster; provenance is in `public/assets/cinematic/LICENSES.md` and `docs/cinematic/`.
+- `src/loading/filmCinematicPlayer.js` and `filmTimeline.js` play the photorealistic BAYSIDE loading film: **Coastline at Golden Hour**, **Neon Rain**, **Marina at Magic Hour** and **Chasing the Sun**. The four original 2088×1128 JPEG stills live in `public/assets/cinematic/film/`; provenance is in `public/assets/cinematic/LICENSES.md`.
+- Each still holds for 6.5 s with a 1.6 s crossfade (26 s seamless loop). Two stacked image layers crossfade while a timeline-driven camera drift pans and zooms each frame; motion continues through the crossfade so there is no jump at the cut. Film grain, vignette, letterbox bars, the gold progress UI and a scene caption/title sit above the stills. `prefers-reduced-motion` keeps a static framing; a failed still triggers the first photorealistic poster fallback.
+- `index.html` carries critical inline loading styles and a hero-image preload so the screen is dark and readable before the CSS module loads. `loadingScreen.js` shows the active film title and caption, updates progress and drives retry/error states.
 - `src/loading/progressive.js` loads gameplay modules in dependency-ordered stages with retries, real loaded counts and event-loop yields. `loadingBus.js`, `loadingScreen.js` and `src/main.js` report real progress, show a fallback/retry state and complete only after `gameReady`. Startup preloads the model pack and Vice Coast assets once (`cdf9587`, tested by `tests/startup-single-preload.test.mjs`).
-- The earlier real-time Three.js loading scenes described in DEC-028 were replaced by these rendered video scenes (DEC-031).
+- The earlier real-time Three.js loading scenes (DEC-028) and the seven Blender-rendered video scenes (DEC-031, `videoCinematicPlayer.js`, `cinematicTimeline.js`, `public/assets/cinematic/*.mp4/webm/jpg`) remain in the repository as archived original sequences; `src/main.js` no longer starts them. Active loading is documented in DEC-036.
 
 ### Graphics and world
 
@@ -40,15 +43,18 @@
 
 ## Verification
 
-Run on consolidated `main` at `cdf9587` on 2027-01-02:
+Run on `main` at `1ed2fbe` on 2027-01-02:
 
-- `npm test`: **37 test files, 213 tests, 213 passed, 0 failed**.
+- `npm test`: **38 test files, 217 tests, 217 passed, 0 failed** (including 4 film-loading tests in `tests/film-loading.test.mjs`).
 - `npm run build`: **passed**.
+- Browser dev-server preview: the loading screen showed the photorealistic first still (2088×1128 loaded), real progress reached 23% and the UI overlays rendered; after the film advanced, the caption changed to Neon Rain and loading reached 100% / Ready. One 404 (no favicon) and SwiftShader ReadPixels warnings appeared in the console; no film asset or script errors occurred. Preview image: `docs/cinematic/loading-film-preview.jpg`.
 
-Not run on consolidated `main` in this pass:
+Not run in this pass:
 
 - Full Chromium smoke (`tools/smoke-cybercab.cjs` / `tools/smoke-loading.cjs`). The last recorded browser smoke runs were on earlier integration branches before the merge (see `CHANGELOG.md` and the module docs); `tools/smoke.cjs` supports deterministic real-frame pumping (`SMOKE_NATIVE_RAF=1` uses native RAF).
+- Full Chromium smoke suite (`tools/smoke-cybercab.cjs`).
 - Real-GPU visual review, before/after screenshots on hardware and frame-time/memory profiling. CI and earlier checks used SwiftShader software WebGL.
+- Real-time 60 fps motion review of the loading film on a hardware GPU; the browser preview ran under software WebGL.
 
 ## Known limitations and open work
 
@@ -56,6 +62,7 @@ Not run on consolidated `main` in this pass:
 - Source world parity is partial: the joined Bayside/Vice Coast runtime keeps the Bayside/Vice Coast graph and uses extracted Cybercab stops, curbs, signals and prop data, but the full 27-road/79-district/79-intersection source layout, all building archetypes and all source interiors are not yet reproduced one-for-one.
 - Physical pickup-bay markings, shelters/awnings and final art passes remain open. All 382 source interior blueprints are not rendered; six venues are walkable.
 - Real-GPU visual quality, performance, mobile review, audio mix and human visual inspection remain open.
+- The loading film uses four still photographs with digital camera drift, not live 3D or video streams; its loop is 26 seconds and its source frames are 2088×1128.
 - Retained branches still need a manual merge decision: `agent/freebuff-world-graphics`, `graphics/module-7-volumetrics`, `graphics/module-12-roads`.
 
 ## Source documentation

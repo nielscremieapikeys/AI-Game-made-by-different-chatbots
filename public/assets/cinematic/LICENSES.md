@@ -1,5 +1,11 @@
 # BAYSIDE original cinematic provenance
 
+## Active photorealistic loading film (`film/`)
+
+`film/01-coast-boulevard.jpg`, `film/02-neon-rain.jpg`, `film/03-golden-coast-aerial.jpg` and `film/04-cockpit-sunset.jpg` are original images generated for this project on 2027-01-02 with Freebuff's AI image generator, then resized locally to 2088×1128 high-quality JPEG. No stock footage, third-party photos, real brand logos or real license plates were supplied as inputs. Any signage or emblems are generic fictional set dressing. These stills are the active loading screen backdrop (DEC-036); `docs/cinematic/loading-film-preview.jpg` is a screenshot of the game's loading screen using the first still.
+
+## Archived original Blender cinematic sequences
+
 All seven motion clips in this directory are original, locally rendered
 procedural Blender scenes. They are not stock footage, gameplay screenshots,
 GTA material, film clips, watermarked images, or third-party video URLs.

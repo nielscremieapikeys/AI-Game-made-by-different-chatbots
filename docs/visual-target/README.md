@@ -2,7 +2,7 @@
 
 Added 2026-12-29 at the project owner's request: **"this is the level of graphics I want."**
 
-Status (2027-01-02): **target captured; several graphics modules are now implemented and merged on `main`; overall visual task remains IN PROGRESS.** The owner has authorized step-by-step implementation. This document remains the target and comparison checklist, not a claim that the full target has been achieved.
+Status (2027-01-02, revision 0.9.3): **target captured; several graphics modules are now implemented and merged on `main`, and the loading screen uses a photorealistic film; overall visual task remains IN PROGRESS.** The owner has authorized step-by-step implementation. This document remains the target and comparison checklist, not a claim that the full target has been achieved.
 
 ## Reference images (supplied by the owner)
 
@@ -46,15 +46,15 @@ Historical milestones (details in `CHANGELOG.md` and `docs/graphics/`):
 - **0.7.x (2026-12-30):** graphics Modules 1–6: god rays, HDRI sky and atmosphere, cascaded shadows, GTAO ambient occlusion, procedural PBR material library, reflections.
 - **0.8.0 (2026-12-31):** Module 8 vegetation and Module 2 reflections modifications; **0.9.0/0.9.1 (2027-01-01/02):** Module 13 dynamic weather, Module 15 streetscape, cinematic loading, interactions; **GTAO horizon fix** applied on `main` in commit `2871720`.
 
-Current state on `main` (2027-01-02, revision 0.9.2, commit `cdf9587`):
+Current state on `main` (2027-01-02, revision 0.9.3, commit `1ed2fbe`):
 
-- Merged and unit-tested: terrain Phase 1, Modules 1–6, Module 8 vegetation, Module 13 weather, Module 15 streetscape, six walkable venues and original cinematic loading.
-- Verified in this pass: `npm test` 213/213 and `npm run build` on `cdf9587`.
+- Merged and unit-tested: terrain Phase 1, Modules 1–6, Module 8 vegetation, Module 13 weather, Module 15 streetscape, six walkable venues and the photorealistic loading film (four 2088×1128 original stills with camera drift, crossfades and film UI).
+- Verified in this pass: `npm test` 217/217 and `npm run build` on `1ed2fbe`; browser preview confirmed the loading film.
 - Still open: real-GPU visual comparison for every module, before/after captures on hardware, frame-time and memory measurements, and the remaining gaps below. Module 7 volumetrics and Modules 10–12 exist only on retained branches, not on `main`.
 
 ### Remaining graphics work, in order
 
-1. Real-GPU visual review at Low/Medium/High: sky, shadows, AO, reflections, PBR, weather, vegetation, streetscape, interiors and loading scenes; capture fresh comparison images.
+1. Real-GPU visual review at Low/Medium/High: sky, shadows, AO, reflections, PBR, weather, vegetation, streetscape, interiors and the photorealistic loading film; capture fresh comparison images and review motion at 60 fps.
 2. Material extensions: richer wet/dirt variants, sand, weathered wood, facade detail and glossy car-paint reflection tuning.
 3. Water and effects: shoreline foam, wakes, spray/dust and sand/wood variants (parts of water/weather/vegetation/streetscape already exist).
 4. Models: higher-detail cars and a better rigged character, varied facades/buildings and source-faithful interior art where assets allow.

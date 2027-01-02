@@ -1,6 +1,22 @@
 # Changelog
 
-> Historical entries below 0.9.2 describe parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the consolidated state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+> Historical entries below 0.9.3 describe earlier states or parallel branches that existed when they were written. Those branches are merged into `main` or retired; see `CURRENT_STATE.md` and `DECISIONS.md` for the current state. Branch names, preview URLs and "main untouched" statements in older entries are historical records only.
+
+## [0.9.3] - 2027-01-02 (main – photorealistic loading film)
+
+### Added
+- Four original photorealistic film stills in `public/assets/cinematic/film/` at 2088×1128 JPEG: Coastline at Golden Hour, Neon Rain, Marina at Magic Hour and Chasing the Sun; provenance recorded in `public/assets/cinematic/LICENSES.md`.
+- `src/loading/filmTimeline.js` and `filmCinematicPlayer.js`: 6.5-second scenes, 1.6-second crossfade, seamless 26-second loop, two stacked image layers, timeline-driven camera drift/zoom that continues across the cut, `prefers-reduced-motion` static framing, error fallback, diagnostics and full disposal.
+- Film loading UI: scene title and caption, film-grain/vignette/letterbox treatment, gold progress styling, critical inline styles in `index.html` and a preload for the first still to avoid a white flash.
+- `tests/film-loading.test.mjs` (4 tests) and browser preview shot `docs/cinematic/loading-film-preview.jpg`.
+
+### Changed
+- `src/main.js` now starts `startFilmCinematic`; `loadingScreen.js` shows the active film title/caption and uses the first photorealistic still as its poster fallback.
+- The original seven-scene Blender-rendered loading videos and their player (`videoCinematicPlayer.js`, `cinematicTimeline.js`) remain in the repository as archived original sequences; they are no longer the active startup visual.
+
+### Verification
+- `npm test`: **217/217 passed** across 38 files; `npm run build`: passed.
+- Browser dev-server preview: first film still loaded at 2088×1128 and rendered with the film UI at 23% progress; caption advanced to Neon Rain and loading reached 100% / Ready. One favicon 404 and SwiftShader ReadPixels warnings appeared; no film errors. Full smoke suite (`tools/smoke-cybercab.cjs`) and real-GPU motion review were not run in this pass.
 
 ## [0.9.2] - 2027-01-02 (main – consolidated unified runtime and repository cleanup)
 

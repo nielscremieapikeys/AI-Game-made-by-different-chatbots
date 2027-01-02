@@ -1,6 +1,6 @@
 # Advanced PBR materials (Graphics Module 6)
 
-**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `060e623` (Module 5); consolidated `main` passes 213/213 tests and the production build.
+**Status (2027-01-02): implemented and merged into `main` (revision 0.9.2).** Originally built on `graphics/aaa-development` from base `060e623` (Module 5); consolidated `main` passes 217/217 tests and the production build.
 Code: `src/game/render/pbrTextures.js` (new, pure JS), `src/game/render/pbrMaterials.js` (new),
 `src/game/world/buildWorld.js`, `src/game/world/viceCity.js`, `src/game/world/viceInteriors.js`,
 `src/game/world/viceMarina.js`, `src/game/vehicles/carVisual.js`, `src/game/game/Game.js`,
@@ -220,7 +220,7 @@ not necessary for the current budget.
 
 ## 6. Tests and verification
 
-- Current consolidated `main` (2027-01-02, `cdf9587`): `npm test` **213/213 passed** and `npm run build`
+- Current consolidated `main` (2027-01-02, `1ed2fbe`): `npm test` **217/217 passed** and `npm run build`
   **passed**. The detailed counts and browser run below are the historical verification on the original
   branch before consolidation.
 - `tests/pbr-materials.test.mjs` (7 tests):

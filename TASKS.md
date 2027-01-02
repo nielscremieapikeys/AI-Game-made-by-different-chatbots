@@ -1,6 +1,6 @@
 # Development task board
 
-**Updated:** 2027-01-02 (project revision 0.9.2, consolidated `main` @ `cdf9587`)
+**Updated:** 2027-01-02 (project revision 0.9.3, consolidated `main` @ `1ed2fbe`)
 
 Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE. This board describes the state of `main`; past branch notes are preserved in `CHANGELOG.md`.
 
@@ -20,8 +20,8 @@ Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE. This board describes th
 | UNI-012 | High | DONE | Integrate Robotaxi/FSD, Taxi Mode, stops, curbs and pickup totems. | Summon, boarding, routes, fare/history, exit, Taxi Mode lifecycle, 10 stops, 10 totems, 12 curbs and 4 routes covered by tests and earlier browser smoke. |
 | UNI-013 | High | REVIEW | Integrate phone, HUD, minimap, Reality View and in-car UI. | Runtime UI present; one state-driven cross-app regression review remains open. |
 | UNI-014 | High | REVIEW | Integrate economy, missions, audio, weather and day/night. | Runtime systems exist and CityPulse shares environment state; human audio-mix and full regression review remain open. |
-| UNI-015 | Critical | DONE | Build the 3D browser application and asset pipeline. | Clean checkout installs, builds and loads the game; startup preloads each asset pack once (`tests/startup-single-preload.test.mjs`); `npm run build` passed on `main` @ `cdf9587`. |
-| UNI-016 | Critical | IN PROGRESS | Complete browser integration, performance and regression testing. | Playable end-to-end game and 213 passing tests; fresh full browser smoke on consolidated `main` and real-GPU frame-time/memory measurements remain open. |
+| UNI-015 | Critical | DONE | Build the 3D browser application and asset pipeline. | Clean checkout installs, builds and loads the game; startup preloads each asset pack once (`tests/startup-single-preload.test.mjs`); `npm run build` passed on `main` @ `1ed2fbe`. |
+| UNI-016 | Critical | IN PROGRESS | Complete browser integration, performance and regression testing. | Playable end-to-end game and 217 passing tests; browser preview confirmed the film loading screen and Ready state; fresh full browser smoke on consolidated `main` and real-GPU frame-time/memory measurements remain open. |
 | UNI-017 | High | IN PROGRESS | Integrate Cybercab sports, SUV and police GLBs with dealership and Robotaxi. | Three GLBs, dealer entries, player controller and shared Robotaxi GLB tested; manual hardware visual review and wheel/cockpit alignment remain open. |
 | UNI-018 | High | DONE | Integrate Cybercab police siren and alternating emergency lightbar. | Police-only J toggle, wail/yelp audio and red/blue lightbar covered by tests and earlier browser smoke; CityPulse siren yielding added. |
 | UNI-019 | High | DONE | Build walkable Vice Coast interiors with collision, furniture and interactions. | Six venues (hotel lobby, nightclub, boutique, diner, garage, arcade) implemented and unit-tested; earlier browser entry/exit evidence exists. |
@@ -34,9 +34,9 @@ Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE. This board describes th
 | UNI-026 | High | DONE | Integrate all twelve curb zones and connect Hotel Return Street. | Curb/sidewalk polylines, nearest-curb selection, both return-street junctions and four routes covered. |
 | UNI-027 | High | DONE | Add the shared CityPulse city state. | Time/weather conditions drive traffic, pedestrians, lights, prices, sirens and concierge tips; 5 tests in `tests/city-pulse.test.mjs`. |
 | UNI-028 | High | DONE | Add the selectable Robotaxi fleet (Cybercab and Bayside Pod). | Fleet capacities, fare multipliers, wait estimates and phone quotes covered by `tests/robotaxi-fleet.test.mjs` and integration tests. |
-| UNI-029 | High | DONE | Add cinematic loading with original rendered scenes and progressive startup. | Seven original MP4/WebM scenes and progressive loader covered by `tests/loading-streaming.test.mjs` and `tests/cinematic-original.test.mjs`; fresh browser smoke on consolidated `main` remains open under UNI-036. |
+| UNI-029 | High | DONE | Add original rendered loading scenes and progressive startup. | Seven original MP4/WebM scenes and progressive loader covered by `tests/loading-streaming.test.mjs` and `tests/cinematic-original.test.mjs`; retained as archive pipeline; active startup uses UNI-039. |
 | UNI-030 | Critical | DONE | Fix the GTAO black-square artefact. | Horizon init fix (`vec2(cosH0, -cosH0)`) applied on `main` in `2871720`; proof and patch in `docs/graphics/`. |
-| UNI-031 | High | REVIEW | Integrate graphics modules 1–6, 8, 13, 15 and terrain Phase 1 into `main`. | Code and 213-test suite pass; real-GPU visual review, screenshots and hardware profiling remain open. |
+| UNI-031 | High | REVIEW | Integrate graphics modules 1–6, 8, 13, 15 and terrain Phase 1 into `main`. | Code and 217-test suite pass; real-GPU visual review, screenshots and hardware profiling remain open. |
 | UNI-032 | High | DONE | Replace real-time loading scenes with seven original rendered Blender cinematics. | MP4/WebM/poster assets, provenance and static tests present; DEC-031 supersedes DEC-028. |
 | UNI-033 | High | REVIEW | Module 15 streetscape and Module 8 vegetation in the unified runtime. | Deterministic placement, LOD, clearance and unit tests pass; real-GPU cost and legacy-building overlap review remain open. |
 | UNI-034 | High | TODO | Manual integration decision for retained graphics branches. | Compare `agent/freebuff-world-graphics`, `graphics/module-7-volumetrics` and `graphics/module-12-roads` against `main`; merge only unique compatible work. |
@@ -44,3 +44,4 @@ Status values: TODO, IN PROGRESS, BLOCKED, REVIEW, DONE. This board describes th
 | UNI-036 | Critical | TODO | Run a fresh full browser smoke on consolidated `main`. | `tools/smoke-cybercab.cjs`, `tools/smoke-loading.cjs` and relevant checks pass with `ready: true`, `errors: []` on current `main`. |
 | UNI-037 | High | TODO | Real-GPU visual and performance review. | Hardware screenshots at all quality tiers, frame time, draw calls and memory measured and recorded; resolve remaining visual-target gaps. |
 | UNI-038 | High | IN PROGRESS | Complete source world, district, building, venue and vehicle parity. | Full Cybercab source layout/archetype coverage, physical pickup bays/shelters and source-faithful vehicle dynamics traced in the matrix. |
+| UNI-039 | High | DONE | Replace the active loading screen with a photorealistic film look. | Four original 2088×1128 film stills, 6.5 s scenes with 1.6 s crossfades, camera drift, grain/vignette/letterbox, captions, critical inline CSS, hero preload, poster fallback and reduced-motion handling; 4 tests in `tests/film-loading.test.mjs`; browser preview confirmed the film frame, caption change and Ready state; full smoke/real-GPU motion review remain open. |

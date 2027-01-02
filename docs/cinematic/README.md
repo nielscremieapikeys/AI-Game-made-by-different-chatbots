@@ -1,6 +1,26 @@
 # Original BAYSIDE cinematic renders
 
-**Status (2027-01-02):** the seven rendered scenes, posters and media report are present on `main` and used by the loading screen through `src/loading/videoCinematicPlayer.js`. This replaces the earlier real-time loading scenes (DEC-031).
+**Status (2027-01-02, revision 0.9.3):** the active loading screen plays the **photorealistic loading film** (`public/assets/cinematic/film/`, `src/loading/filmCinematicPlayer.js`, `filmTimeline.js`; DEC-036). The seven rendered Blender scenes, posters and media report described below remain on `main` as the original archived sequence and legacy `videoCinematicPlayer.js` pipeline (DEC-031); `src/main.js` no longer starts them.
+
+## Active photorealistic loading film
+
+| Order | Scene title | Still file | Caption |
+|---|---|---|---|
+| 01 | Coastline at Golden Hour | `film/01-coast-boulevard.jpg` | A midnight-teal coupe runs the palm-lined shore boulevard. |
+| 02 | Neon Rain | `film/02-neon-rain.jpg` | Wet art-deco streets glow around the city robotaxi. |
+| 03 | Marina at Magic Hour | `film/03-golden-coast-aerial.jpg` | The causeway and marina under a burning coastal sky. |
+| 04 | Chasing the Sun | `film/04-cockpit-sunset.jpg` | Behind the wheel as the boulevard rolls into sunset. |
+
+- Four original 2088×1128 high-quality JPEG stills, generated for this project (provenance in `public/assets/cinematic/LICENSES.md`).
+- Timeline: 6.5 s per still, 1.6 s crossfade, 26 s seamless loop. Two stacked image layers crossfade while a shared clock drives slow zoom and pan; motion continues through crossfades and scene cuts. `prefers-reduced-motion` keeps a static framing.
+- Loading UI: film grain, vignette, letterbox bars, brand title, scene caption, gold progress bar, critical inline styles and a preloaded hero still; failed stills fall back to the first photorealistic poster.
+- Verified in the browser preview on the dev server: first still loaded at 2088×1128 and rendered at 23% progress, caption advanced to Neon Rain, and loading reached 100% / Ready. Unit coverage: `tests/film-loading.test.mjs` (4 tests) within the 217-test suite.
+
+![Photorealistic loading film preview](loading-film-preview.jpg)
+
+## Original rendered Blender sequence (archived pipeline)
+
+The sections below document the archived DEC-031 rendered video pipeline and its seven original scenes. It remains in the repository and passes its legacy tests, but the active loading screen uses the photorealistic film above.
 
 ## Source of truth
 

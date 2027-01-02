@@ -146,8 +146,8 @@ Existing decisions may be revised as evidence from integration work becomes avai
 
 - `src/main.js`: preloads the model pack and Vice Coast assets, runs the seven-scene loading cinematic, then imports the game in progressive stages and exposes `gameReady`.
 - `src/game/`: active game. Key subsystems: `world/` (Bayside/Vice Coast, terrain, streetscape, interiors, signals), `vehicles/` (Rapier controller, Cybercab GLBs, cockpit), `robotaxi/` (stops, curbs, autopilot, service, fleet), `city/cityPulse.js` (shared time/weather/pricing/pedestrian state), `traffic/`, `render/` (graphics Modules 1–6, 8, weather/rain helpers, water), `weather/` (Module 13 model/quality/types), `interiors/` (venue catalog/runtime and source blueprints), `phone/`, `ui/`, `garage/`, `economy/`, `audio/`, `assets/`.
-- `src/loading/`: `videoCinematicPlayer.js`, `cinematicTimeline.js`, `progressive.js`, `loadingBus.js`, `loadingScreen.js`.
-- `public/assets/`: Bayside pack, Cybercab models/audio/data and seven original cinematic clips with posters.
+- `src/loading/`: active photorealistic loading film (`filmCinematicPlayer.js`, `filmTimeline.js`), legacy rendered-video pipeline retained as archive (`videoCinematicPlayer.js`, `cinematicTimeline.js`), `progressive.js`, `loadingBus.js`, `loadingScreen.js`.
+- `public/assets/`: Bayside pack, Cybercab models/audio/data, four photorealistic loading film stills under `cinematic/film/` and the archived seven original cinematic clips with posters.
 - `src/contracts/`, `src/world/*.ts`, `src/core/`: TypeScript reference contracts, catalogues, source presets and first-pass simulator.
 - Graph and data: `src/game/world/viceLayout.js`, `laneNetwork.js`, `src/world/data/cybercab/`.
-- Tests: 37 files under `tests/`, 213 tests; `npm test` and `npm run build` pass on `main` at `cdf9587`. Real-GPU and full-browser verification remain tracked in `TASKS.md`.
+- Tests: 38 files under `tests/`, 217 tests; `npm test` and `npm run build` pass on `main` at `1ed2fbe`. Browser preview confirmed the photorealistic loading film; real-GPU and full-smoke verification remain tracked in `TASKS.md`.

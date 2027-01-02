@@ -306,7 +306,7 @@ The implementation and runtime material diagnostics are verified at commit `652b
 ## DEC-031 – Loading cinematic uses seven original pre-rendered scenes
 
 **Date:** 2027-01-02
-**Status:** Implemented on `main`
+**Status:** Historical for active startup; the seven rendered scenes remain archived. Active loading uses DEC-036.
 
 - The loading screen plays seven original, muted, Blender-rendered 1080p24 scenes (island arrival, city traffic, beach life, rainy downtown, night traffic, sports car, coastal highway) through `src/loading/videoCinematicPlayer.js` and `src/loading/cinematicTimeline.js`. Assets live in `public/assets/cinematic/` as MP4, WebM and JPG poster; provenance is in `public/assets/cinematic/LICENSES.md` and `docs/cinematic/`.
 - The player uses two video elements, MP4-first selection with WebM fallback, crossfades, visibility handling and `dispose()` when gameplay is ready. The loading screen reports real phases, keeps retry/fallback behaviour and completes only after `gameReady`.
@@ -345,4 +345,15 @@ The implementation and runtime material diagnostics are verified at commit `652b
 **Status:** Implemented on `main` (commit `cdf9587`)
 
 - `src/main.js` preloads the shared model pack and Vice Coast asset pack once, before the progressive game import, and relies on the preload state inside the game instead of loading the same packs again. This removes duplicated startup requests and work under the loading screen.
-- `tests/startup-single-preload.test.mjs` checks that each preload is called once and that the game receives the preloaded assets. On `main` at `cdf9587`, `npm test` passes 213/213 tests and `npm run build` passes.
+- `tests/startup-single-preload.test.mjs` checks that each preload is called once and that the game receives the preloaded assets. On `main` at `cdf9587`, `npm test` passed 213/213 tests and `npm run build` passed.
+
+## DEC-036 – Loading film uses photorealistic stills with timeline-driven camera drift
+
+**Date:** 2027-01-02
+**Status:** Implemented on `main` (commit `1ed2fbe`); supersedes DEC-031 for active startup
+
+- The active loading screen plays four original photorealistic film stills (2088×1128 JPEG) from `public/assets/cinematic/film/`: Coastline at Golden Hour, Neon Rain, Marina at Magic Hour and Chasing the Sun. They were generated specifically for the project; no stock footage or third-party inputs are used.
+- `src/loading/filmTimeline.js` defines 6.5-second scenes and a 1.6-second smoothstep crossfade in a seamless 26-second loop. `filmCinematicPlayer.js` uses two stacked `<img>` layers and drives slow zoom/pan from the same clock. Scene-local motion continues through the crossfade and across the cut, so there is no jump. `prefers-reduced-motion` uses static 1.035 framing; an image error triggers the photorealistic poster fallback; `dispose()` cancels frames, removes listeners and image layers.
+- The loading UI adds film grain, a vignette, letterbox bars, a serif scene caption, an uppercase credit line, refined progress styling, critical inline CSS and a hero-image preload to avoid a white flash before styles load. The loading screen updates its title and caption from the active film scene.
+- The earlier seven-scene Blender video player and MP4/WebM assets (DEC-031) stay in the repository as archived original sequences and keep their legacy tests, but `src/main.js` no longer starts them.
+- Verification: on `main` at `1ed2fbe`, `npm test` passes 217/217 tests across 38 files and `npm run build` passes. Browser preview confirmed the first still at 2088×1128, real progress, caption advance to Neon Rain and Ready state. A full smoke suite and real-GPU motion review remain open.
